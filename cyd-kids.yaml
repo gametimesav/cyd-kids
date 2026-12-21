@@ -1,9 +1,7 @@
-# CYD v1.1.8 | ST7789V | 180-degree portrait | simplified child launcher
-# LVGL rotates display AND touch coordinates. Existing calibration remains valid.
-# If necessary, force_touch_calibration: "true" and reinstall, then set false again.
+# CYD v1.1.9 | SD Files and optional storage fallback
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.8'
+  firmware_version: 1.1.9
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -26,21 +24,24 @@ esphome:
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
     - if:
         condition:
-          lambda: 'return id(battery_monitor_enabled);'
+          lambda: return id(battery_monitor_enabled);
         then:
         - component.update: battery_voltage
+  includes:
+  - cyd_files.h
 esp32:
   board: esp32dev
   framework:
     type: esp-idf
+    advanced:
+      include_builtin_idf_components:
+      - esp_http_server
 logger:
   level: INFO
 wifi:
   reboot_timeout: 0s
   power_save_mode: LIGHT
 improv_serial: {}
-# Optional battery sense: GPIO35, 100k/100k divider from a single-cell LiPo.
-# Disabled in factory firmware until the owner enables the wired sensor.
 sensor:
 - platform: adc
   id: battery_voltage
@@ -53,21 +54,12 @@ sensor:
   - multiply: 2.0
   on_value:
     then:
-    - lambda: |-
-        id(battery_percent) = -1;
-        if (!id(battery_monitor_enabled) || !std::isfinite(x) || x < 2.8f || x > 4.35f) return;
-        // Approximate single-cell LiPo state of charge under load.
-        const float v[] = {3.30f, 3.50f, 3.60f, 3.70f, 3.80f, 3.90f, 4.00f, 4.10f, 4.20f};
-        const int p[] = {0, 5, 10, 20, 40, 60, 75, 90, 100};
-        if (x <= v[0]) { id(battery_percent) = 0; return; }
-        if (x >= v[8]) { id(battery_percent) = 100; return; }
-        for (int i = 1; i < 9; ++i) {
-          if (x <= v[i]) {
-            float estimate = p[i-1] + (x-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1]);
-            id(battery_percent) = int(estimate + 0.5f);
-            break;
-          }
-        }
+    - lambda: "id(battery_percent) = -1;\nif (!id(battery_monitor_enabled) || !std::isfinite(x) || x < 2.8f || x\
+        \ > 4.35f) return;\n// Approximate single-cell LiPo state of charge under load.\nconst float v[] = {3.30f,\
+        \ 3.50f, 3.60f, 3.70f, 3.80f, 3.90f, 4.00f, 4.10f, 4.20f};\nconst int p[] = {0, 5, 10, 20, 40, 60, 75, 90,\
+        \ 100};\nif (x <= v[0]) { id(battery_percent) = 0; return; }\nif (x >= v[8]) { id(battery_percent) = 100;\
+        \ return; }\nfor (int i = 1; i < 9; ++i) {\n  if (x <= v[i]) {\n    float estimate = p[i-1] + (x-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1]);\n\
+        \    id(battery_percent) = int(estimate + 0.5f);\n    break;\n  }\n}"
 text_sensor:
 - platform: wifi_info
   ip_address:
@@ -82,11 +74,13 @@ ota:
   id: github_ota
   on_error:
     then:
-    - lambda: |-
-        id(ota_failed) = true;
+    - lambda: 'id(ota_failed) = true;
+
         id(ota_installing) = false;
+
         id(ota_wake_check_pending) = true;
-        id(last_activity_ms) = millis();
+
+        id(last_activity_ms) = millis();'
     - lvgl.page.show: ota_page
 update:
 - platform: http_request
@@ -102,10 +96,17 @@ spi:
 - id: lcd_spi
   clk_pin: 14
   mosi_pin: 13
+  interface: hardware
 - id: touch_spi
   clk_pin: 25
   mosi_pin: 32
   miso_pin: 39
+  interface: software
+- id: sd_spi_bus
+  interface: hardware
+  clk_pin: 18
+  mosi_pin: 23
+  miso_pin: 19
 display:
 - platform: mipi_spi
   id: panel
@@ -292,6 +293,10 @@ globals:
   type: int
   restore_value: false
   initial_value: '0'
+- id: files_session_active
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 lvgl:
   rotation: 180
   resume_on_input: false
@@ -369,7 +374,7 @@ lvgl:
         id: home_clock
     - label:
         id: battery_pct_label
-        text: "--"
+        text: --
         x: 133
         y: 12
         width: 58
@@ -3177,6 +3182,70 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    - button:
+        x: 4
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.setup(&id(sd_files)); cydfiles::manager.open_root();
+        - script.execute: files_refresh
+        - lvgl.page.show: files_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x286A9F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 10
+                y: 15
+                width: 25
+                height: 20
+                radius: 4
+                bg_color: 0xD5E8FF
+                border_width: 0
+                pad_all: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 10
+                y: 23
+                width: 42
+                height: 27
+                radius: 4
+                bg_color: 0xF5F8FC
+                border_width: 0
+                pad_all: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Files
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: brightness_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -3235,7 +3304,8 @@ lvgl:
         - lambda: id(wake_brightness) = x / 100.0f;
         - light.turn_on:
             id: backlight
-            brightness: !lambda 'return x / 100.0f;'
+            brightness: !lambda |-
+              return x / 100.0f;
             transition_length: 0s
   - id: wifi_page
     bg_color: 0x111D2D
@@ -3329,14 +3399,15 @@ lvgl:
         border_width: 0
         radius: 10
         on_click:
-        - lambda: 'id(battery_saver) = !id(battery_saver);'
+        - lambda: id(battery_saver) = !id(battery_saver);
         - lvgl.label.update:
             id: saver_label
-            text: !lambda 'return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");'
+            text: !lambda |-
+              return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");
         widgets:
         - label:
             id: saver_label
-            text: "Battery saver: ON"
+            text: 'Battery saver: ON'
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
@@ -3349,12 +3420,13 @@ lvgl:
         border_width: 0
         radius: 10
         on_click:
-        - lambda: |-
-            auto &t = id(sleep_timeout_ms);
-            t = t == 30000 ? 60000 : t == 60000 ? 120000 : t == 120000 ? 300000 : 30000;
+        - lambda: 'auto &t = id(sleep_timeout_ms);
+
+            t = t == 30000 ? 60000 : t == 60000 ? 120000 : t == 120000 ? 300000 : 30000;'
         - lvgl.label.update:
             id: timeout_label
-            text: !lambda 'return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";'
+            text: !lambda |-
+              return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";
         widgets:
         - label:
             id: timeout_label
@@ -3371,18 +3443,18 @@ lvgl:
         border_width: 0
         radius: 10
         on_click:
-        - lambda: |-
-            id(battery_monitor_enabled) = !id(battery_monitor_enabled);
-            id(battery_percent) = -1;
+        - lambda: 'id(battery_monitor_enabled) = !id(battery_monitor_enabled);
+
+            id(battery_percent) = -1;'
         - if:
             condition:
-              lambda: 'return id(battery_monitor_enabled);'
+              lambda: return id(battery_monitor_enabled);
             then:
             - component.update: battery_voltage
         widgets:
         - label:
             id: battery_monitor_label
-            text: "Battery sensor: OFF"
+            text: 'Battery sensor: OFF'
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
@@ -3391,7 +3463,7 @@ lvgl:
         x: 12
         y: 213
         width: 216
-        text: "Enable only with GPIO35 divider."
+        text: Enable only with GPIO35 divider.
         text_color: 0xA6BACD
         text_font: montserrat_14
         long_mode: WRAP
@@ -3445,7 +3517,7 @@ lvgl:
         text_font: montserrat_20
         text_color: 0xF5F8FC
     - label:
-        text: "Version ${firmware_version}"
+        text: Version ${firmware_version}
         x: 12
         y: 63
         width: 216
@@ -3611,21 +3683,839 @@ lvgl:
             border_width: 0
             scrollable: false
             clickable: false
+  - id: files_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 5
+        y: 5
+        width: 55
+        height: 34
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.cancel_move();
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            width: 51
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Files
+        x: 66
+        y: 10
+        width: 168
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: /
+        x: 6
+        y: 42
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: files_path
+    - label:
+        text: Insert SD card
+        x: 6
+        y: 62
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: WRAP
+        clickable: false
+        height: 35
+        id: files_status
+    - button:
+        x: 6
+        y: 101
+        width: 228
+        height: 31
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            if (cydfiles::manager.pick(0)) id(files_show_details).execute(); else id(files_refresh).execute();
+        widgets:
+        - label:
+            text: ''
+            align: CENTER
+            width: 224
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: files_row_text_0
+        id: files_row_0
+    - button:
+        x: 6
+        y: 135
+        width: 228
+        height: 31
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            if (cydfiles::manager.pick(1)) id(files_show_details).execute(); else id(files_refresh).execute();
+        widgets:
+        - label:
+            text: ''
+            align: CENTER
+            width: 224
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: files_row_text_1
+        id: files_row_1
+    - button:
+        x: 6
+        y: 169
+        width: 228
+        height: 31
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            if (cydfiles::manager.pick(2)) id(files_show_details).execute(); else id(files_refresh).execute();
+        widgets:
+        - label:
+            text: ''
+            align: CENTER
+            width: 224
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: files_row_text_2
+        id: files_row_2
+    - button:
+        x: 6
+        y: 203
+        width: 228
+        height: 31
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            if (cydfiles::manager.pick(3)) id(files_show_details).execute(); else id(files_refresh).execute();
+        widgets:
+        - label:
+            text: ''
+            align: CENTER
+            width: 224
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: files_row_text_3
+        id: files_row_3
+    - button:
+        x: 6
+        y: 239
+        width: 72
+        height: 32
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.prev();
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Prev
+            align: CENTER
+            width: 68
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_prev
+    - button:
+        x: 84
+        y: 239
+        width: 72
+        height: 32
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.up();
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Up
+            align: CENTER
+            width: 68
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_up
+    - button:
+        x: 162
+        y: 239
+        width: 72
+        height: 32
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.next();
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Next
+            align: CENTER
+            width: 68
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_next
+    - button:
+        x: 6
+        y: 278
+        width: 109
+        height: 35
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.cwd="/"; cydfiles::manager.offset=0; cydfiles::manager.refresh(true);
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Retry SD
+            align: CENTER
+            width: 105
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_retry
+    - button:
+        x: 121
+        y: 278
+        width: 113
+        height: 35
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            auto &fm = cydfiles::manager; if (!wifi::global_wifi_component->is_connected()) { fm.msg="Connect Wi-Fi first"; id(files_refresh).execute(); } else if (!id(ota_installing) && fm.start_upload()) { id(files_session_active)=true; id(files_show_upload).execute(); } else { id(files_refresh).execute(); }
+        widgets:
+        - label:
+            text: Upload
+            align: CENTER
+            width: 109
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_upload_btn
+    - button:
+        x: 6
+        y: 278
+        width: 109
+        height: 35
+        bg_color: 0x287B45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.move_here();
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Move here
+            align: CENTER
+            width: 105
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_move_here
+    - button:
+        x: 121
+        y: 278
+        width: 113
+        height: 35
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.cancel_move();
+        - script.execute: files_refresh
+        widgets:
+        - label:
+            text: Cancel move
+            align: CENTER
+            width: 109
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_cancel_move
+  - id: files_detail_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 5
+        y: 5
+        width: 55
+        height: 34
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: files_return
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            width: 51
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: File actions
+        x: 66
+        y: 10
+        width: 168
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: ''
+        x: 6
+        y: 52
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: WRAP
+        clickable: false
+        height: 42
+        id: files_selected_name
+    - button:
+        x: 12
+        y: 100
+        width: 216
+        height: 42
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.enter();
+        - script.execute: files_return
+        widgets:
+        - label:
+            text: Open folder
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_open
+    - button:
+        x: 12
+        y: 150
+        width: 216
+        height: 42
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            lv_textarea_set_text(id(files_name_input),cydfiles::base(cydfiles::manager.selected).c_str()); lv_label_set_text(id(files_rename_status),"Enter a new name");
+        - lvgl.page.show: files_rename_page
+        widgets:
+        - label:
+            text: Rename
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 12
+        y: 200
+        width: 216
+        height: 42
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.begin_move();
+        - script.execute: files_return
+        widgets:
+        - label:
+            text: Move
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 12
+        y: 250
+        width: 216
+        height: 42
+        bg_color: 0x9A3C45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            lv_label_set_text(id(files_delete_name),cydfiles::base(cydfiles::manager.selected).c_str());
+        - lvgl.page.show: files_delete_page
+        widgets:
+        - label:
+            text: Delete
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+  - id: files_rename_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 5
+        y: 5
+        width: 55
+        height: 34
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: files_detail_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            width: 51
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Rename
+        x: 66
+        y: 10
+        width: 168
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - textarea:
+        id: files_name_input
+        x: 6
+        y: 48
+        width: 228
+        height: 40
+        one_line: true
+        max_length: 120
+        text_font: montserrat_14
+    - label:
+        text: Enter a new name
+        x: 6
+        y: 90
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        height: 22
+        id: files_rename_status
+    - button:
+        x: 6
+        y: 116
+        width: 228
+        height: 34
+        bg_color: 0x287B45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            auto &fm = cydfiles::manager; if (fm.rename_to(lv_textarea_get_text(id(files_name_input)))) id(files_return).execute(); else lv_label_set_text(id(files_rename_status),fm.msg.c_str());
+        widgets:
+        - label:
+            text: Save name
+            align: CENTER
+            width: 224
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - keyboard:
+        id: files_keyboard
+        x: 0
+        y: 158
+        width: 240
+        height: 162
+        textarea: files_name_input
+        mode: TEXT_LOWER
+        text_font: montserrat_12
+  - id: files_delete_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 5
+        y: 5
+        width: 55
+        height: 34
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: files_detail_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            width: 51
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Delete?
+        x: 66
+        y: 10
+        width: 168
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Permanently delete this item?
+        x: 6
+        y: 65
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: ''
+        x: 6
+        y: 95
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: WRAP
+        clickable: false
+        height: 60
+        id: files_delete_name
+    - label:
+        text: Folders must be empty.
+        x: 6
+        y: 170
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 12
+        y: 207
+        width: 216
+        height: 42
+        bg_color: 0x9A3C45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            cydfiles::manager.remove_selected();
+        - script.execute: files_return
+        widgets:
+        - label:
+            text: Delete
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 12
+        y: 258
+        width: 216
+        height: 42
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: files_detail_page
+        widgets:
+        - label:
+            text: Cancel
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+  - id: files_upload_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: Wi-Fi upload
+        x: 6
+        y: 12
+        width: 228
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: 'On the same Wi-Fi, open:'
+        x: 6
+        y: 52
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: ''
+        x: 6
+        y: 78
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: files_url
+    - label:
+        text: Upload code
+        x: 6
+        y: 113
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: ''
+        x: 6
+        y: 140
+        width: 228
+        text_font: montserrat_28
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: files_pin
+    - label:
+        text: ''
+        x: 6
+        y: 184
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: WRAP
+        clickable: false
+        height: 44
+        id: files_dest
+    - label:
+        text: Closes after 5 minutes
+        x: 6
+        y: 235
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 12
+        y: 268
+        width: 216
+        height: 42
+        bg_color: 0x284966
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: files_end_upload
+        widgets:
+        - label:
+            text: Close upload
+            align: CENTER
+            width: 212
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
 script:
 - id: screen_sleep
   mode: single
   then:
-  # Let the touch release finish before pausing LVGL.
   - delay: 250ms
   - if:
       condition:
-        lambda: 'return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing);'
+        lambda: return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing)
+          && !id(files_session_active);
       then:
       - lvgl.page.show: lock_page
-      - lambda: |
-          id(screen_sleeping) = true;
+      - lambda: 'id(screen_sleeping) = true;
+
           id(screen_dimmed) = false;
-      - lvgl.pause:
+
+          '
+      - lvgl.pause: null
       - light.turn_off:
           id: backlight
           transition_length: 0s
@@ -3634,39 +4524,45 @@ script:
   then:
   - if:
       condition:
-        lambda: 'return id(screen_sleeping);'
+        lambda: return id(screen_sleeping);
       then:
-      - lambda: |-
-          id(screen_sleeping) = false;
+      - lambda: 'id(screen_sleeping) = false;
+
           id(last_activity_ms) = millis();
-          id(ota_wake_check_pending) = true;
-      - lvgl.resume:
-      - lvgl.widget.redraw:
+
+          id(ota_wake_check_pending) = true;'
+      - lvgl.resume: null
+      - lvgl.widget.redraw: null
       - light.turn_on:
           id: backlight
-          brightness: !lambda 'return id(wake_brightness);'
+          brightness: !lambda |-
+            return id(wake_brightness);
           transition_length: 0s
   - if:
       condition:
-        lambda: 'return id(screen_dimmed);'
+        lambda: return id(screen_dimmed);
       then:
-      - lambda: 'id(screen_dimmed) = false;'
+      - lambda: id(screen_dimmed) = false;
       - light.turn_on:
           id: backlight
-          brightness: !lambda 'return id(wake_brightness);'
+          brightness: !lambda |-
+            return id(wake_brightness);
           transition_length: 0s
 - id: ota_check
   mode: single
   then:
   - if:
       condition:
-        lambda: 'return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active) && !id(ota_installing);'
+        lambda: return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active)
+          && !id(ota_installing) && !id(files_session_active);
       then:
-      - lambda: |-
-          id(ota_failed) = false;
+      - lambda: 'id(ota_failed) = false;
+
           id(ota_initial_check) = true;
+
           id(ota_last_check_ms) = millis();
-          id(ota_wake_check_pending) = false;
+
+          id(ota_wake_check_pending) = false;'
       - update.check: firmware_update
 - id: ota_install
   mode: single
@@ -3674,22 +4570,22 @@ script:
   - if:
       condition:
         and:
-        - wifi.connected:
+        - wifi.connected: null
         - update.is_available: firmware_update
-        - lambda: |-
-            if(id(ota_installing) || id(touch_cal_active) || !id(net_time).now().is_valid()) return false;
-            auto &u=id(firmware_update).update_info;
-            unsigned a,b,c,d,e,f; char extra;
-            if(sscanf(u.latest_version.c_str(),"%u.%u.%u%c",&a,&b,&c,&extra)!=3 ||
-               sscanf("${firmware_version}","%u.%u.%u%c",&d,&e,&f,&extra)!=3) return false;
-            if(!(a>d || (a==d && (b>e || (b==e && c>f))))) return false;
-            return u.firmware_url == std::string("https://gametimesav.github.io/cyd-kids/${ota_variant}.")+u.latest_version+".ota.bin";
+        - lambda: "if(id(ota_installing) || id(files_session_active) || id(touch_cal_active) || !id(net_time).now().is_valid())\
+            \ return false;\nauto &u=id(firmware_update).update_info;\nunsigned a,b,c,d,e,f; char extra;\nif(sscanf(u.latest_version.c_str(),\"\
+            %u.%u.%u%c\",&a,&b,&c,&extra)!=3 ||\n   sscanf(\"${firmware_version}\",\"%u.%u.%u%c\",&d,&e,&f,&extra)!=3)\
+            \ return false;\nif(!(a>d || (a==d && (b>e || (b==e && c>f))))) return false;\nreturn u.firmware_url\
+            \ == std::string(\"https://gametimesav.github.io/cyd-kids/${ota_variant}.\")+u.latest_version+\".ota.bin\"\
+            ;"
       then:
-      - lambda: |-
-          id(ota_failed) = false;
+      - lambda: 'id(ota_failed) = false;
+
           id(ota_installing) = true;
+
           id(ota_attempted) = true;
-          id(ota_last_attempt_ms) = millis();
+
+          id(ota_last_attempt_ms) = millis();'
       - script.stop: screen_sleep
       - script.execute: screen_wake
       - lvgl.page.show: ota_busy_page
@@ -3829,76 +4725,112 @@ script:
       id(touch_cal_apply).execute();
       ESP_LOGW("pocket_cal","Calibration timed out; previous settings restored");
   - lvgl.page.show: lock_page
+- id: files_refresh
+  mode: single
+  then:
+  - lambda: !lambda "auto &fm = cydfiles::manager; \nlv_label_set_text(id(files_path),fm.cwd.c_str());\nlv_label_set_text(id(files_status),fm.msg.c_str());\n\
+      if (fm.mounted && fm.count>0) lv_obj_remove_flag(id(files_row_0), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_0),\
+      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.count>0) { auto t=std::string(fm.rows[0].dir ? \"[Folder] \" : \"\") + fm.rows[0].name;\
+      \ lv_label_set_text(id(files_row_text_0),t.c_str()); }\nif (fm.mounted && fm.count>1) lv_obj_remove_flag(id(files_row_1),\
+      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_1), LV_OBJ_FLAG_HIDDEN);\nif (fm.count>1) { auto\
+      \ t=std::string(fm.rows[1].dir ? \"[Folder] \" : \"\") + fm.rows[1].name; lv_label_set_text(id(files_row_text_1),t.c_str());\
+      \ }\nif (fm.mounted && fm.count>2) lv_obj_remove_flag(id(files_row_2), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_2),\
+      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.count>2) { auto t=std::string(fm.rows[2].dir ? \"[Folder] \" : \"\") + fm.rows[2].name;\
+      \ lv_label_set_text(id(files_row_text_2),t.c_str()); }\nif (fm.mounted && fm.count>3) lv_obj_remove_flag(id(files_row_3),\
+      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_3), LV_OBJ_FLAG_HIDDEN);\nif (fm.count>3) { auto\
+      \ t=std::string(fm.rows[3].dir ? \"[Folder] \" : \"\") + fm.rows[3].name; lv_label_set_text(id(files_row_text_3),t.c_str());\
+      \ }\nif (fm.mounted && fm.offset>0) lv_obj_remove_flag(id(files_prev), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_prev),\
+      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.more) lv_obj_remove_flag(id(files_next), LV_OBJ_FLAG_HIDDEN);\
+      \ else lv_obj_add_flag(id(files_next), LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.cwd!=\"/\") lv_obj_remove_flag(id(files_up),\
+      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_up), LV_OBJ_FLAG_HIDDEN);\nif (!fm.moving()) lv_obj_remove_flag(id(files_retry),\
+      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && !fm.moving())\
+      \ lv_obj_remove_flag(id(files_upload_btn), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_upload_btn),\
+      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.moving()) lv_obj_remove_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);\
+      \ else lv_obj_add_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);\nif (fm.moving()) lv_obj_remove_flag(id(files_cancel_move),\
+      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN);\n"
+- id: files_return
+  mode: single
+  then:
+  - script.execute: files_refresh
+  - lvgl.page.show: files_page
+- id: files_show_details
+  mode: single
+  then:
+  - lambda: !lambda |-
+      auto &fm = cydfiles::manager; lv_label_set_text(id(files_selected_name),cydfiles::base(fm.selected).c_str()); if (fm.chosen_dir) lv_obj_remove_flag(id(files_open), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_open), LV_OBJ_FLAG_HIDDEN);
+  - lvgl.page.show: files_detail_page
+- id: files_show_upload
+  mode: single
+  then:
+  - lambda: !lambda |-
+      auto &fm = cydfiles::manager; lv_label_set_text(id(files_url),(std::string("http://")+id(ip_info).state+":8080").c_str()); lv_label_set_text(id(files_pin),fm.pin.c_str()); lv_label_set_text(id(files_dest),(std::string("Folder: ")+fm.upload_dir).c_str());
+  - lvgl.page.show: files_upload_page
+- id: files_end_upload
+  mode: single
+  then:
+  - lambda: !lambda |-
+      cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); id(ota_wake_check_pending)=true; cydfiles::manager.refresh();
+  - script.execute: files_return
 interval:
-# No ADC polling on stock boards with the battery sensor disabled.
 - interval: 30s
   then:
   - if:
       condition:
-        lambda: 'return id(battery_monitor_enabled) && !id(ota_installing);'
+        lambda: return id(battery_monitor_enabled) && !id(ota_installing) && !id(files_session_active);
       then:
       - component.update: battery_voltage
-# Keep the network updater alive even when rendering is paused. Checks delayed
-# by Wi-Fi, time sync, or calibration remain due until they can run.
 - interval: 5s
   then:
   - if:
       condition:
-        lambda: |-
-          if (id(touch_cal_active) || id(ota_installing) ||
-              !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
-          const uint32_t elapsed = millis() - id(ota_last_check_ms);
-          return !id(ota_initial_check) || elapsed >= 21600000UL ||
-                 (id(ota_wake_check_pending) && elapsed >= 60000UL);
+        lambda: "if (id(touch_cal_active) || id(ota_installing) || id(files_session_active) ||\n    !wifi::global_wifi_component->is_connected()\
+          \ || !id(net_time).now().is_valid()) return false;\nconst uint32_t elapsed = millis() - id(ota_last_check_ms);\n\
+          return !id(ota_initial_check) || elapsed >= 21600000UL ||\n       (id(ota_wake_check_pending) && elapsed\
+          \ >= 60000UL);"
       then:
       - script.execute: ota_check
 - interval: 1s
   then:
-  # Lock after idle, but never interrupt calibration or an OTA transfer.
   - if:
       condition:
-        lambda: |-
-          return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&
-                 !id(ota_installing) && !id(lock_page)->is_showing() &&
-                 uint32_t(millis()-id(last_activity_ms)) >= ${idle_lock_ms};
+        lambda: "return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&\n       !id(ota_installing)\
+          \ && !id(files_session_active) && !id(lock_page)->is_showing() &&\n       uint32_t(millis()-id(last_activity_ms))\
+          \ >= ${idle_lock_ms};"
       then:
       - lvgl.page.show: lock_page
-  # Automatic install gets priority over display sleep. Manual installation
-  # still uses the same newer-version and controller-specific URL guards.
   - if:
       condition:
         and:
         - update.is_available: firmware_update
-        - wifi.connected:
-        - lambda: |-
-            return !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing) &&
-                   id(lock_page)->is_showing() && id(net_time).now().is_valid() &&
-                   uint32_t(millis()-id(last_activity_ms)) >= ${update_idle_ms} &&
-                   (!id(ota_attempted) || uint32_t(millis()-id(ota_last_attempt_ms)) >= 900000UL);
+        - wifi.connected: null
+        - lambda: "return !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing) && !id(files_session_active)\
+            \ &&\n       id(lock_page)->is_showing() && id(net_time).now().is_valid() &&\n       uint32_t(millis()-id(last_activity_ms))\
+            \ >= ${update_idle_ms} &&\n       (!id(ota_attempted) || uint32_t(millis()-id(ota_last_attempt_ms))\
+            \ >= 900000UL);"
       then:
       - script.execute: ota_install
   - if:
       condition:
-        lambda: |-
-          return id(battery_saver) && !id(screen_dimmed) && !id(screen_sleeping) &&
-                 !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing) &&
-                 uint32_t(millis()-id(last_activity_ms)) >= id(sleep_timeout_ms)/2;
+        lambda: "return id(battery_saver) && !id(screen_dimmed) && !id(screen_sleeping) &&\n       !id(touch_in_progress)\
+          \ && !id(touch_cal_active) && !id(ota_installing) && !id(files_session_active) &&\n       uint32_t(millis()-id(last_activity_ms))\
+          \ >= id(sleep_timeout_ms)/2;"
       then:
-      - lambda: 'id(screen_dimmed) = true;'
+      - lambda: id(screen_dimmed) = true;
       - light.turn_on:
           id: backlight
-          brightness: !lambda 'return std::min(id(wake_brightness), 0.20f);'
+          brightness: !lambda |-
+            return std::min(id(wake_brightness), 0.20f);
           transition_length: 0s
   - if:
       condition:
-        lambda: |-
-          return id(battery_saver) && !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&
-                 !id(ota_installing) && uint32_t(millis()-id(last_activity_ms)) >= id(sleep_timeout_ms);
+        lambda: "return id(battery_saver) && !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active)\
+          \ &&\n       !id(ota_installing) && !id(files_session_active) && uint32_t(millis()-id(last_activity_ms))\
+          \ >= id(sleep_timeout_ms);"
       then:
       - script.execute: screen_sleep
   - if:
       condition:
-        lambda: 'return !id(screen_sleeping);'
+        lambda: return !id(screen_sleeping);
       then:
       - lvgl.label.update:
           id: ota_status
@@ -3922,26 +4854,18 @@ interval:
           id: home_clock
           text: !lambda |-
             auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
-      - lambda: |-
-          const int p = id(battery_monitor_enabled) ? id(battery_percent) : -1;
-          const uint32_t c = p < 0 ? 0xA6BACD : p > 25 ? 0x38C86A : p >= 10 ? 0xFFD34D : 0xF45B62;
-          const lv_color_t color = lv_color_hex(c);
-          char pct[8];
-          if (p < 0) snprintf(pct, sizeof(pct), "--");
-          else snprintf(pct, sizeof(pct), "%d%%", p);
-          lv_label_set_text(id(battery_pct_label), pct);
-          lv_obj_set_style_text_color(id(battery_pct_label), color, LV_PART_MAIN);
-          lv_obj_set_style_border_color(id(battery_outline), color, LV_PART_MAIN);
-          lv_obj_set_style_bg_color(id(battery_terminal), color, LV_PART_MAIN);
-          lv_obj_set_style_bg_color(id(battery_fill), color, LV_PART_MAIN);
-          if (p <= 0) lv_obj_add_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
-          else {
-            lv_obj_set_width(id(battery_fill), std::max(1, (25*p+50)/100));
-            lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
-          }
+      - lambda: "const int p = id(battery_monitor_enabled) ? id(battery_percent) : -1;\nconst uint32_t c = p < 0\
+          \ ? 0xA6BACD : p > 25 ? 0x38C86A : p >= 10 ? 0xFFD34D : 0xF45B62;\nconst lv_color_t color = lv_color_hex(c);\n\
+          char pct[8];\nif (p < 0) snprintf(pct, sizeof(pct), \"--\");\nelse snprintf(pct, sizeof(pct), \"%d%%\"\
+          , p);\nlv_label_set_text(id(battery_pct_label), pct);\nlv_obj_set_style_text_color(id(battery_pct_label),\
+          \ color, LV_PART_MAIN);\nlv_obj_set_style_border_color(id(battery_outline), color, LV_PART_MAIN);\nlv_obj_set_style_bg_color(id(battery_terminal),\
+          \ color, LV_PART_MAIN);\nlv_obj_set_style_bg_color(id(battery_fill), color, LV_PART_MAIN);\nif (p <= 0)\
+          \ lv_obj_add_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);\nelse {\n  lv_obj_set_width(id(battery_fill),\
+          \ std::max(1, (25*p+50)/100));\n  lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);\n}"
       - lvgl.label.update:
           id: battery_monitor_label
-          text: !lambda 'return id(battery_monitor_enabled) ? std::string("Battery sensor: ON") : std::string("Battery sensor: OFF");'
+          text: !lambda |-
+            return id(battery_monitor_enabled) ? std::string("Battery sensor: ON") : std::string("Battery sensor: OFF");
       - lvgl.label.update:
           id: battery_detail
           text: !lambda |-
@@ -3968,10 +4892,12 @@ interval:
             return std::string("IP: ") + (wifi::global_wifi_component->is_connected() ? id(ip_info).state : std::string("--"));
       - lvgl.label.update:
           id: saver_label
-          text: !lambda 'return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");'
+          text: !lambda |-
+            return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");
       - lvgl.label.update:
           id: timeout_label
-          text: !lambda 'return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";'
+          text: !lambda |-
+            return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";
 - interval: 30ms
   then:
   - lambda: !lambda |-
@@ -3989,5 +4915,27 @@ interval:
         id(touch_cal_sum_y)+=tp->y_raw;
         id(touch_cal_samples)++;
       }
+- interval: 1s
+  then:
+  - if:
+      condition:
+        lambda: !lambda |-
+          return id(files_session_active) && (cydfiles::manager.expired() || !wifi::global_wifi_component->is_connected());
+      then:
+      - script.execute: files_end_upload
 preferences:
   flash_write_interval: 5s
+storage:
+- platform: sd_spi
+  id: sd_card
+  spi_id: sd_spi_bus
+  cs_pin: 5
+  data_rate: 10MHz
+filesystem:
+- platform: fatfs
+  id: sd_files
+  storage_id: sd_card
+  format_if_mount_failed: false
+  vfs_path: /sdcard
+  max_open_files: 2
+  max_open_dirs: 1

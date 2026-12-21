@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.8
+## Current version: 1.1.9
 
 Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -15,7 +15,7 @@ Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
 4. On the board, open **Settings → Update**. It checks after network time sync, every six hours, and after waking (rate-limited). Newer matching firmware installs automatically when the device is idle on the lock screen; manual Check for updates and Install update remain available. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
-The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time and updates; the calculator works offline.
+The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time, updates and temporary local uploads; the calculator works offline.
 
 ## Publish an update
 
@@ -40,3 +40,11 @@ Battery Saver is on by default. After 30 seconds of inactivity the backlight dim
 Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
 
 The lock screen is decorative, not an authentication or parental-control mechanism. Physical OTA testing is required after the initial migration.
+
+## SD card file manager (v1.1.9)
+
+Settings → Files opens the microSD root. Use a FAT32 card. Browse folders and select an item to open, rename, move or delete it. Delete requires confirmation and folders must be empty. Move opens a folder picker; choose the destination and tap Move here. Existing names are not overwritten.
+
+To upload, open the desired folder and tap Upload. On the same trusted Wi-Fi network, open the HTTP address displayed on the CYD and enter its temporary eight-digit code. Select files (maximum 16 MB each). Close the session on the CYD when done; it expires after five minutes. Uploads are local, unencrypted HTTP; never expose port 8080 to the internet. Firmware checks/install and screen sleep resume after the session closes.
+
+Without a readable card, all built-in apps continue to work. Files shows an error and Retry SD; insert a readable card and retry. No card is automatically formatted and user files are not stored in OTA flash partitions. Do not remove the card during a write.

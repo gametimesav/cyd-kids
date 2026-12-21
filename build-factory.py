@@ -58,6 +58,7 @@ def build_config(variant, work):
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
     if "!secret" in source:
         raise RuntimeError("Refusing to build factory firmware with secret references")
+    shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")
     target=work/"firmware.yaml"
     target.write_text(source)
     return target,"cyd-kids"

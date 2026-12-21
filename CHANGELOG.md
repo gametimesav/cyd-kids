@@ -1,5 +1,13 @@
 # Changelog
 
+
+## v1.1.9
+
+- Add optional microSD Files manager in Settings, with on-device browsing, rename, move and confirmed delete.
+- Temporary code-protected local Wi-Fi uploads to the selected folder; no overwrites.
+- No-card fallback keeps built-in apps and OTA operational; retry without auto-formatting.
+- Defer sleep and automatic updates only during the bounded upload session.
+
 ## v1.1.8
 - Left-align the launcher clock and add a color-coded battery icon with estimated percentage.
 - Optional GPIO35 LiPo voltage measurement for a 100k/100k divider; opt-in persistent setting under Battery. Disabled or invalid readings stay gray.

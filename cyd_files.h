@@ -1,0 +1,163 @@
+#pragma once
+#include "esphome/components/filesystem/filesystem.h"
+#include "esp_http_server.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include <array>
+#include <atomic>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <algorithm>
+
+namespace cydfiles {
+using esphome::filesystem::Filesystem;
+using esphome::filesystem::FsError;
+using esphome::filesystem::FileInfo;
+using namespace esphome::filesystem;
+static constexpr auto OK = FsError::FS_ERROR_NONE;
+static constexpr auto MISS = FsError::FS_ERROR_NOT_FOUND;
+static constexpr size_t PAGE_SIZE = 4;
+static constexpr size_t MAX_UPLOAD = 16 * 1024 * 1024;
+static constexpr int64_t SESSION_US = 300000000LL;
+struct Entry { std::string name; bool dir{false}; uint32_t size{0}; };
+inline bool valid_name(const std::string &n) {
+  if (n.empty() || n.size() > 120 || n=="." || n==".." || n.back()=='.' || n.back()==' ' || n.front()==' ') return false;
+  if (n.rfind(".cyd-upload-",0)==0) return false;
+  for(unsigned char c:n) if (c<32 || c==127 || std::strchr("/\\:*?\"<>|",c)) return false;
+  return true;
+}
+inline std::string join(const std::string &dir,const std::string &name) {return dir=="/"?"/"+name:dir+"/"+name;}
+inline std::string parent(const std::string &p) { auto i=p.rfind('/'); return i==0||i==std::string::npos?"/":p.substr(0,i);}
+inline std::string base(const std::string &p) {return p.substr(p.rfind('/')+1);}
+inline bool below(const std::string &path,const std::string &root) {return path==root || path.rfind(root+"/",0)==0;}
+inline bool decode(const char *in,std::string &out) {
+  auto hex=[](char c)->int {if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;};
+  out.clear();for(size_t i=0;in[i];i++){unsigned char c=in[i];if(c=='%'){if(!in[i+1]||!in[i+2])return false;int a=hex(in[i+1]), b=hex(in[i+2]);if(a<0||b<0)return false;c=(a<<4)|b;i+=2;}if(!c)return false;out+=char(c);if(out.size()>120)return false;}return valid_name(out);
+}
+class Manager {
+ public:
+  Filesystem *fs=nullptr;
+  std::array<Entry,PAGE_SIZE> rows;
+  std::string cwd="/", selected, move_source, msg="Insert a FAT32 SD card";
+  bool chosen_dir=false, more=false, mounted=false;
+  unsigned offset=0, count=0;
+  uint16_t selection_generation=0, upload_generation=0;
+  httpd_handle_t server=nullptr;
+  std::atomic<bool> active{false};
+  std::atomic<int> failures{0};
+  int64_t expiry=0;
+  std::string pin, upload_dir;
+  bool web_active() const {return active.load();}
+  bool expired() const {return server && (!active.load() || esp_timer_get_time()>=expiry);}
+  bool moving() const {return !move_source.empty();}
+  void setup(Filesystem *f){fs=f;}
+  void open_root(){cwd="/";offset=0;selected.clear();move_source.clear();refresh();}
+  void refresh(bool retry=false) {
+    count=0;more=false; mounted=false; for(auto &r:rows)r={};
+    if(!fs){msg="Storage unavailable";return;}
+    if(retry)fs->mount();
+    auto dir=fs->open_dir(cwd.c_str());
+    if(!dir){msg="No readable SD card or folder. Insert FAT32 card; tap Retry.";return;}
+    mounted=true;
+    FileInfo info; char name[256];unsigned seen=0;
+    while(true){name[0]=0; auto e=dir.read_next(info,name,sizeof(name));
+      if(e!=OK){if(e!=MISS){msg="Card read error";mounted=false;}break;}
+      if(!name[0])break;
+      std::string n(name);if(n=="."||n==".."||n.rfind(".cyd-upload-",0)==0)continue;
+      if(seen++<offset)continue;
+      if(count==PAGE_SIZE){more=true;break;}
+      rows[count++]={n,info.is_dir,info.size};
+    }
+    dir.close();
+    if(mounted)msg=count?(moving()?"Choose a destination folder":"Tap an item"):"Empty folder";
+  }
+  void next(){if(more){offset+=PAGE_SIZE;refresh();}}
+  void prev(){if(offset>=PAGE_SIZE){offset-=PAGE_SIZE;refresh();}}
+  void up(){cwd=parent(cwd);offset=0;refresh();}
+  bool pick(unsigned i){
+    if(!mounted||i>=count)return false;
+    auto path=join(cwd,rows[i].name);
+    if(path.size()>255){msg="Path is too long";return false;}
+    FileInfo f; if(fs->stat(path.c_str(),f)!=OK){refresh();msg="File no longer available";return false;}
+    if(moving()){if(!f.is_dir){msg="Choose a folder";return false;}cwd=path;offset=0;refresh();return false;}
+    selected=path;chosen_dir=f.is_dir;selection_generation=fs->get_device()->get_media_generation();return true;
+  }
+  bool same_card() const { return fs && fs->get_device()->has_media() && fs->get_device()->get_media_generation()==selection_generation; }
+  void enter(){if(!same_card()){msg="Card changed; reopen Files";return;}if(chosen_dir&&!selected.empty()){cwd=selected;offset=0;selected.clear();refresh();}}
+  bool rename_to(std::string name){
+    if(!same_card()){msg="Card changed; reopen Files";return false;}
+    if(selected.empty()||!valid_name(name)){msg="Invalid file name";return false;}
+    std::string dst=join(parent(selected),name);if(dst==selected){msg="Name unchanged";return true;}
+    if(dst.size()>255){msg="Path too long";return false;}
+    FileInfo f;if(fs->stat(dst.c_str(),f)!=MISS){msg="Target exists or card unavailable";return false;}
+    if(fs->rename(selected.c_str(),dst.c_str())!=OK){msg="Rename failed";return false;}
+    selected=dst;refresh();msg="Renamed";return true;
+  }
+  bool remove_selected(){
+    if(!same_card()){msg="Card changed; reopen Files";return false;}
+    if(selected.empty()||selected=="/"){msg="Nothing selected";return false;}
+    if(fs->remove(selected.c_str())!=OK){msg="Delete failed; folder must be empty";return false;}
+    selected.clear();offset=0;refresh();msg="Deleted";return true;
+  }
+  void begin_move(){move_source=selected;offset=0;refresh();}
+  void cancel_move(){move_source.clear();refresh();}
+  bool move_here(){
+    if(!same_card()){msg="Card changed; cancel move";return false;}
+    if(!moving()||!mounted){msg="No destination";return false;}
+    std::string dst=join(cwd,base(move_source));
+    if(dst==move_source){msg="Choose another folder";return false;}
+    if(dst.size()>255||below(cwd,move_source)){msg="Invalid destination";return false;}
+    FileInfo f;if(fs->stat(dst.c_str(),f)!=MISS){msg="Target exists or card unavailable";return false;}
+    if(fs->rename(move_source.c_str(),dst.c_str())!=OK){msg="Move failed";return false;}
+    move_source.clear();selected.clear();offset=0;refresh();msg="Moved";return true;
+  }
+  bool start_upload(){
+    if(server||!mounted||moving()||!fs)return false;
+    auto d=fs->open_dir(cwd.c_str());if(!d){msg="No readable destination";return false;} d.close();
+    upload_generation=fs->get_device()->get_media_generation();
+    char code[9];snprintf(code,sizeof(code),"%08u",unsigned(esp_random()%100000000U));pin=code;
+    upload_dir=cwd;failures=0;expiry=esp_timer_get_time()+SESSION_US;active=true;
+    httpd_config_t cfg=HTTPD_DEFAULT_CONFIG();cfg.server_port=8080;cfg.ctrl_port=32769;cfg.max_uri_handlers=2;cfg.max_open_sockets=2;cfg.lru_purge_enable=true;cfg.recv_wait_timeout=2;cfg.send_wait_timeout=2;cfg.stack_size=8192;
+    if(httpd_start(&server,&cfg)!=ESP_OK){active=false;server=nullptr;msg="Cannot start upload server";return false;}
+    httpd_uri_t root{};root.uri="/";root.method=HTTP_GET;root.handler=&Manager::get;root.user_ctx=this;
+    httpd_uri_t up{};up.uri="/upload";up.method=HTTP_POST;up.handler=&Manager::post;up.user_ctx=this;
+    if(httpd_register_uri_handler(server,&root)!=ESP_OK||httpd_register_uri_handler(server,&up)!=ESP_OK){stop_upload();return false;}
+    return true;
+  }
+  void stop_upload(){active=false;if(server){httpd_stop(server);server=nullptr;}pin.clear();}
+ private:
+  static esp_err_t reply(httpd_req_t *r,const char *status,const char *msg){
+    httpd_resp_set_status(r,status);httpd_resp_set_type(r,"text/plain; charset=utf-8");httpd_resp_set_hdr(r,"Cache-Control","no-store");httpd_resp_set_hdr(r,"Connection","close");return httpd_resp_sendstr(r,msg);
+  }
+  static esp_err_t get(httpd_req_t *r){
+    auto *m=static_cast<Manager*>(r->user_ctx);if(!m->active||esp_timer_get_time()>=m->expiry)return reply(r,"403 Forbidden","Session closed");
+    static const char page[]=R"WEB(<!doctype html><html><meta name=viewport content="width=device-width,initial-scale=1"><title>CYD Kids – Upload files</title><style>body{font:16px system-ui;background:#101c2d;color:#f2f6fa;margin:0;padding:28px}main{max-width:500px;margin:auto;background:#1f3145;border-radius:20px;padding:24px}input,button{display:block;margin:15px 0;width:100%;box-sizing:border-box;padding:12px;font:inherit;border-radius:9px;border:0}button{background:#2a8791;color:white;font-weight:bold}p{line-height:1.5}progress{width:100%}</style><main><h1>Upload to CYD</h1><p>Choose the destination on your CYD. Enter the eight-digit code shown on the screen. Files are never overwritten.</p><label>Upload code<input id=pin inputmode=numeric maxlength=8 autocomplete=off type=password></label><label>Files (up to 16 MB each)<input id=files type=file multiple></label><button id=go>Upload files</button><progress id=bar max=100 value=0></progress><p id=status role=status></p></main><script>const $=x=>document.getElementById(x);$('go').onclick=async()=>{const pin=$('pin').value,files=[...$('files').files];if(!/^\d{8}$/.test(pin)||!files.length){$('status').textContent='Enter the code and choose files.';return} $('go').disabled=true;try{for(let i=0;i<files.length;i++){const f=files[i];if(f.size>16*1024*1024)throw Error(f.name+' exceeds 16 MB');$('status').textContent='Uploading '+f.name;await new Promise((resolve,reject)=>{let x=new XMLHttpRequest();x.open('POST','/upload');x.setRequestHeader('X-CYD-Code',pin);x.setRequestHeader('X-CYD-Name',encodeURIComponent(f.name));x.upload.onprogress=e=>{if(e.lengthComputable)$('bar').value=100*(i+e.loaded/e.total)/files.length};x.onload=()=>x.status===200?resolve():reject(Error(x.responseText||'Upload failed'));x.onerror=()=>reject(Error('Connection lost'));x.send(f)})} $('bar').value=100;$('status').textContent='Uploaded. Close the session on your CYD.'}catch(e){$('status').textContent=e.message}finally{$('go').disabled=false}};</script></html>)WEB";
+    httpd_resp_set_type(r,"text/html; charset=utf-8");httpd_resp_set_hdr(r,"Cache-Control","no-store");httpd_resp_set_hdr(r,"X-Content-Type-Options","nosniff");return httpd_resp_send(r,page,HTTPD_RESP_USE_STRLEN);
+  }
+  static esp_err_t post(httpd_req_t *r){
+    auto *m=static_cast<Manager*>(r->user_ctx);
+    if(!m->active||esp_timer_get_time()>=m->expiry)return reply(r,"403 Forbidden","Session closed");
+    char code[9];if(httpd_req_get_hdr_value_str(r,"X-CYD-Code",code,sizeof(code))!=ESP_OK||m->pin!=code){
+      if(++m->failures>=8)m->active=false;return reply(r,"403 Forbidden","Incorrect code");
+    }
+    if(!m->fs->get_device()->has_media()||m->fs->get_device()->get_media_generation()!=m->upload_generation)return reply(r,"409 Conflict","Card changed; restart upload session");
+    char encoded[512];std::string name;if(httpd_req_get_hdr_value_str(r,"X-CYD-Name",encoded,sizeof(encoded))!=ESP_OK||!decode(encoded,name))return reply(r,"400 Bad Request","Invalid file name");
+    if(r->content_len>MAX_UPLOAD)return reply(r,"413 Payload Too Large","File exceeds 16 MB");
+    std::string target=join(m->upload_dir,name);if(target.size()>255)return reply(r,"400 Bad Request","Path too long");
+    FileInfo info;if(m->fs->stat(target.c_str(),info)!=MISS)return reply(r,"409 Conflict","File exists or card unavailable");
+    char tempname[40];snprintf(tempname,sizeof(tempname),".cyd-upload-%08x.part",unsigned(esp_random()));
+    std::string temp=join(m->upload_dir,tempname);if(temp.size()>255)return reply(r,"400 Bad Request","Path too long");
+    auto f=m->fs->open(temp.c_str(),OPEN_WRITE|OPEN_CREATE|OPEN_EXCLUSIVE);
+    if(!f)return reply(r,"507 Insufficient Storage","Cannot create temporary file");
+    bool good=true;size_t left=r->content_len;char buf[1024];int64_t start=esp_timer_get_time();
+    while(left){if(!m->active||esp_timer_get_time()>=m->expiry||esp_timer_get_time()-start>120000000LL){good=false;break;}
+      int n=httpd_req_recv(r,buf,std::min(left,sizeof(buf)));if(n<=0||f.write(buf,n)!=n){good=false;break;}left-=n;
+    }
+    if(f.close()!=OK)good=false;
+    if(good&&m->fs->get_device()->get_media_generation()==m->upload_generation&&m->active&&esp_timer_get_time()<m->expiry&&m->fs->stat(target.c_str(),info)==MISS&&m->fs->rename(temp.c_str(),target.c_str())==OK)return reply(r,"200 OK","Uploaded");
+    if(m->fs->get_device()->get_media_generation()==m->upload_generation)m->fs->remove(temp.c_str());return reply(r,"500 Internal Server Error","Upload incomplete; no destination overwritten");
+  }
+};
+inline Manager manager;
+}
