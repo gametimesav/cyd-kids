@@ -1,7 +1,7 @@
-# CYD Kids v1.2.3 | Touch sensitivity and battery diagnostics
+# CYD Kids v1.2.4 | Built-in battery board profile
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.3
+  firmware_version: 1.2.4
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -9,6 +9,7 @@ substitutions:
   touch_pressure: '250'
   touch_poll_interval: 20ms
   force_touch_calibration: 'false'
+  battery_builtin: 'false'
 esphome:
   name: ${device_name}
   friendly_name: CYD Kids
@@ -27,11 +28,11 @@ esphome:
         id(touch_panel).set_threshold(t);
     - lambda: !lambda |-
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
-    - if:
-        condition:
-          lambda: return id(battery_monitor_enabled);
-        then:
-        - component.update: battery_voltage
+    - lambda: !lambda |-
+        if (id(battery_mode) < 0 || id(battery_mode) > 2) id(battery_mode) = ${battery_builtin} ? 1 : (id(battery_monitor_enabled) ? 2 : 0);
+    - script.execute: battery_read
+    - delay: 1s
+    - script.execute: battery_read
   includes:
   - cyd_files.h
 esp32:
@@ -57,7 +58,7 @@ wifi:
 improv_serial: {}
 sensor:
 - platform: adc
-  id: battery_voltage
+  id: battery_external_adc
   pin: GPIO35
   attenuation: 12db
   update_interval: never
@@ -67,12 +68,35 @@ sensor:
   - multiply: 2.0
   on_value:
     then:
-    - lambda: "id(battery_percent) = -1;\nif (!id(battery_monitor_enabled) || !std::isfinite(x) || x < 2.8f || x\
-        \ > 4.35f) return;\n// Approximate single-cell LiPo state of charge under load.\nconst float v[] = {3.30f,\
-        \ 3.50f, 3.60f, 3.70f, 3.80f, 3.90f, 4.00f, 4.10f, 4.20f};\nconst int p[] = {0, 5, 10, 20, 40, 60, 75, 90,\
-        \ 100};\nif (x <= v[0]) { id(battery_percent) = 0; return; }\nif (x >= v[8]) { id(battery_percent) = 100;\
-        \ return; }\nfor (int i = 1; i < 9; ++i) {\n  if (x <= v[i]) {\n    float estimate = p[i-1] + (x-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1]);\n\
-        \    id(battery_percent) = int(estimate + 0.5f);\n    break;\n  }\n}"
+    - if:
+        condition:
+          lambda: !lambda |-
+            return id(battery_mode) == 2;
+        then:
+        - script.execute:
+            id: battery_process
+            volts: !lambda |-
+              return x;
+- platform: adc
+  id: battery_builtin_adc
+  pin: GPIO34
+  attenuation: 12db
+  update_interval: never
+  samples: 32
+  internal: true
+  filters:
+  - multiply: 2.0
+  on_value:
+    then:
+    - if:
+        condition:
+          lambda: !lambda |-
+            return id(battery_mode) == 1;
+        then:
+        - script.execute:
+            id: battery_process
+            volts: !lambda |-
+              return x;
 text_sensor:
 - platform: wifi_info
   ip_address:
@@ -325,6 +349,18 @@ globals:
 - id: touch_threshold_override
   type: int
   restore_value: true
+  initial_value: '0'
+- id: battery_mode
+  type: int
+  restore_value: true
+  initial_value: '-1'
+- id: battery_measured_volts
+  type: float
+  restore_value: false
+  initial_value: NAN
+- id: battery_valid_count
+  type: int
+  restore_value: false
   initial_value: '0'
 lvgl:
   rotation: 180
@@ -3534,12 +3570,7 @@ lvgl:
         scrollable: false
         on_click:
         - lvgl.page.show: power_page
-        - if:
-            condition:
-              lambda: !lambda |-
-                return id(battery_monitor_enabled);
-            then:
-            - component.update: battery_voltage
+        - script.execute: battery_read
         widgets:
         - obj:
             x: 7
@@ -4459,27 +4490,20 @@ lvgl:
         border_width: 0
         radius: 10
         on_click:
-        - lambda: 'id(battery_monitor_enabled) = !id(battery_monitor_enabled);
-
-            id(battery_percent) = -1;'
-        - if:
-            condition:
-              lambda: return id(battery_monitor_enabled);
-            then:
-            - component.update: battery_voltage
+        - script.execute: battery_change_mode
         widgets:
         - label:
             id: battery_monitor_label
-            text: 'Battery sensor: OFF'
+            text: 'Battery source: Off'
             align: CENTER
-            text_font: montserrat_16
+            text_font: montserrat_14
             text_color: 0xF5F8FC
     - label:
         id: battery_detail
         x: 12
         y: 212
         width: 216
-        text: Enable only with GPIO35 divider.
+        text: Select matching battery hardware.
         text_color: 0xA6BACD
         text_font: montserrat_12
         long_mode: WRAP
@@ -4512,12 +4536,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - if:
-            condition:
-              lambda: !lambda |-
-                return id(battery_monitor_enabled);
-            then:
-            - component.update: battery_voltage
+        - script.execute: battery_read
         widgets:
         - label:
             text: Read now
@@ -6983,14 +7002,57 @@ script:
       snprintf(msg, sizeof(msg), "%s: %d", id(touch_threshold_override) == 0 ? "Board default" : "Custom threshold", t);
       lv_label_set_text(id(touch_sensitivity_status), msg);
       lv_label_set_text(id(touch_test_label), "Tap to test");
-interval:
-- interval: 30s
+- id: battery_read
+  mode: single
   then:
   - if:
       condition:
-        lambda: return id(battery_monitor_enabled) && !id(ota_installing) && !id(files_session_active);
+        lambda: !lambda |-
+          return !id(ota_installing) && !id(files_session_active);
       then:
-      - component.update: battery_voltage
+      - if:
+          condition:
+            lambda: !lambda |-
+              return id(battery_mode) == 1;
+          then:
+          - component.update: battery_builtin_adc
+          else:
+          - if:
+              condition:
+                lambda: !lambda |-
+                  return id(battery_mode) == 2;
+              then:
+              - component.update: battery_external_adc
+- id: battery_process
+  mode: single
+  parameters:
+    volts: float
+  then:
+  - lambda: !lambda |-
+      id(battery_measured_volts) = volts;
+      if (!std::isfinite(volts) || volts < 2.8f || volts > 4.35f) {
+        id(battery_percent) = -1; id(battery_valid_count) = 0; return;
+      }
+      if (id(battery_valid_count) < 2) ++id(battery_valid_count);
+      if (id(battery_valid_count) < 2) return;
+      const float v[] = {3.30f,3.50f,3.60f,3.70f,3.80f,3.90f,4.00f,4.10f,4.20f};
+      const int p[] = {0,5,10,20,40,60,75,90,100};
+      if (volts <= v[0]) { id(battery_percent) = 0; return; }
+      if (volts >= v[8]) { id(battery_percent) = 100; return; }
+      for (int i=1;i<9;++i) if (volts <= v[i]) {
+        id(battery_percent) = int(p[i-1]+(volts-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1])+0.5f); break;
+      }
+- id: battery_change_mode
+  then:
+  - lambda: !lambda |-
+      id(battery_mode) = (id(battery_mode) + 1) % 3; id(battery_percent) = -1; id(battery_valid_count) = 0; id(battery_measured_volts) = NAN;
+  - script.execute: battery_read
+  - delay: 1s
+  - script.execute: battery_read
+interval:
+- interval: 10s
+  then:
+  - script.execute: battery_read
 - interval: 5s
   then:
   - if:
@@ -7066,27 +7128,36 @@ interval:
           id: home_clock
           text: !lambda |-
             auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
-      - lambda: "const int p = id(battery_monitor_enabled) ? id(battery_percent) : -1;\nconst uint32_t c = p < 0\
-          \ ? 0xA6BACD : p > 25 ? 0x38C86A : p >= 10 ? 0xFFD34D : 0xF45B62;\nconst lv_color_t color = lv_color_hex(c);\n\
-          char pct[8];\nif (p < 0) snprintf(pct, sizeof(pct), \"--\");\nelse snprintf(pct, sizeof(pct), \"%d%%\"\
-          , p);\nlv_label_set_text(id(battery_pct_label), pct);\nlv_obj_set_style_text_color(id(battery_pct_label),\
-          \ color, LV_PART_MAIN);\nlv_obj_set_style_border_color(id(battery_outline), color, LV_PART_MAIN);\nlv_obj_set_style_bg_color(id(battery_terminal),\
-          \ color, LV_PART_MAIN);\nlv_obj_set_style_bg_color(id(battery_fill), color, LV_PART_MAIN);\nif (p <= 0)\
-          \ lv_obj_add_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);\nelse {\n  lv_obj_set_width(id(battery_fill),\
-          \ std::max(1, (25*p+50)/100));\n  lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);\n}"
+      - lambda: !lambda |-
+          const int p = id(battery_mode) > 0 ? id(battery_percent) : -1;
+          const uint32_t c = p < 0 ? 0xA6BACD : p > 25 ? 0x38C86A : p >= 10 ? 0xFFD34D : 0xF45B62;
+          const lv_color_t color = lv_color_hex(c);
+          char pct[8];
+          if (p < 0) snprintf(pct, sizeof(pct), "--");
+          else snprintf(pct, sizeof(pct), "%d%%", p);
+          lv_label_set_text(id(battery_pct_label), pct);
+          lv_obj_set_style_text_color(id(battery_pct_label), color, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(battery_outline), color, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(battery_terminal), color, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(battery_fill), color, LV_PART_MAIN);
+          if (p <= 0) lv_obj_add_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
+          else {
+            lv_obj_set_width(id(battery_fill), std::max(1, (25*p+50)/100));
+            lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
+          }
       - lvgl.label.update:
           id: battery_monitor_label
           text: !lambda |-
-            return id(battery_monitor_enabled) ? std::string("Battery sensor: ON") : std::string("Battery sensor: OFF");
+            return std::string(id(battery_mode)==1 ? "Built-in: GPIO34" : id(battery_mode)==2 ? "External: GPIO35" : "Battery source: Off");
       - lvgl.label.update:
           id: battery_detail
           text: !lambda |-
-            if (!id(battery_monitor_enabled)) return std::string("Enable only with GPIO35 divider.");
-            float v = id(battery_voltage).state;
-            if (!std::isfinite(v)) return std::string("No reading yet. Tap Read now.");
-            char msg[90];
-            if (id(battery_percent) < 0) snprintf(msg, sizeof(msg), "ADC: %.3f V | Battery: %.2f V\nInvalid: check divider/battery", v/2.0f, v);
-            else snprintf(msg, sizeof(msg), "ADC: %.3f V | Battery: %.2f V\nEstimated charge: %d%%", v/2.0f, v, id(battery_percent));
+            if (id(battery_mode)==0) return std::string("Select matching battery hardware.");
+            float v=id(battery_measured_volts);
+            if (!std::isfinite(v)) return std::string("Tap Read now.");
+            char msg[100];
+            if (id(battery_percent)<0) snprintf(msg,sizeof(msg),"ADC %.3f V | BAT %.2f V\nNo confirmed voltage",v/2.0f,v);
+            else snprintf(msg,sizeof(msg),"ADC %.3f V | BAT %.2f V\nEstimated %d%% (USB may affect)",v/2.0f,v,id(battery_percent));
             return std::string(msg);
       - lvgl.label.update:
           id: app_clock

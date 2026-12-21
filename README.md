@@ -4,11 +4,11 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.3
+## Current version: 1.2.4
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
-Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
+Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
 ## Install or migrate
 
@@ -24,6 +24,7 @@ The device validates HTTPS certificates, uses controller-specific manifests, and
 Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all three display variants. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
 
 - [ST7789 OTA manifest](https://gametimesav.github.io/cyd-kids/st7789.ota.json)
+- [E32R28T built-in battery OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341-battery.ota.json)
 - [ILI9341 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341.ota.json)
 - [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
 
@@ -31,7 +32,7 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 ## Optional battery charge indicator
 
-Home shows the time at left and battery charge at right. To use the battery gauge with a single-cell LiPo, connect a 100 kΩ / 100 kΩ divider to GPIO35 (P3), with common ground. Do not connect raw LiPo voltage directly to the ADC. Enable **Settings → Battery → Battery sensor** only on boards with that divider. It is disabled by default; unknown or invalid readings show a gray battery and `--`. The displayed percentage is a voltage-based estimate, not a fuel-gauge measurement. Green is above 25%, yellow is 10–25%, red is 0–9%. ADC is averaged across 32 samples every 30 seconds when enabled, not during OTA. Settings → Battery shows both the measured GPIO35 voltage and the calculated battery voltage (2× ADC); Read now takes a fresh measurement. Compare battery voltage against a multimeter before relying on the estimate. With the equal resistor divider, a 4.20 V battery should read approximately 2.10 V at GPIO35.
+Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile defaults to GPIO34 (onboard 100k/100k divider). Standard firmware defaults to Off and preserves a previously enabled external GPIO35 divider. Settings → Battery cycles Off, Built-in GPIO34, External GPIO35. Select the correct hardware, including when migrating an existing device by OTA. No extra divider is required for E32R28T. Never connect raw LiPo voltage to an ADC. Read now refreshes the selected input; two valid estimates are required before the gauge appears. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Compare with a multimeter with USB connected and disconnected. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
 
 ## Power saving
 
@@ -39,7 +40,7 @@ Battery Saver is on by default. After 30 seconds of inactivity the backlight dim
 
 ## Local build
 
-Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
+Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|ili9341-battery|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
 
 The lock screen is decorative, not an authentication or parental-control mechanism. Physical OTA testing is required after the initial migration.
 

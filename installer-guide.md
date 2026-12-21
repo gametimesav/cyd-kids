@@ -5,11 +5,11 @@ The webpage is an adult-facing utility for blank CYD 2.8-inch boards. It does no
 ## Use a built bundle
 
 1. Download the completed `cyd-kids-installer` artifact from the repository's Factory installer build workflow.
-2. Unzip it into a folder. It contains `index.html`, four USB manifests, four merged factory binaries, three OTA manifests, three OTA application binaries, this guide and `start-installer.py`.
+2. Unzip it into a folder. It contains `index.html`, five USB manifests, five merged factory binaries, four OTA manifests, four OTA application binaries, this guide and `start-installer.py`.
 3. Run `python3 start-installer.py` (or `python start-installer.py` on Windows). Open the localhost address it prints in desktop Chrome or Edge. The site needs internet access to load ESP Web Tools. Keep the server running while flashing.
 4. Connect a new board using a USB data cable. Confirm the factory-board warning.
 5. If the display model is unknown, click **Start detection**, complete the temporary installation, and close the dialog. The installer reads automatically; if needed use **Read manually** on the same port. The detector reads display registers over the LCD SPI MISO pin and reports only known signatures. Some displays are unreadable or use unknown module IDs; manually choose a verified model in that case.
-6. Select/confirm ILI9341, ST7789V or ILI9342, then click **Install firmware**. The install dialog writes the merged binary at offset zero. Use Chrome/Edge's serial device picker. Leave the board plugged in until the installer finishes.
+6. For ILI9341, run the optional GPIO34 light-sensor test. A changing reading suggests the standard CYD; a stable reading is inconclusive. Confirm the BAT connector before choosing E32R28T. Select/confirm ILI9341 standard, ILI9341 built-in battery, ST7789V or ILI9342, then click **Install firmware**. The install dialog writes the merged binary at offset zero. Use Chrome/Edge's serial device picker. Leave the board plugged in until the installer finishes.
 7. Configure Wi-Fi through the install dialog using Improv Serial. The clock needs internet for its initial time synchronization. The calculator works offline.
 8. Follow the touch targets on first boot. The factory firmware has the 180° LVGL screen orientation.
 
@@ -25,4 +25,4 @@ python build-factory.py
 python installer-dist/start-installer.py
 ```
 
-Use `python build-factory.py --validate-only` for schema validation without compiling. `--variant probe|ili9341|st7789|ili9342` builds just one image. The full installer requires all four manifests and binaries.
+Use `python build-factory.py --validate-only` for schema validation without compiling. `--variant probe|ili9341|ili9341-battery|st7789|ili9342` builds just one image. The full installer requires all five manifests and binaries.

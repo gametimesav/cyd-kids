@@ -9,7 +9,7 @@ esphome:
     then:
       - lambda: cyd_probe::begin();
       - delay: 500ms
-      - lambda: cyd_probe::report();
+      - lambda: cyd_probe::report(id(probe_gpio34).state);
 esp32:
   board: esp32dev
   framework:
@@ -20,4 +20,13 @@ logger:
 interval:
   - interval: 2s
     then:
-      - lambda: cyd_probe::report();
+      - lambda: cyd_probe::report(id(probe_gpio34).state);
+
+sensor:
+  - platform: adc
+    id: probe_gpio34
+    pin: GPIO34
+    attenuation: 12db
+    samples: 32
+    internal: true
+    update_interval: 500ms

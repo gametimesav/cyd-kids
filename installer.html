@@ -18,37 +18,38 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 </head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / Versioned OTA releases</small></header>
-<main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display controller and install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
+<main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display and battery hardware, then install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
 <div class="layout"><div class="flow">
 <section class="step"><span class="num" aria-hidden="true">1</span><div>
-<h2>Connect your factory board</h2><p>Use a USB data cable on a 2.8-inch ESP32-2432S028. Disconnect any other ESP development boards.</p>
+<h2>Connect your factory board</h2><p>Use a USB data cable on a 2.8-inch ESP32-2432S028 or LCDWIKI E32R28T. Disconnect any other ESP development boards.</p>
 <div class="warning"><strong>Factory boards only.</strong> Installing the diagnostic probe or full firmware overwrites the existing program and can erase saved settings. Do not use on a board containing data you need.</div>
 <label class="check"><input id="consent" type="checkbox"> <span>I have connected the correct board and am ready to replace its firmware.</span></label>
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">2</span><div>
-<h2>Identify the display</h2><p>Click Start detection, select your board and install the temporary detector. Close the installation dialog when it finishes; we will automatically read the display and select its firmware. If you know the controller, skip this step.</p>
+<h2>Identify the display</h2><p>Click Start detection, select your board and install the temporary detector. Close the installation dialog when it finishes; we will read the display and test battery/light-sensor wiring. Leave the front of the board exposed to room light for the initial reading. If you know the board, skip this step.</p>
 <div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Start detection</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read manually</button></div>
 <div class="status" id="detect-status" role="status" aria-live="polite"><strong>No display identified</strong><span id="detect-detail">The detector checks known signatures on the display SPI bus. Some displays do not return readable IDs.</span></div>
-<details><summary>Diagnostic output</summary><pre id="serial-log">No USB diagnostics read yet.</pre></details>
+<div class="status" id="battery-diagnostic" hidden role="status" aria-live="polite"><strong>Battery hardware test</strong><span id="battery-result"></span><div class="controls"><button class="secondary" type="button" id="light-test" disabled>Cover light sensor and test</button></div></div><details><summary>Diagnostic output</summary><pre id="serial-log">No USB diagnostics read yet.</pre></details>
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">3</span><div>
-<h2>Install CYD Kids</h2><p>Review the detected display, or select it manually. Do not select a model solely by the number of USB ports.</p>
-<label class="field" for="model">Display controller</label><select id="model"><option value="">Select a controller</option><option value="ili9341">ILI9341 — original CYD</option><option value="st7789">ST7789V — compatible dual-USB variant</option><option value="ili9342">ILI9342 — alternate dual-USB variant</option></select>
-<p class="muted" id="selection-note">No firmware selected.</p>
+<h2>Install CYD Kids</h2><p>Review the detected display and board profile, or select them manually. A stable voltage alone cannot identify a built-in charger.</p>
+<label class="field" for="model">Board / display controller</label><select id="model"><option value="">Select a controller</option><option value="ili9341">ILI9341 — standard CYD</option><option value="ili9341-battery">ILI9341 — built-in battery (E32R28T)</option><option value="st7789">ST7789V — compatible dual-USB variant</option><option value="ili9342">ILI9342 — alternate dual-USB variant</option></select>
+<label class="check" id="battery-confirm-row" hidden><input id="battery-confirm" type="checkbox"> <span>I verified the board is the E32R28T-style model with the BAT connector and built-in charging circuit.</span></label><p class="muted" id="selection-note">No firmware selected.</p>
 <div class="controls"><esp-web-install-button id="firmware-install" hidden><button type="button" slot="activate" id="flash-button" disabled>Install firmware</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button></div>
 <p class="muted" style="margin-top:13px">After flashing, use the install dialog's Wi-Fi setup (Improv Serial) to set your network. Then follow the on-screen touch calibration.</p>
 </div></section>
 </div><aside class="side">
-<section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342</li><li>USB serial via a data cable</li></ul></section>
+<section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342<br>LCDWIKI E32R28T (built-in battery)</li><li>USB serial via a data cable</li></ul></section>
 <section><h3>Installer files</h3><div class="ready" id="files-status" role="status">Checking firmware manifests…</div></section>
 <section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If USB stays busy, close the install dialog and other serial monitors, unplug and reconnect the board, then click Read manually. No need to reinstall the detector.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
 </aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi credentials. After initial USB installation, use Settings → Software update on the device to install GitHub OTA updates.</p></main>
 <script>
 "use strict";
-const models={ili9341:"ILI9341",st7789:"ST7789V",ili9342:"ILI9342"};
+const models={ili9341:"ILI9341 standard","ili9341-battery":"ILI9341 built-in battery",st7789:"ST7789V",ili9342:"ILI9342"};
 const available=new Set(), versions={};
 const $=id=>document.getElementById(id);
 const consent=$("consent"), model=$("model"), status=$("detect-status"), log=$("serial-log");
+let baseline=null, lastPort=null;
 let reading=false, probeDialogOpen=false, toolReady=false, detected="", browserOK=window.isSecureContext&&"serial" in navigator;
 function message(title,detail,kind="normal"){
   status.dataset.kind=kind;status.querySelector("strong").textContent=title;$("detect-detail").textContent=detail;
@@ -58,7 +59,9 @@ function refresh(){
   $("probe-button").disabled=!(ready&&toolReady&&available.has("probe"));
   $("probe-install").hidden=!(toolReady&&available.has("probe"));
   $("read-button").disabled=!ready;
-  $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value));
+  $("battery-confirm-row").hidden=model.value!=="ili9341-battery";
+  $("light-test").disabled=!(ready&&baseline&&lastPort);
+  $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value)&&(model.value!=="ili9341-battery"||$("battery-confirm").checked));
   $("firmware-install").hidden=!(toolReady&&available.has(model.value));
   if(model.value&&available.has(model.value)){
     $("firmware-install").setAttribute("manifest",new URL(model.value+"."+versions[model.value]+".json",location.href).href);
@@ -67,7 +70,7 @@ function refresh(){
   }else if(model.value){$("selection-note").textContent="Firmware file not available for "+models[model.value]+". Build/download the installer bundle."}
   else{$("selection-note").textContent="No firmware selected."}
 }
-consent.addEventListener("change",refresh);model.addEventListener("change",refresh);
+consent.addEventListener("change",refresh);model.addEventListener("change",()=>{$("battery-confirm").checked=false;refresh();});$("battery-confirm").addEventListener("change",refresh);
 $("browser-status").textContent=browserOK?"Web Serial available":"Desktop Chrome or Edge required";
 async function checkFiles(){
   const results=await Promise.all(["probe",...Object.keys(models)].map(async name=>{
@@ -95,8 +98,8 @@ customElements.whenDefined("esp-web-install-button").then(()=>{toolReady=true;re
 setTimeout(()=>{if(!toolReady){$("files-status").append("\nFlashing library unavailable: check internet connection.");}},8000);
 checkFiles();
 function parse(line){
-  const m=line.match(/CYD_PROBE_V1 model=(ILI9341|ILI9342|ST7789|UNKNOWN) r04=([0-9A-F]{10}) d3=([0-9A-F]{10}) idx=([0-9A-F]{8})/i);
-  return m?{model:m[1].toLowerCase(),key:m.slice(1).join("|").toUpperCase()}:null;
+  const m=line.match(/CYD_PROBE_V1 model=(ILI9341|ILI9342|ST7789|UNKNOWN) r04=([0-9A-F]{10}) d3=([0-9A-F]{10}) idx=([0-9A-F]{8})(?: adc34_mv=(-?\d+))?/i);
+  return m?{model:m[1].toLowerCase(),key:m.slice(1,5).join("|").toUpperCase(),adc:m[5]===undefined?null:Number(m[5])}:null;
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function openForDetection(port){
@@ -120,20 +123,23 @@ async function openForDetection(port){
   }
   return false;
 }
-async function readDisplay(selectedPort=null){
+async function readDisplay(selectedPort=null,covered=false){
   if(!browserOK||!consent.checked||reading||probeDialogOpen)return;
   let port,reader,timer,timeout=false,opened=false;
-  reading=true;refresh();log.textContent="";detected="";model.value="";refresh();
+  reading=true;refresh();log.textContent="";detected="";model.value="";$("battery-confirm").checked=false;
+  if(!covered){baseline=null;lastPort=null;$("battery-diagnostic").hidden=true;}
+  refresh();
   message("Reading display automatically",selectedPort?"Using the same USB board you just connected.":"Select the board running the detector. Tap RESET if needed.");
   try{
     port=selectedPort||await navigator.serial.requestPort();
+    lastPort=port;
     // The streams can disappear before the browser finishes closing the USB
     // connection. Retry open itself, not just the readable/writable getters.
     opened=await openForDetection(port);
     if(!opened)return;
     reader=port.readable.getReader();
     timer=setTimeout(()=>{timeout=true;reader.cancel().catch(()=>{});},14000);
-    const decoder=new TextDecoder();let pending="",last="",streak=0,found=null,unknown=false;
+    const decoder=new TextDecoder();let pending="",last="",streak=0,found=null,unknown=false,adc=[];
     while(true){
       const {value,done}=await reader.read();if(done)break;
       pending+=decoder.decode(value,{stream:true});
@@ -143,15 +149,36 @@ async function readDisplay(selectedPort=null){
         log.textContent=(log.textContent+line+"\n").slice(-12000);
         log.scrollTop=log.scrollHeight;
         if(!p)continue;
-        if(p.model==="unknown"){unknown=true;last="";streak=0;continue;}
-        if(p.key===last)streak++;else{last=p.key;streak=1;}
-        if(streak>=2){found=p.model;break;}
+        if(p.adc!==null&&p.adc>=0&&p.adc<=3300)adc.push(p.adc);
+        if(p.model==="unknown"){unknown=true;last="";streak=0;found=null;if(adc.length>=3)break;continue;}
+        if(p.key===last)streak++;else{last=p.key;streak=1;found=null;}
+        if(streak>=2){found=p.model;if(p.adc===null||adc.length>=3)break;}
       }
-      if(found)break;
+      if((found&&(adc.length>=3||adc.length===0))||(unknown&&adc.length>=3))break;
     }
-    if(found){detected=found;model.value=found;message("Detected: "+models[found],"Two matching diagnostic scans. Firmware selected automatically. Click Install firmware when ready.");}
+    const stable=adc.length>=3 && Math.max(...adc)-Math.min(...adc)<=120;
+    const median=adc.length?adc.slice().sort((a,b)=>a-b)[Math.floor(adc.length/2)]:null;
+    if(found==="ili9341"){
+      message("Detected: ILI9341","Display confirmed. Choose the standard CYD or E32R28T battery profile below.");
+    }else if(found){detected=found;model.value=found;message("Detected: "+models[found],"Two matching diagnostic scans. Firmware selected automatically. Click Install firmware when ready.");}
     else if(unknown){message("Display ID inconclusive","The LCD did not return a recognized, stable signature. Check the vendor marking and choose manually.","error");}
     else{message(timeout?"No diagnostic response":"Serial connection ended","Install the detector, close its installer dialog, then read again. Tap RESET if needed.","error");}
+    if(median!==null){
+      $("battery-diagnostic").hidden=false;
+      if(!covered){
+        baseline={median,stable,model:found};
+        $("battery-result").textContent="GPIO34: "+(median/1000).toFixed(3)+" V. Cover the small light sensor beside the LCD (if present), keeping it covered while running the test.";
+      }else{
+        const delta=Math.abs(median-baseline.median);
+        const same=found&&found===baseline.model;
+        if(stable&&baseline.stable&&delta>=250&&same&&found==="ili9341"){
+          detected="ili9341";model.value="ili9341";
+          $("battery-result").textContent="GPIO34 changed by "+delta+" mV. A light sensor is likely. Standard CYD selected; verify the board before installing.";
+        }else{
+          $("battery-result").textContent="GPIO34 changed by "+delta+" mV. Battery hardware is not proven. If your board is the E32R28T with a BAT connector, select its battery profile and confirm; otherwise select the verified standard board.";
+        }
+      }
+    }
   }catch(e){message("Unable to read serial port",e.name==="NotFoundError"?"No board selected.":String(e.message||e),"error");}
   finally{
     clearTimeout(timer);
@@ -161,6 +188,7 @@ async function readDisplay(selectedPort=null){
   }
 }
 $("read-button").addEventListener("click",()=>readDisplay());
+$("light-test").addEventListener("click",()=>{if(baseline&&lastPort)readDisplay(lastPort,true);});
 // Watch the ESP Web Tools install dialog only for the probe manifest.
 // Its selected SerialPort is reused after the dialog closes, never a different port.
 const seenDialogs=new WeakSet();
@@ -169,7 +197,7 @@ function monitorProbeDialog(dialog){
   if(new URL(dialog.manifestPath,location.href).pathname!==new URL("probe.json",location.href).pathname)return;
   seenDialogs.add(dialog);
   const selectedPort=dialog.port;
-  probeDialogOpen=true;detected=""; model.value="";refresh();
+  probeDialogOpen=true;detected="";model.value="";baseline=null;lastPort=null;$("battery-confirm").checked=false;$("battery-diagnostic").hidden=true;refresh();
   message("Installing detector","Complete the install, then close the dialog. Detection will start automatically.");
   dialog.addEventListener("closed",()=>{
     probeDialogOpen=false;refresh();
