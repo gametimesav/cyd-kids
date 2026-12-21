@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.4
+## Current version: 1.2.5
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -32,11 +32,16 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 ## Optional battery charge indicator
 
-Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile defaults to GPIO34 (onboard 100k/100k divider). Standard firmware defaults to Off and preserves a previously enabled external GPIO35 divider. Settings → Battery cycles Off, Built-in GPIO34, External GPIO35. Select the correct hardware, including when migrating an existing device by OTA. No extra divider is required for E32R28T. Never connect raw LiPo voltage to an ADC. Read now refreshes the selected input; two valid estimates are required before the gauge appears. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Compare with a multimeter with USB connected and disconnected. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
+Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile automatically uses GPIO34 (onboard 100k/100k divider). Other firmware preserves a previously configured battery source (including GPIO35 external divider); unconfigured standard boards leave the gauge gray. There is no battery selection in Settings. For an existing device using the standard profile without a saved battery source, the verified built-in battery profile must be installed via USB to enable GPIO34. Never connect raw LiPo voltage to an ADC. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
+ 
+## Learning quizzes
+
+Math, Science, Spelling and Games challenges share the same answer panel. The selected answer is red when incorrect and green when correct. Next stays disabled until the correct answer is selected, and a correct question earns one coin only. Incorrect answers play a short 850 Hz beep via the GPIO26 speaker amplifier (GPIO4 active-low enable on E32R28T; standard boards may also flash their red LED). A compatible speaker must be connected to the board's speaker connector to hear it.
+
 
 ## Power saving
 
-Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In Settings → Battery, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Settings → Sleep works even with Battery Saver off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
+Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In Settings → Sleep, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Settings → Sleep → Sleep now works even with automatic sleep off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
 
 ## Local build
 

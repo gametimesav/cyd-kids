@@ -1,7 +1,7 @@
-# CYD Kids v1.2.4 | Built-in battery board profile
+# CYD Kids v1.2.5 | Quiz feedback and automatic battery profile
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.4
+  firmware_version: 1.2.5
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -29,7 +29,8 @@ esphome:
     - lambda: !lambda |-
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
     - lambda: !lambda |-
-        if (id(battery_mode) < 0 || id(battery_mode) > 2) id(battery_mode) = ${battery_builtin} ? 1 : (id(battery_monitor_enabled) ? 2 : 0);
+        if (${battery_builtin}) id(battery_mode) = 1;
+        else if (id(battery_mode) < 0 || id(battery_mode) > 2) id(battery_mode) = id(battery_monitor_enabled) ? 2 : 0;
     - script.execute: battery_read
     - delay: 1s
     - script.execute: battery_read
@@ -207,6 +208,18 @@ output:
   pin: 21
   id: backlight_pwm
   frequency: 1000Hz
+  channel: 0
+- platform: ledc
+  pin: GPIO26
+  id: quiz_speaker
+  frequency: 850Hz
+  channel: 2
+# E32R28T: active-low amplifier enable. Standard CYD: red LED (brief wrong-answer flash).
+- platform: gpio
+  pin:
+    number: GPIO4
+    inverted: true
+  id: quiz_audio_enable
 light:
 - platform: monochromatic
   id: backlight
@@ -3557,91 +3570,6 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - button:
-        x: 4
-        y: 135
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: power_page
-        - script.execute: battery_read
-        widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 17
-            bg_color: 0x428B5B
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 4
-            scrollable: false
-            clickable: false
-            widgets:
-            - obj:
-                x: 9
-                y: 18
-                width: 42
-                height: 27
-                radius: 5
-                bg_color: 0
-                bg_opa: TRANSP
-                border_width: 3
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-                border_color: 0xF5F8FC
-            - obj:
-                x: 52
-                y: 26
-                width: 4
-                height: 11
-                radius: 2
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 14
-                y: 23
-                width: 26
-                height: 17
-                radius: 2
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            bg_grad_color: 0x216539
-            bg_grad_dir: VER
-            shadow_offset_y: 2
-            shadow_color: 0x06111E
-            shadow_opa: 40%
-        - label:
-            text: Battery
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
         x: 82
         y: 135
         width: 76
@@ -3654,7 +3582,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - script.execute: screen_sleep
+        - lvgl.page.show: power_page
         widgets:
         - obj:
             x: 7
@@ -4432,7 +4360,7 @@ lvgl:
             align: CENTER
             text_color: 0xF5F8FC
     - label:
-        text: Battery saver
+        text: Sleep settings
         x: 80
         y: 15
         text_color: 0xF5F8FC
@@ -4450,11 +4378,11 @@ lvgl:
         - lvgl.label.update:
             id: saver_label
             text: !lambda |-
-              return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");
+              return id(battery_saver) ? std::string("Auto sleep: ON") : std::string("Auto sleep: OFF");
         widgets:
         - label:
             id: saver_label
-            text: 'Battery saver: ON'
+            text: 'Auto sleep: ON'
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
@@ -4483,34 +4411,8 @@ lvgl:
             text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 160
+        y: 165
         width: 216
-        height: 45
-        bg_color: 0x2465A5
-        border_width: 0
-        radius: 10
-        on_click:
-        - script.execute: battery_change_mode
-        widgets:
-        - label:
-            id: battery_monitor_label
-            text: 'Battery source: Off'
-            align: CENTER
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-    - label:
-        id: battery_detail
-        x: 12
-        y: 212
-        width: 216
-        text: Select matching battery hardware.
-        text_color: 0xA6BACD
-        text_font: montserrat_12
-        long_mode: WRAP
-    - button:
-        x: 12
-        y: 270
-        width: 104
         height: 40
         bg_color: 0x23364A
         border_width: 0
@@ -4523,27 +4425,6 @@ lvgl:
             align: CENTER
             text_font: montserrat_14
             text_color: 0xF5F8FC
-    - button:
-        x: 124
-        y: 270
-        width: 104
-        height: 40
-        bg_color: 0x168A91
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: battery_read
-        widgets:
-        - label:
-            text: Read now
-            text_color: 0xF5F8FC
-            align: CENTER
-            text_font: montserrat_14
-            clickable: false
     bg_grad_color: 0x0B1425
     bg_grad_dir: VER
   - id: ota_page
@@ -6524,15 +6405,16 @@ lvgl:
     - label:
         text: ''
         x: 8
-        y: 78
+        y: 76
         width: 224
-        text_font: montserrat_18
+        text_font: montserrat_16
         text_color: 0xF5F8FC
         text_align: CENTER
-        long_mode: CLIP
+        long_mode: WRAP
         clickable: false
         id: quiz_question
     - button:
+        id: quiz_button_0
         x: 12
         y: 122
         width: 216
@@ -6562,6 +6444,7 @@ lvgl:
         bg_grad_color: 0x213C54
         bg_grad_dir: VER
     - button:
+        id: quiz_button_1
         x: 12
         y: 168
         width: 216
@@ -6591,6 +6474,7 @@ lvgl:
         bg_grad_color: 0x213C54
         bg_grad_dir: VER
     - button:
+        id: quiz_button_2
         x: 12
         y: 214
         width: 216
@@ -6631,6 +6515,12 @@ lvgl:
         clickable: false
         id: quiz_feedback
     - button:
+        id: quiz_next
+        state:
+          disabled: true
+        disabled:
+          bg_color: 0x354455
+          bg_grad_color: 0x263445
         x: 66
         y: 285
         width: 108
@@ -6643,7 +6533,11 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - script.execute: quiz_new
+        - if:
+            condition:
+              lambda: return id(quiz_answered);
+            then:
+            - script.execute: quiz_new
         widgets:
         - label:
             text: Next
@@ -6971,7 +6865,14 @@ script:
   mode: single
   then:
   - lambda: !lambda |-
-      id(quiz_answered)=false; int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
+      id(quiz_answered)=false;
+      lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
+      for (auto *button : buttons) {
+        lv_obj_set_style_bg_color(button, lv_color_hex(0x425F78), LV_PART_MAIN);
+        lv_obj_set_style_bg_grad_color(button, lv_color_hex(0x213C54), LV_PART_MAIN);
+      }
+      lv_obj_set_style_text_color(id(quiz_feedback), lv_color_hex(0xA6BACD), LV_PART_MAIN);
+       int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
       std::string question, opts[3];
       if(kind==0){int a=1+r%9,b=1+(r>>8)%9;question=std::to_string(a)+" + "+std::to_string(b)+" = ?";correct=a+b;opts[0]=std::to_string(correct);opts[1]=std::to_string(correct+1);opts[2]=std::to_string(correct+2);}
       else if(kind==1){const char* q[][4]={{"Spell a pet","cat","kat","cet"},{"Spell a color","blue","bloo","blou"},{"Spell a fruit","apple","aple","appel"},{"Spell a number","three","thre","tree"}};auto &a=q[r%4];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
@@ -6981,17 +6882,58 @@ script:
       lv_label_set_text(id(quiz_question),question.c_str());
       lv_label_set_text(id(quiz_option_0),opts[(3-shift)%3].c_str());lv_label_set_text(id(quiz_option_1),opts[(4-shift)%3].c_str());lv_label_set_text(id(quiz_option_2),opts[(5-shift)%3].c_str());
       lv_label_set_text(id(quiz_feedback),"Choose your answer.");
+  - lvgl.widget.disable: quiz_next
   - script.execute: pet_refresh
 - id: quiz_choose
   mode: single
-  then:
-  - lambda: !lambda |-
-      if(id(quiz_answered))return;
-      if(answer==id(quiz_correct)){id(quiz_answered)=true; auto &p=id(pixel_state); if(p[0]<99999)++p[0]; lv_label_set_text(id(quiz_feedback),"Great job! +1 coin");}
-      else lv_label_set_text(id(quiz_feedback),"Nice try! Try again.");
-  - script.execute: pet_refresh
   parameters:
     answer: int
+  then:
+  - if:
+      condition:
+        lambda: return !id(quiz_answered) && answer >= 0 && answer < 3;
+      then:
+      - lambda: !lambda |-
+          lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
+          for (int i=0; i<3; ++i) {
+            uint32_t top=0x425F78, bottom=0x213C54;
+            if(i==answer) {
+              top=answer==id(quiz_correct) ? 0x26834E : 0xB43B47;
+              bottom=answer==id(quiz_correct) ? 0x176238 : 0x7D2530;
+            }
+            lv_obj_set_style_bg_color(buttons[i], lv_color_hex(top), LV_PART_MAIN);
+            lv_obj_set_style_bg_grad_color(buttons[i], lv_color_hex(bottom), LV_PART_MAIN);
+          }
+          if(answer==id(quiz_correct)) {
+            id(quiz_answered)=true;
+            auto &p=id(pixel_state);
+            if(p[0]<99999) ++p[0];
+            lv_label_set_text(id(quiz_feedback),"Great job! +1 coin");
+            lv_obj_set_style_text_color(id(quiz_feedback),lv_color_hex(0x70E89A),LV_PART_MAIN);
+          } else {
+            lv_label_set_text(id(quiz_feedback),"Not quite. Try again!");
+            lv_obj_set_style_text_color(id(quiz_feedback),lv_color_hex(0xFF9CA4),LV_PART_MAIN);
+          }
+      - if:
+          condition:
+            lambda: return id(quiz_answered);
+          then:
+          - lvgl.widget.enable: quiz_next
+          - script.execute: pet_refresh
+          else:
+          - lvgl.widget.disable: quiz_next
+          - script.execute: quiz_wrong_beep
+- id: quiz_wrong_beep
+  mode: single
+  then:
+  - output.turn_on: quiz_audio_enable
+  - delay: 20ms
+  - output.set_level:
+      id: quiz_speaker
+      level: 25%
+  - delay: 180ms
+  - output.turn_off: quiz_speaker
+  - output.turn_off: quiz_audio_enable
 - id: touch_sensitivity_refresh
   then:
   - lambda: !lambda |-
@@ -7042,13 +6984,6 @@ script:
       for (int i=1;i<9;++i) if (volts <= v[i]) {
         id(battery_percent) = int(p[i-1]+(volts-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1])+0.5f); break;
       }
-- id: battery_change_mode
-  then:
-  - lambda: !lambda |-
-      id(battery_mode) = (id(battery_mode) + 1) % 3; id(battery_percent) = -1; id(battery_valid_count) = 0; id(battery_measured_volts) = NAN;
-  - script.execute: battery_read
-  - delay: 1s
-  - script.execute: battery_read
 interval:
 - interval: 10s
   then:
@@ -7146,20 +7081,6 @@ interval:
             lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
           }
       - lvgl.label.update:
-          id: battery_monitor_label
-          text: !lambda |-
-            return std::string(id(battery_mode)==1 ? "Built-in: GPIO34" : id(battery_mode)==2 ? "External: GPIO35" : "Battery source: Off");
-      - lvgl.label.update:
-          id: battery_detail
-          text: !lambda |-
-            if (id(battery_mode)==0) return std::string("Select matching battery hardware.");
-            float v=id(battery_measured_volts);
-            if (!std::isfinite(v)) return std::string("Tap Read now.");
-            char msg[100];
-            if (id(battery_percent)<0) snprintf(msg,sizeof(msg),"ADC %.3f V | BAT %.2f V\nNo confirmed voltage",v/2.0f,v);
-            else snprintf(msg,sizeof(msg),"ADC %.3f V | BAT %.2f V\nEstimated %d%% (USB may affect)",v/2.0f,v,id(battery_percent));
-            return std::string(msg);
-      - lvgl.label.update:
           id: app_clock
           text: !lambda |-
             auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
@@ -7178,7 +7099,7 @@ interval:
       - lvgl.label.update:
           id: saver_label
           text: !lambda |-
-            return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");
+            return id(battery_saver) ? std::string("Auto sleep: ON") : std::string("Auto sleep: OFF");
       - lvgl.label.update:
           id: timeout_label
           text: !lambda |-

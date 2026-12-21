@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.5
+
+- Remove the Battery settings icon and source selector. Built-in battery profile enables GPIO34 automatically; other profiles preserve previously configured sources.
+- Keep automatic sleep controls under Settings → Sleep.
+- Highlight selected quiz answers red or green, lock Next until correct, award a coin only once, and beep briefly on a wrong answer through the speaker connector.
+
 ## v1.2.4
 
 - Dedicated E32R28T ILI9341 built-in battery factory and OTA profile, GPIO34 enabled by default.
