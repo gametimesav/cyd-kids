@@ -4,9 +4,9 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.13
+## Current version: 1.2.14
 
-ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
+All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
@@ -50,7 +50,7 @@ The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsucc
 
 v1.2.12 lowers the SD worker's heap gate from 32 KiB to 20,000 bytes (8 KiB contiguous), leaving the worker's 6 KiB stack unchanged; card SPI runs at 4 MHz. Question labels report the fallback reason (low RAM, no card, no bank, bad bank, read error, busy, timeout, too long), and serial logs report the exact selected file and record. Parents → Device monitor reports the last SD status. Card files are not reformatted or modified.
 
-Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.BIN` question banks (256-byte fixed records). No reformatting or copying is required. Math, Spelling, Science, Games and Read draw from their corresponding banks. Parents lets you select Kindergarten through Grade 5 and Auto, Easy, Medium or Hard. Default: Grade 2, Medium (previous Normal). Auto adapts to first-try accuracy in each app. The quiz screen explicitly displays SD card: Grade K–5 or Built-in memory; missing/unreadable/oversized questions or unavailable memory fall back to built-in questions. The card is read on a background task using the same mount as Files, with a 5-second UI wait limit and no writes to the question pack. Power off before removing the card. File browsing and OTA temporarily defer during actual SD reads.
+Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.BIN` question banks (256-byte fixed records). No reformatting or copying is required. Math, Spelling, Science, Games and Read draw from their corresponding banks. Parents lets you select Kindergarten through Grade 5 and Auto, Easy, Medium or Hard. Default: Grade K, Auto. On first v1.2.14 boot, saved Grade 2 and Medium migrate to the new defaults; other valid grade and difficulty settings are preserved. Auto adapts to first-try accuracy in each app. The quiz screen explicitly displays SD card: Grade K–5 or Built-in memory; missing/unreadable/oversized questions or unavailable memory fall back to built-in questions. The card is read on a background task using the same mount as Files, with a 5-second UI wait limit and no writes to the question pack. Power off before removing the card. File browsing and OTA temporarily defer during actual SD reads.
 
 ## Graphics
 

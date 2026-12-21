@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.14
+
+- Default touch pressure to Medium (200) across all four firmware profiles; preserve existing poll intervals and calibration.
+- Default learning grade to K and difficulty to Auto, including invalid-setting fallbacks and initial labels.
+- One-time OTA migration of saved light thresholds (100/150), Grade 2 and Medium difficulty to new defaults; preserve other custom choices and all progress. Settings chosen after migration persist normally.
+
 ## v1.2.13
 
 - Remove manual update controls and Settings Update tile; keep automatic update status in Parents → Wi-Fi / Device.

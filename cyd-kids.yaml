@@ -1,12 +1,12 @@
-# CYD Kids v1.2.13 | Automatic six-hour OTA
+# CYD Kids v1.2.14 | Medium touch and adaptive Kindergarten
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.13
+  firmware_version: 1.2.14
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
-  touch_pressure: '250'
+  touch_pressure: '200'
   touch_poll_interval: 20ms
   force_touch_calibration: 'false'
   battery_builtin: 'false'
@@ -32,6 +32,13 @@ esphome:
         brightness: !lambda return id(wake_brightness);
         transition_length: 0s
     - lambda: !lambda |-
+        // Migrate prior defaults once, rather than resetting choices on each boot.
+        if (!id(defaults_v1214_applied)) {
+          if (id(touch_threshold_override) == 100 || id(touch_threshold_override) == 150) id(touch_threshold_override) = 0;
+          if (id(quiz_grade) == 2) id(quiz_grade) = 0;
+          if (id(quiz_level) == 2) id(quiz_level) = 0;
+          id(defaults_v1214_applied) = true;
+        }
         int t = id(touch_threshold_override);
         if (t != 100 && t != 150 && t != 200 && t != 250) { id(touch_threshold_override) = 0; t = ${touch_pressure}; }
         id(touch_panel).set_threshold(t);
@@ -415,11 +422,15 @@ globals:
 - id: quiz_grade
   type: int
   restore_value: true
-  initial_value: '2'
+  initial_value: '0'
 - id: quiz_level
   type: int
   restore_value: true
-  initial_value: '2'
+  initial_value: '0'
+- id: defaults_v1214_applied
+  type: bool
+  restore_value: true
+  initial_value: 'false'
 - id: quiz_loading
   type: bool
   restore_value: false
@@ -3873,7 +3884,7 @@ lvgl:
         text_align: CENTER
         text_font: montserrat_18
     - label:
-        text: Board default
+        text: "Board default: 200"
         text_color: 0xF5F8FC
         id: touch_sensitivity_status
         x: 12
@@ -4397,7 +4408,7 @@ lvgl:
         widgets:
         - label:
             id: quiz_grade_label
-            text: "Grade 2"
+            text: "Grade K"
             width: 212
             align: CENTER
             text_align: CENTER
@@ -4420,7 +4431,7 @@ lvgl:
         widgets:
         - label:
             id: quiz_level_label
-            text: "Difficulty: Medium"
+            text: "Difficulty: Auto"
             width: 212
             align: CENTER
             text_align: CENTER
@@ -7405,10 +7416,10 @@ script:
 - id: quiz_grade_refresh
   then:
   - lambda: !lambda |-
-      int g=id(quiz_grade); if(g<0 || g>5) id(quiz_grade)=g=2;
+      int g=id(quiz_grade); if(g<0 || g>5) id(quiz_grade)=g=0;
       std::string grade=g==0?"Grade K":"Grade "+std::to_string(g);
       lv_label_set_text(id(quiz_grade_label),grade.c_str());
-      int l=id(quiz_level); if(l!=0 && l!=1 && l!=2 && l!=4)id(quiz_level)=l=2;
+      int l=id(quiz_level); if(l!=0 && l!=1 && l!=2 && l!=4)id(quiz_level)=l=0;
       lv_label_set_text(id(quiz_level_label),l==0?"Difficulty: Auto":l==1?"Difficulty: Easy":l==2?"Difficulty: Medium":"Difficulty: Hard");
 - id: quiz_new
   mode: restart
