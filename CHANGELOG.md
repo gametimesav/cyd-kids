@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.4
+
+- Dedicated E32R28T ILI9341 built-in battery factory and OTA profile, GPIO34 enabled by default.
+- Add selectable battery sources on all builds (Off, built-in GPIO34, external GPIO35) with legacy migration and two valid readings before display.
+- Installer reports GPIO34 diagnostics and guides a light-sensor test; verified BAT connector confirmation required for battery profile. Voltage alone does not prove a battery is present.
+
 ## v1.2.3
 
 - Add Settings → Touch: persistent four-level sensitivity, board-default reset, and tap test; keep separate five-point calibration.

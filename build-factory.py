@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 
-MODELS = {"ili9341": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342"}
+MODELS = {"ili9341": "ESP32-2432S028", "ili9341-battery": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342"}
 class Tagged(str):
     pass
 class Lambda(Tagged):
@@ -54,7 +54,8 @@ def build_config(variant, work):
     # Every factory image pulls only its own controller's OTA manifest.
     cfg["substitutions"]["ota_variant"]=variant
     # ILI934x units benefit from lighter taps; keep ST7789 settings unchanged.
-    if variant in ("ili9341", "ili9342"):
+    cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
+    if variant in ("ili9341", "ili9342", "ili9341-battery"):
         cfg["substitutions"]["touch_pressure"]="150"
         cfg["substitutions"]["touch_poll_interval"]="15ms"
     assert "api" not in cfg and "mqtt" not in cfg

@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <cmath>
 
 namespace cyd_probe {
 // The CYD 2.8-inch display SPI bus. GPIO12 is MISO: always input.
@@ -88,11 +89,11 @@ inline Scan scan(){
   if(int(a)+int(b)+int(c)==1)s.model=a?"ILI9341":b?"ILI9342":"ST7789";
   return s;
 }
-inline void report(){
+inline void report(float adc34){
   const auto a=scan(), b=scan();
   auto same=a.r04==b.r04 && a.d3==b.d3 && a.index==b.index && !strcmp(a.model,b.model);
   const char* model=same?a.model:"UNKNOWN";
-  ESP_LOGI("cyd_probe","CYD_PROBE_V1 model=%s r04=%02X%02X%02X%02X%02X d3=%02X%02X%02X%02X%02X idx=%02X%02X%02X%02X",
-    model,a.r04[0],a.r04[1],a.r04[2],a.r04[3],a.r04[4],a.d3[0],a.d3[1],a.d3[2],a.d3[3],a.d3[4],a.index[0],a.index[1],a.index[2],a.index[3]);
+  ESP_LOGI("cyd_probe","CYD_PROBE_V1 model=%s r04=%02X%02X%02X%02X%02X d3=%02X%02X%02X%02X%02X idx=%02X%02X%02X%02X adc34_mv=%d",
+    model,a.r04[0],a.r04[1],a.r04[2],a.r04[3],a.r04[4],a.d3[0],a.d3[1],a.d3[2],a.d3[3],a.d3[4],a.index[0],a.index[1],a.index[2],a.index[3], std::isfinite(adc34) ? int(adc34 * 1000.0f + 0.5f) : -1);
 }
 }
