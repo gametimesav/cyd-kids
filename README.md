@@ -1,3 +1,8 @@
+# Web Installer
+[
+](https://gametimesav.github.io/cyd-kids/?utm_source=chatgpt.com)
+
+
 # CYD Kids
 
 Standalone touchscreen firmware for the ESP32 CYD 2.8-inch board. The interface is designed for a small, simple device with no browser, messaging, social apps, or cellular service.
