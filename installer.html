@@ -17,7 +17,7 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / v1.0.2</small></header>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / v1.0.2 · USB fix 1</small></header>
 <main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display controller and install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
 <div class="layout"><div class="flow">
 <section class="step"><span class="num" aria-hidden="true">1</span><div>
@@ -41,7 +41,7 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 </div><aside class="side">
 <section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342</li><li>USB serial via a data cable</li></ul></section>
 <section><h3>Installer files</h3><div class="ready" id="files-status" role="status">Checking firmware manifests…</div></section>
-<section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If the serial port is busy, close the previous install dialog and serial monitors.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
+<section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If USB stays busy, close the install dialog and other serial monitors, unplug and reconnect the board, then click Read manually. No need to reinstall the detector.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
 </aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi or OTA passwords; updates are by USB unless a personalized OTA configuration is installed.</p></main>
 <script>
 "use strict";
@@ -93,6 +93,28 @@ function parse(line){
   const m=line.match(/CYD_PROBE_V1 model=(ILI9341|ILI9342|ST7789|UNKNOWN) r04=([0-9A-F]{10}) d3=([0-9A-F]{10}) idx=([0-9A-F]{8})/i);
   return m?{model:m[1].toLowerCase(),key:m.slice(1).join("|").toUpperCase()}:null;
 }
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function openForDetection(port){
+  const deadline=Date.now()+15000;
+  let waiting=false;
+  while(consent.checked){
+    try{
+      if(port.readable||port.writable)throw new DOMException("The port is already open.","InvalidStateError");
+      await port.open({baudRate:115200});
+      return true;
+    }catch(e){
+      const busy=e.name==="InvalidStateError"||/already open|port is open|busy|access denied|failed to open serial port/i.test(String(e.message||e));
+      if(!busy)throw e;
+      if(Date.now()>=deadline)throw Error("USB port is still in use. Close all installer dialogs and serial monitors, unplug and reconnect the board, then click Read manually. Do not reinstall the detector.");
+      if(!waiting){
+        message("Waiting for USB port","The flashing tool is releasing the USB connection. Retrying automatically for up to 15 seconds.");
+        waiting=true;
+      }
+      await pause(350);
+    }
+  }
+  return false;
+}
 async function readDisplay(selectedPort=null){
   if(!browserOK||!consent.checked||reading||probeDialogOpen)return;
   let port,reader,timer,timeout=false,opened=false;
@@ -100,14 +122,10 @@ async function readDisplay(selectedPort=null){
   message("Reading display automatically",selectedPort?"Using the same USB board you just connected.":"Select the board running the detector. Tap RESET if needed.");
   try{
     port=selectedPort||await navigator.serial.requestPort();
-    if(selectedPort){
-      // ESP Web Tools closes its port asynchronously after the dialog closes.
-      for(let attempt=0;attempt<30&&(port.readable||port.writable);attempt++)await new Promise(resolve=>setTimeout(resolve,200));
-      if(port.readable||port.writable)throw Error("Serial port is still busy. Close other serial monitors and click Read manually.");
-    }
-    if(!consent.checked)return;
-    await port.open({baudRate:115200});
-    opened=true;
+    // The streams can disappear before the browser finishes closing the USB
+    // connection. Retry open itself, not just the readable/writable getters.
+    opened=await openForDetection(port);
+    if(!opened)return;
     reader=port.readable.getReader();
     timer=setTimeout(()=>{timeout=true;reader.cancel().catch(()=>{});},14000);
     const decoder=new TextDecoder();let pending="",last="",streak=0,found=null,unknown=false;
