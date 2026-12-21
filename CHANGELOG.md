@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.2
+
+- ILI9341 and ILI9342: lower XPT2046 pressure threshold from 250 to 150 and shorten touch polling from 20 ms to 15 ms for lighter, quicker taps.
+- ST7789 touch settings and saved five-point calibration remain unchanged.
+
 ## v1.2.1
 
 - Richer gradient launcher and settings icons, revised Pixel and Shop illustrations, detailed Pixel habitat and live care meters.

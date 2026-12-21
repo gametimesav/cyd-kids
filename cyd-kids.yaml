@@ -1,12 +1,13 @@
-# CYD Kids v1.2.1 | Graphics refresh (RGB565)
+# CYD Kids v1.2.2 | Lighter touch on ILI934x
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.1
+  firmware_version: 1.2.2
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '250'
+  touch_poll_interval: 20ms
   force_touch_calibration: 'false'
 esphome:
   name: ${device_name}
@@ -125,7 +126,7 @@ touchscreen:
   spi_id: touch_spi
   display: panel
   cs_pin: 33
-  update_interval: 20ms
+  update_interval: ${touch_poll_interval}
   threshold: ${touch_pressure}
   transform:
     swap_xy: false

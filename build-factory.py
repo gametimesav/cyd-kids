@@ -53,6 +53,10 @@ def build_config(variant, work):
     cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":VERSION}
     # Every factory image pulls only its own controller's OTA manifest.
     cfg["substitutions"]["ota_variant"]=variant
+    # ILI934x units benefit from lighter taps; keep ST7789 settings unchanged.
+    if variant in ("ili9341", "ili9342"):
+        cfg["substitutions"]["touch_pressure"]="150"
+        cfg["substitutions"]["touch_poll_interval"]="15ms"
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
