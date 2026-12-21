@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.3
+- Automatically install newer matching OTA releases while idle on the lock screen, with a 15-minute automatic retry delay after an attempt.
+- Battery Saver: dim after 30 seconds, auto-lock after 45 seconds, screen/backlight sleep after 60 seconds by default; touch-to-wake at selected brightness. Persistent saver toggle and 30/60/120/300-second timeout.
+- Settings Sleep now shortcut. Wi-Fi and OTA scheduling continue while the display is asleep; wake requests a rate-limited check.
+- Pause sleep during OTA and show a dedicated keep-powered update screen. Preserve manual update controls and variant/version validation.
+
 ## v1.1.2
 - Version-only release to verify the HTTPS OTA update from v1.1.1 on physical hardware. No application behavior changes.
 

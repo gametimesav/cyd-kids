@@ -1,9 +1,11 @@
-# CYD v1.1.2 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.3 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.2'
+  firmware_version: '1.1.3'
+  idle_lock_ms: '45000'
+  update_idle_ms: '10000'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '250'
@@ -30,6 +32,7 @@ logger:
   level: INFO
 wifi:
   reboot_timeout: 0s
+  power_save_mode: LIGHT
 improv_serial: {}
 text_sensor:
 - platform: wifi_info
@@ -48,6 +51,9 @@ ota:
     - lambda: |-
         id(ota_failed) = true;
         id(ota_installing) = false;
+        id(ota_wake_check_pending) = true;
+        id(last_activity_ms) = millis();
+    - lvgl.page.show: ota_page
 update:
 - platform: http_request
   id: firmware_update
@@ -58,14 +64,6 @@ time:
 - platform: sntp
   id: net_time
   timezone: America/New_York
-  on_time_sync:
-    then:
-    - if:
-        condition:
-          lambda: 'return !id(ota_initial_check) && !id(touch_cal_active);'
-        then:
-        - lambda: 'id(ota_initial_check) = true;'
-        - script.execute: ota_check
 spi:
 - id: lcd_spi
   clk_pin: 14
@@ -101,6 +99,9 @@ touchscreen:
     y_max: 3642
   on_touch:
   - lambda: !lambda |-
+      id(last_activity_ms) = millis();
+      id(touch_in_progress) = true;
+      if (id(screen_dimmed)) id(screen_wake).execute();
       ESP_LOGD("pocket_touch","raw=(%d,%d) mapped=(%d,%d) pressure=%d", touch.x_raw,touch.y_raw,touch.x,touch.y,touch.z_raw);
       if (!id(touch_cal_active)) return;
       id(touch_cal_pressed)=true;
@@ -111,7 +112,13 @@ touchscreen:
       id(touch_cal_samples)=0;
   on_release:
   - lambda: !lambda |-
-      if (!id(touch_cal_active) && id(lock_page)->is_showing()) id(touch_unlock).execute();
+      id(last_activity_ms) = millis();
+      id(touch_in_progress) = false;
+      if (id(screen_sleeping)) {
+        id(screen_wake).execute();
+        return;
+      }
+      if (!id(ota_installing) && !id(touch_cal_active) && id(lock_page)->is_showing()) id(touch_unlock).execute();
   - lambda: !lambda |-
       if (!id(touch_cal_active) || !id(touch_cal_pressed)) return;
       id(touch_cal_pressed)=false;
@@ -143,6 +150,50 @@ light:
   initial_state:
     brightness: 80%
 globals:
+- id: battery_saver
+  type: bool
+  restore_value: true
+  initial_value: 'true'
+- id: sleep_timeout_ms
+  type: uint32_t
+  restore_value: true
+  initial_value: '60000'
+- id: screen_dimmed
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: screen_sleeping
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: touch_in_progress
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: last_activity_ms
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: wake_brightness
+  type: float
+  restore_value: false
+  initial_value: '0.8'
+- id: ota_last_check_ms
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: ota_wake_check_pending
+  type: bool
+  restore_value: false
+  initial_value: 'true'
+- id: ota_last_attempt_ms
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: ota_attempted
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 - id: ota_initial_check
   type: bool
   restore_value: false
@@ -201,6 +252,7 @@ globals:
   initial_value: '0'
 lvgl:
   rotation: 180
+  resume_on_input: false
   displays:
   - panel
   touchscreens:
@@ -959,6 +1011,7 @@ lvgl:
         max_value: 100
         value: 80
         on_change:
+        - lambda: 'id(wake_brightness) = x / 100.0f;'
         - light.turn_on:
             id: backlight
             brightness: !lambda |-
@@ -967,7 +1020,7 @@ lvgl:
     - label:
         text: Wi-Fi offline
         x: 12
-        y: 123
+        y: 112
         width: 220
         text_color: 0xF5F8FC
         text_font: montserrat_16
@@ -977,7 +1030,7 @@ lvgl:
     - label:
         text: 'IP: --'
         x: 12
-        y: 146
+        y: 131
         width: 220
         text_color: 0xA6BACD
         text_font: montserrat_14
@@ -986,9 +1039,9 @@ lvgl:
         id: settings_ip
     - button:
         x: 12
-        y: 173
+        y: 153
         width: 216
-        height: 45
+        height: 37
         bg_color: 0x2465A5
         bg_opa: COVER
         border_width: 0
@@ -1006,9 +1059,29 @@ lvgl:
             text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 270
+        y: 234
         width: 216
-        height: 40
+        height: 36
+        bg_color: 0x2465A5
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: power_page
+        widgets:
+        - label:
+            text: Battery saver
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - button:
+        x: 12
+        y: 274
+        width: 216
+        height: 36
         bg_color: 0x168A91
         bg_opa: COVER
         border_width: 0
@@ -1017,19 +1090,19 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: lock_page
+        - script.execute: screen_sleep
         widgets:
         - label:
-            text: Lock screen
+            text: Sleep now
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
             text_align: CENTER
     - button:
         x: 12
-        y: 222
+        y: 194
         width: 216
-        height: 42
+        height: 36
         bg_color: 0x168A91
         bg_opa: COVER
         border_width: 0
@@ -1042,6 +1115,99 @@ lvgl:
         widgets:
         - label:
             text: Calibrate touch
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+  - id: power_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        border_width: 0
+        radius: 10
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            text_color: 0xF5F8FC
+    - label:
+        text: Battery saver
+        x: 80
+        y: 15
+        text_color: 0xF5F8FC
+        text_font: montserrat_18
+    - button:
+        x: 12
+        y: 64
+        width: 216
+        height: 54
+        bg_color: 0x2465A5
+        border_width: 0
+        radius: 10
+        on_click:
+        - lambda: 'id(battery_saver) = !id(battery_saver);'
+        - lvgl.label.update:
+            id: saver_label
+            text: !lambda 'return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");'
+        widgets:
+        - label:
+            id: saver_label
+            text: "Battery saver: ON"
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - button:
+        x: 12
+        y: 132
+        width: 216
+        height: 54
+        bg_color: 0x168A91
+        border_width: 0
+        radius: 10
+        on_click:
+        - lambda: |-
+            auto &t = id(sleep_timeout_ms);
+            t = t == 30000 ? 60000 : t == 60000 ? 120000 : t == 120000 ? 300000 : 30000;
+        - lvgl.label.update:
+            id: timeout_label
+            text: !lambda 'return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";'
+        widgets:
+        - label:
+            id: timeout_label
+            text: Sleep after 60s
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - label:
+        x: 12
+        y: 200
+        width: 216
+        text: "Tap to change timeout. Screen dims halfway through. Updates stay enabled."
+        text_color: 0xA6BACD
+        text_font: montserrat_14
+        long_mode: WRAP
+    - button:
+        x: 12
+        y: 270
+        width: 216
+        height: 40
+        bg_color: 0x23364A
+        border_width: 0
+        radius: 10
+        on_click:
+        - script.execute: screen_sleep
+        widgets:
+        - label:
+            text: Sleep now
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
@@ -1135,13 +1301,43 @@ lvgl:
             text_font: montserrat_16
             text_color: 0xF5F8FC
     - label:
-        text: Keep USB power connected
+        text: Auto-install when idle
         x: 12
         y: 282
         width: 216
         text_font: montserrat_12
         text_color: 0xA6BACD
         text_align: CENTER
+  - id: ota_busy_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: Software update
+        x: 10
+        y: 77
+        width: 220
+        text_align: CENTER
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+    - label:
+        text: Installing firmware
+        x: 10
+        y: 145
+        width: 220
+        text_align: CENTER
+        text_font: montserrat_16
+        text_color: 0xA6BACD
+    - label:
+        text: Keep device powered
+        x: 10
+        y: 195
+        width: 220
+        text_align: CENTER
+        text_font: montserrat_16
+        text_color: 0xFFD27F
   - id: touch_cal_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -1216,6 +1412,49 @@ lvgl:
             scrollable: false
             clickable: false
 script:
+- id: screen_sleep
+  mode: single
+  then:
+  # Let the touch release finish before pausing LVGL.
+  - delay: 250ms
+  - if:
+      condition:
+        lambda: 'return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing);'
+      then:
+      - lvgl.page.show: lock_page
+      - lambda: |
+          id(screen_sleeping) = true;
+          id(screen_dimmed) = false;
+      - lvgl.pause:
+      - light.turn_off:
+          id: backlight
+          transition_length: 0s
+- id: screen_wake
+  mode: single
+  then:
+  - if:
+      condition:
+        lambda: 'return id(screen_sleeping);'
+      then:
+      - lambda: |-
+          id(screen_sleeping) = false;
+          id(last_activity_ms) = millis();
+          id(ota_wake_check_pending) = true;
+      - lvgl.resume:
+      - lvgl.widget.redraw:
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda 'return id(wake_brightness);'
+          transition_length: 0s
+  - if:
+      condition:
+        lambda: 'return id(screen_dimmed);'
+      then:
+      - lambda: 'id(screen_dimmed) = false;'
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda 'return id(wake_brightness);'
+          transition_length: 0s
 - id: ota_check
   mode: single
   then:
@@ -1223,7 +1462,11 @@ script:
       condition:
         lambda: 'return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active) && !id(ota_installing);'
       then:
-      - lambda: 'id(ota_failed) = false;'
+      - lambda: |-
+          id(ota_failed) = false;
+          id(ota_initial_check) = true;
+          id(ota_last_check_ms) = millis();
+          id(ota_wake_check_pending) = false;
       - update.check: firmware_update
 - id: ota_install
   mode: single
@@ -1245,7 +1488,11 @@ script:
       - lambda: |-
           id(ota_failed) = false;
           id(ota_installing) = true;
-          lv_label_set_text(id(ota_status), "Installing - keep powered");
+          id(ota_attempted) = true;
+          id(ota_last_attempt_ms) = millis();
+      - script.stop: screen_sleep
+      - script.execute: screen_wake
+      - lvgl.page.show: ota_busy_page
       - delay: 500ms
       - update.perform: firmware_update
 - id: calc_key
@@ -1291,7 +1538,7 @@ script:
   - if:
       condition:
         lambda: !lambda |-
-          return !id(touch_cal_active) && id(lock_page)->is_showing();
+          return !id(touch_cal_active) && !id(screen_sleeping) && !id(ota_installing) && id(lock_page)->is_showing();
       then:
       - lvgl.page.show: home_page
 - id: touch_cal_apply
@@ -1383,49 +1630,112 @@ script:
       ESP_LOGW("pocket_cal","Calibration timed out; previous settings restored");
   - lvgl.page.show: lock_page
 interval:
-- interval: 6h
+# Keep the network updater alive even when rendering is paused. Checks delayed
+# by Wi-Fi, time sync, or calibration remain due until they can run.
+- interval: 5s
   then:
-  - script.execute: ota_check
+  - if:
+      condition:
+        lambda: |-
+          if (id(touch_cal_active) || id(ota_installing) ||
+              !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
+          const uint32_t elapsed = millis() - id(ota_last_check_ms);
+          return !id(ota_initial_check) || elapsed >= 21600000UL ||
+                 (id(ota_wake_check_pending) && elapsed >= 60000UL);
+      then:
+      - script.execute: ota_check
 - interval: 1s
   then:
-  - lvgl.label.update:
-      id: ota_status
-      text: !lambda |-
-        if(id(ota_installing)) return std::string("Installing - keep powered");
-        if(id(ota_failed)) return std::string("Update failed - try again");
-        if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
-        if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
-        if(id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Available: ")+id(firmware_update).update_info.latest_version;
-        if(id(firmware_update).state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
-        return std::string("Tap Check for updates");
-  - lvgl.label.update:
-      id: lock_clock
-      text: !lambda |-
-        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
-  - lvgl.label.update:
-      id: lock_date
-      text: !lambda |-
-        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
-  - lvgl.label.update:
-      id: home_clock
-      text: !lambda |-
-        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
-  - lvgl.label.update:
-      id: app_clock
-      text: !lambda |-
-        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
-  - lvgl.label.update:
-      id: app_date
-      text: !lambda |-
-        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
-  - lvgl.label.update:
-      id: settings_net
-      text: !lambda |-
-        return wifi::global_wifi_component->is_connected() ? std::string("Wi-Fi online") : std::string("Wi-Fi offline");
-  - lvgl.label.update:
-      id: settings_ip
-      text: !lambda |-
-        return std::string("IP: ") + (wifi::global_wifi_component->is_connected() ? id(ip_info).state : std::string("--"));
+  # Lock after idle, but never interrupt calibration or an OTA transfer.
+  - if:
+      condition:
+        lambda: |-
+          return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&
+                 !id(ota_installing) && !id(lock_page)->is_showing() &&
+                 uint32_t(millis()-id(last_activity_ms)) >= ${idle_lock_ms};
+      then:
+      - lvgl.page.show: lock_page
+  # Automatic install gets priority over display sleep. Manual installation
+  # still uses the same newer-version and controller-specific URL guards.
+  - if:
+      condition:
+        and:
+        - update.is_available: firmware_update
+        - wifi.connected:
+        - lambda: |-
+            return !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing) &&
+                   id(lock_page)->is_showing() && id(net_time).now().is_valid() &&
+                   uint32_t(millis()-id(last_activity_ms)) >= ${update_idle_ms} &&
+                   (!id(ota_attempted) || uint32_t(millis()-id(ota_last_attempt_ms)) >= 900000UL);
+      then:
+      - script.execute: ota_install
+  - if:
+      condition:
+        lambda: |-
+          return id(battery_saver) && !id(screen_dimmed) && !id(screen_sleeping) &&
+                 !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing) &&
+                 uint32_t(millis()-id(last_activity_ms)) >= id(sleep_timeout_ms)/2;
+      then:
+      - lambda: 'id(screen_dimmed) = true;'
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda 'return std::min(id(wake_brightness), 0.20f);'
+          transition_length: 0s
+  - if:
+      condition:
+        lambda: |-
+          return id(battery_saver) && !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&
+                 !id(ota_installing) && uint32_t(millis()-id(last_activity_ms)) >= id(sleep_timeout_ms);
+      then:
+      - script.execute: screen_sleep
+  - if:
+      condition:
+        lambda: 'return !id(screen_sleeping);'
+      then:
+      - lvgl.label.update:
+          id: ota_status
+          text: !lambda |-
+            if(id(ota_installing)) return std::string("Installing - keep powered");
+            if(id(ota_failed)) return std::string("Update failed - try again");
+            if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
+            if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
+            if(id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Ready: ")+id(firmware_update).update_info.latest_version+" (auto when idle)";
+            if(id(firmware_update).state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
+            return std::string("Tap Check for updates");
+      - lvgl.label.update:
+          id: lock_clock
+          text: !lambda |-
+            auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
+      - lvgl.label.update:
+          id: lock_date
+          text: !lambda |-
+            auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
+      - lvgl.label.update:
+          id: home_clock
+          text: !lambda |-
+            auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
+      - lvgl.label.update:
+          id: app_clock
+          text: !lambda |-
+            auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
+      - lvgl.label.update:
+          id: app_date
+          text: !lambda |-
+            auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
+      - lvgl.label.update:
+          id: settings_net
+          text: !lambda |-
+            return wifi::global_wifi_component->is_connected() ? std::string("Wi-Fi online") : std::string("Wi-Fi offline");
+      - lvgl.label.update:
+          id: settings_ip
+          text: !lambda |-
+            return std::string("IP: ") + (wifi::global_wifi_component->is_connected() ? id(ip_info).state : std::string("--"));
+      - lvgl.label.update:
+          id: saver_label
+          text: !lambda 'return id(battery_saver) ? std::string("Battery saver: ON") : std::string("Battery saver: OFF");'
+      - lvgl.label.update:
+          id: timeout_label
+          text: !lambda 'return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";'
 - interval: 30ms
   then:
   - lambda: !lambda |-
