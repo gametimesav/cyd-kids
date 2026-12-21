@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.6
+## Current version: 1.2.7
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -38,6 +38,14 @@ Home shows time and estimated battery percentage. The E32R28T built-in battery i
 
 The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsuccessful attempts pause entry for 30 seconds. The parent-only page contains the existing automatic sleep controls. Leaving the page or locking/sleeping the device requires entering the PIN again. This fixed firmware PIN is a basic child-access deterrent, not a security boundary; its verifier is public and can be recovered by inspecting the firmware.
 
+## Pixel Pet SD question packs
+
+Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.BIN` question banks (256-byte fixed records). No reformatting or copying is required. Math, Spelling, Science, Games and Read draw from their corresponding banks. Parents lets you select Kindergarten through Grade 5 and Easy, Normal or Hard. Default: Grade 2, Normal. The question source appears on the quiz screen; missing/unreadable/oversized questions or unavailable memory fall back to built-in questions. The card is read on a background task using the same mount as Files, with a 2.5-second UI wait limit and no writes to the question pack. Power off before removing the card. File browsing and OTA temporarily defer during actual SD reads.
+
+## Graphics
+
+Flat color fills reduce visible RGB565 gradient banding, and a conservative 10 MHz LCD SPI clock targets possible signal artifacts while keeping 16-bit colors and the established display rotation/touch calibration. Physical-panel testing is needed to verify line removal.
+
 ## Learning quizzes
 
 Math, Science, Spelling and Games challenges share the same answer panel. The selected answer is red when incorrect and green when correct. The full-width Next button stays disabled until the correct answer is selected, and a correct question earns one coin only. Incorrect answers play a short 850 Hz beep via the GPIO26 speaker amplifier (GPIO4 active-low enable on E32R28T; standard boards may also flash their red LED). A compatible speaker must be connected to the board's speaker connector to hear it.
@@ -63,7 +71,7 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 
 ## Pixel and Shop
 
-Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Read and Jokes are still placeholders.
+Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Jokes is still a placeholder.
 
 The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Settings → Files (or Retry SD); avoid removing the card when writing.
 

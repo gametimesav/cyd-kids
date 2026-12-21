@@ -1,7 +1,7 @@
-# CYD Kids v1.2.6 | Larger quiz navigation and parent PIN
+# CYD Kids v1.2.7 | Cleaner graphics and Pixel Pet SD questions
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.6
+  firmware_version: 1.2.7
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -113,11 +113,8 @@ ota:
   on_error:
     then:
     - lambda: 'id(ota_failed) = true;
-
         id(ota_installing) = false;
-
         id(ota_wake_check_pending) = true;
-
         id(last_activity_ms) = millis();'
     - lvgl.page.show: ota_page
 update:
@@ -145,6 +142,7 @@ display:
   id: panel
   model: ${display_model}
   spi_id: lcd_spi
+  data_rate: 10MHz
   rotation: 0
   auto_clear_enabled: false
   update_interval: never
@@ -395,6 +393,22 @@ globals:
   type: bool
   restore_value: false
   initial_value: 'false'
+- id: quiz_grade
+  type: int
+  restore_value: true
+  initial_value: '2'
+- id: quiz_level
+  type: int
+  restore_value: true
+  initial_value: '2'
+- id: quiz_loading
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: quiz_request
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
 lvgl:
   rotation: 180
   resume_on_input: false
@@ -452,12 +466,8 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     on_swipe_up:
     - lvgl.page.show: home_page
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: home_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -611,8 +621,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x9E4C5E
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -720,8 +728,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x5E4387
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -842,8 +848,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x1E7282
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -978,8 +982,6 @@ lvgl:
                 text_align: CENTER
                 long_mode: CLIP
                 clickable: false
-            bg_grad_color: 0x216539
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1100,8 +1102,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x2D6195
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1190,8 +1190,6 @@ lvgl:
                 text_align: CENTER
                 long_mode: CLIP
                 clickable: false
-            bg_grad_color: 0x7D4799
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1273,8 +1271,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x315965
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1382,8 +1378,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0xAB7128
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1504,8 +1498,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x464E86
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -1519,8 +1511,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: pet_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -1552,8 +1542,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -1620,8 +1608,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x429F8F
-            bg_grad_dir: VER
         - obj:
             x: 71
             y: 22
@@ -1635,8 +1621,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x429F8F
-            bg_grad_dir: VER
         - obj:
             x: 20
             y: 27
@@ -1676,8 +1660,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x43AB97
-            bg_grad_dir: VER
         - obj:
             x: 21
             y: 45
@@ -1795,8 +1777,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x2D9385
-            bg_grad_dir: VER
         - obj:
             x: 66
             y: 84
@@ -1810,8 +1790,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x2D9385
-            bg_grad_dir: VER
         - obj:
             x: 23
             y: 87
@@ -1848,8 +1826,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -1908,8 +1884,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0xC8A152
-            bg_grad_dir: VER
         - obj:
             x: 21
             y: 46
@@ -1949,8 +1923,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0xD1B664
-            bg_grad_dir: VER
         - obj:
             x: 52
             y: 62
@@ -1987,8 +1959,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x2F4882
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -2002,8 +1972,6 @@ lvgl:
         text_align: CENTER
         long_mode: CLIP
         clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: science_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2035,8 +2003,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: Science
         x: 65
@@ -2084,10 +2050,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: math_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2119,8 +2081,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: Math
         x: 65
@@ -2168,134 +2128,84 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: read_page
     bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - label:
-        text: Read
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
     - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x425F78
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
+        border_width: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 17
-            bg_color: 0x546C87
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 4
-            scrollable: false
-            clickable: false
-            widgets:
-            - obj:
-                x: 15
-                y: 24
-                width: 32
-                height: 25
-                radius: 3
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 20
-                y: 17
-                width: 22
-                height: 10
-                radius: 3
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 25
-                y: 12
-                width: 12
-                height: 8
-                radius: 3
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 27
-                y: 34
-                width: 8
-                height: 15
-                radius: 2
-                bg_color: 0x23364A
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            bg_grad_color: 0x324862
-            bg_grad_dir: VER
-            shadow_offset_y: 2
-            shadow_color: 0x06111E
-            shadow_opa: 40%
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
+            text: Back
+            x: 2
+            y: 8
+            width: 50
             text_font: montserrat_12
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
+    - label:
+        text: Read
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Earn 1 coin per correct answer
+        x: 6
+        y: 57
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 15
+        y: 113
+        width: 210
+        height: 102
+        bg_color: 0x417F8D
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_kind)=4; id(quiz_new).execute();
+        - lvgl.page.show: pixel_quiz_page
+        widgets:
+        - label:
+            text: Start
+            x: 2
+            y: 36
+            width: 206
+            text_font: montserrat_24
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: spelling_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2327,8 +2237,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: Spelling
         x: 65
@@ -2376,10 +2284,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: games_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2411,8 +2315,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: Games
         x: 65
@@ -2460,10 +2362,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: jokes_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2571,8 +2469,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x324862
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -2586,8 +2482,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: clock_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2615,8 +2509,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - label:
         text: Clock
         x: 80
@@ -2664,8 +2556,6 @@ lvgl:
         text_font: montserrat_14
         text_align: CENTER
         long_mode: CLIP
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: calc_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2693,8 +2583,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - label:
         text: Calculator
         x: 80
@@ -2749,8 +2637,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 65
         y: 115
@@ -2774,8 +2660,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 120
         y: 115
@@ -2799,8 +2683,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 175
         y: 115
@@ -2824,8 +2706,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - button:
         x: 10
         y: 153
@@ -2849,8 +2729,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 65
         y: 153
@@ -2874,8 +2752,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 120
         y: 153
@@ -2899,8 +2775,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 175
         y: 153
@@ -2924,8 +2798,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - button:
         x: 10
         y: 191
@@ -2949,8 +2821,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 65
         y: 191
@@ -2974,8 +2844,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 120
         y: 191
@@ -2999,8 +2867,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 175
         y: 191
@@ -3024,8 +2890,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - button:
         x: 10
         y: 229
@@ -3049,8 +2913,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 65
         y: 229
@@ -3074,8 +2936,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 120
         y: 229
@@ -3099,8 +2959,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - button:
         x: 175
         y: 229
@@ -3124,8 +2982,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - button:
         x: 10
         y: 270
@@ -3149,10 +3005,6 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: settings_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -3323,8 +3175,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0xA27229
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3419,8 +3269,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x2D6195
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3515,8 +3363,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x1E5387
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3600,8 +3446,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x127177
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3696,8 +3540,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x324862
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3724,10 +3566,14 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lambda: !lambda |-
-            cydfiles::manager.setup(&cydfiles::sd_fs); cydfiles::manager.open_root();
-        - script.execute: files_refresh
-        - lvgl.page.show: files_page
+        - if:
+            condition:
+              lambda: return !cydquiz::busy();
+            then:
+            - lambda: !lambda |-
+                cydfiles::manager.setup(&cydfiles::sd_fs); cydfiles::manager.open_root();
+            - script.execute: files_refresh
+            - lvgl.page.show: files_page
         widgets:
         - obj:
             x: 7
@@ -3765,8 +3611,6 @@ lvgl:
                 pad_all: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x215782
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3888,8 +3732,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            bg_grad_color: 0x47377C
-            bg_grad_dir: VER
             shadow_offset_y: 2
             shadow_color: 0x06111E
             shadow_opa: 40%
@@ -3903,8 +3745,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: brightness_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -3932,8 +3772,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - label:
         text: Brightness
         x: 80
@@ -3968,8 +3806,6 @@ lvgl:
             brightness: !lambda |-
               return x / 100.0f;
             transition_length: 0s
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: wifi_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -3997,8 +3833,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
-        bg_grad_color: 0x1D2C3D
-        bg_grad_dir: VER
     - label:
         text: Wi-Fi
         x: 80
@@ -4028,12 +3862,8 @@ lvgl:
         text_align: LEFT
         long_mode: CLIP
         id: settings_ip
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: touch_sensitivity_page
     bg_color: 0x182D43
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4241,8 +4071,6 @@ lvgl:
         width: 62
         height: 34
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4294,8 +4122,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4318,8 +4144,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4342,8 +4166,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4366,8 +4188,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4390,8 +4210,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4414,8 +4232,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4438,8 +4254,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4462,8 +4276,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4486,8 +4298,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4510,8 +4320,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4534,8 +4342,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4558,8 +4364,6 @@ lvgl:
         width: 70
         height: 44
         bg_color: 0x425F78
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         bg_opa: COVER
         radius: 11
         pad_all: 0
@@ -4576,8 +4380,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: parents_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -4609,7 +4411,7 @@ lvgl:
         x: 12
         y: 56
         width: 216
-        height: 45
+        height: 38
         bg_color: 0x2465A5
         border_width: 0
         radius: 10
@@ -4628,15 +4430,14 @@ lvgl:
             text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 108
+        y: 99
         width: 216
-        height: 45
+        height: 38
         bg_color: 0x168A91
         border_width: 0
         radius: 10
         on_click:
         - lambda: 'auto &t = id(sleep_timeout_ms);
-
             t = t == 30000 ? 60000 : t == 60000 ? 120000 : t == 120000 ? 300000 : 30000;'
         - lvgl.label.update:
             id: timeout_label
@@ -4651,9 +4452,9 @@ lvgl:
             text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 165
+        y: 142
         width: 216
-        height: 40
+        height: 38
         bg_color: 0x23364A
         border_width: 0
         radius: 10
@@ -4665,8 +4466,44 @@ lvgl:
             align: CENTER
             text_font: montserrat_14
             text_color: 0xF5F8FC
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
+    - button:
+        x: 12
+        y: 190
+        width: 216
+        height: 45
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        on_click:
+        - lambda: id(quiz_grade) = (id(quiz_grade) + 1) % 6;
+        - script.execute: quiz_grade_refresh
+        widgets:
+        - label:
+            id: quiz_grade_label
+            text: "Grade 2"
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            align: CENTER
+            clickable: false
+    - button:
+        x: 12
+        y: 242
+        width: 216
+        height: 45
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        on_click:
+        - lambda: "id(quiz_level) = id(quiz_level)==1 ? 2 : id(quiz_level)==2 ? 4 : 1;"
+        - script.execute: quiz_grade_refresh
+        widgets:
+        - label:
+            id: quiz_level_label
+            text: "Difficulty: Normal"
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            align: CENTER
+            clickable: false
   - id: ota_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -4693,8 +4530,6 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - label:
         text: Updates
         x: 82
@@ -4738,8 +4573,6 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - button:
         x: 12
         y: 220
@@ -4760,8 +4593,6 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
-        bg_grad_color: 0x127177
-        bg_grad_dir: VER
     - label:
         text: Auto-install when idle
         x: 12
@@ -4770,8 +4601,6 @@ lvgl:
         text_font: montserrat_12
         text_color: 0xA6BACD
         text_align: CENTER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: ota_busy_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -4840,7 +4669,6 @@ lvgl:
         long_mode: WRAP
     - label:
         text: 'Release to advance.
-
           60s idle cancels.'
         id: touch_cal_info
         x: 8
@@ -5224,8 +5052,6 @@ lvgl:
             long_mode: CLIP
             clickable: false
         id: files_cancel_move
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: files_detail_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5378,8 +5204,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: files_rename_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5473,8 +5297,6 @@ lvgl:
         textarea: files_name_input
         mode: TEXT_LOWER
         text_font: montserrat_12
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: files_delete_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5594,8 +5416,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: files_upload_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5699,8 +5519,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: pixel_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5732,8 +5550,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -5917,8 +5733,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x429F8F
-            bg_grad_dir: VER
         - obj:
             x: 127
             y: 13
@@ -5932,8 +5746,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x429F8F
-            bg_grad_dir: VER
         - obj:
             x: 67
             y: 19
@@ -5973,8 +5785,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x43AB97
-            bg_grad_dir: VER
         - obj:
             x: 68
             y: 40
@@ -6092,8 +5902,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x2D9385
-            bg_grad_dir: VER
         - obj:
             x: 121
             y: 86
@@ -6107,8 +5915,6 @@ lvgl:
             shadow_width: 0
             scrollable: false
             clickable: false
-            bg_grad_color: 0x2D9385
-            bg_grad_dir: VER
         - obj:
             x: 71
             y: 90
@@ -6177,8 +5983,6 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-        bg_grad_color: 0x183D4D
-        bg_grad_dir: VER
         border_color: 0x527C8F
     - label:
         text: Hi! I am Pixel.
@@ -6334,8 +6138,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x216539
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6365,8 +6167,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6396,8 +6196,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x544274
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6412,8 +6210,6 @@ lvgl:
         long_mode: CLIP
         clickable: false
         id: pixel_inventory
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: pixel_shop_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -6445,8 +6241,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6497,8 +6291,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x216539
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6528,8 +6320,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x205A67
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6559,8 +6349,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x544274
-        bg_grad_dir: VER
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
@@ -6586,8 +6374,6 @@ lvgl:
         long_mode: CLIP
         clickable: false
         id: shop_inventory
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   - id: pixel_quiz_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -6619,8 +6405,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: Challenge
         x: 72
@@ -6635,7 +6419,7 @@ lvgl:
         text: 'Coins: 0'
         x: 6
         y: 45
-        width: 228
+        width: 102
         text_font: montserrat_14
         text_color: 0xF5C95D
         text_align: CENTER
@@ -6643,11 +6427,21 @@ lvgl:
         clickable: false
         id: quiz_wallet
     - label:
+        id: quiz_source
+        text: Built-in
+        x: 112
+        y: 45
+        width: 122
+        text_align: RIGHT
+        text_font: montserrat_12
+        text_color: 0x94D5C5
+        clickable: false
+    - label:
         text: ''
         x: 8
-        y: 67
+        y: 64
         width: 224
-        text_font: montserrat_16
+        text_font: montserrat_14
         text_color: 0xF5F8FC
         text_align: CENTER
         long_mode: WRAP
@@ -6656,9 +6450,9 @@ lvgl:
     - button:
         id: quiz_button_0
         x: 12
-        y: 115
+        y: 132
         width: 216
-        height: 40
+        height: 36
         bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
@@ -6672,23 +6466,20 @@ lvgl:
         widgets:
         - label:
             text: ''
-            x: 2
-            y: 9
+            align: CENTER
             width: 212
-            text_font: montserrat_16
+            text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
             clickable: false
             id: quiz_option_0
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - button:
         id: quiz_button_1
         x: 12
-        y: 158
+        y: 171
         width: 216
-        height: 40
+        height: 36
         bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
@@ -6702,23 +6493,20 @@ lvgl:
         widgets:
         - label:
             text: ''
-            x: 2
-            y: 9
+            align: CENTER
             width: 212
-            text_font: montserrat_16
+            text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
             clickable: false
             id: quiz_option_1
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - button:
         id: quiz_button_2
         x: 12
-        y: 201
+        y: 210
         width: 216
-        height: 40
+        height: 36
         bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
@@ -6732,21 +6520,18 @@ lvgl:
         widgets:
         - label:
             text: ''
-            x: 2
-            y: 9
+            align: CENTER
             width: 212
-            text_font: montserrat_16
+            text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
             clickable: false
             id: quiz_option_2
-        bg_grad_color: 0x213C54
-        bg_grad_dir: VER
     - label:
         text: ''
         x: 6
-        y: 246
+        y: 249
         width: 228
         text_font: montserrat_12
         text_color: 0xA6BACD
@@ -6760,7 +6545,6 @@ lvgl:
           disabled: true
         disabled:
           bg_color: 0x354455
-          bg_grad_color: 0x263445
         x: 12
         y: 268
         width: 216
@@ -6788,10 +6572,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-        bg_grad_color: 0x216539
-        bg_grad_dir: VER
-    bg_grad_color: 0x0B1425
-    bg_grad_dir: VER
   color_depth: 16
 script:
 - id: parents_open
@@ -6843,6 +6623,7 @@ script:
         lambda: return id(parents_pin_granted) && id(parents_pin_page)->is_showing();
       then:
       - lambda: id(parents_pin_granted)=false;
+      - script.execute: quiz_grade_refresh
       - lvgl.page.show: parents_page
 - id: screen_sleep
   mode: single
@@ -6855,9 +6636,7 @@ script:
       then:
       - lvgl.page.show: lock_page
       - lambda: 'id(screen_sleeping) = true;
-
           id(screen_dimmed) = false;
-
           '
       - lvgl.pause: null
       - light.turn_off:
@@ -6871,9 +6650,7 @@ script:
         lambda: return id(screen_sleeping);
       then:
       - lambda: 'id(screen_sleeping) = false;
-
           id(last_activity_ms) = millis();
-
           id(ota_wake_check_pending) = true;'
       - lvgl.resume: null
       - lvgl.widget.redraw: null
@@ -6898,14 +6675,11 @@ script:
   - if:
       condition:
         lambda: return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active)
-          && !id(ota_installing) && !id(files_session_active);
+          && !id(ota_installing) && !id(files_session_active) && !cydquiz::busy();
       then:
       - lambda: 'id(ota_failed) = false;
-
           id(ota_initial_check) = true;
-
           id(ota_last_check_ms) = millis();
-
           id(ota_wake_check_pending) = false;'
       - update.check: firmware_update
 - id: ota_install
@@ -6916,7 +6690,7 @@ script:
         and:
         - wifi.connected: null
         - update.is_available: firmware_update
-        - lambda: "if(id(ota_installing) || id(files_session_active) || id(touch_cal_active) || !id(net_time).now().is_valid())\
+        - lambda: "if(cydquiz::busy() || id(ota_installing) || id(files_session_active) || id(touch_cal_active) || !id(net_time).now().is_valid())\
             \ return false;\nauto &u=id(firmware_update).update_info;\nunsigned a,b,c,d,e,f; char extra;\nif(sscanf(u.latest_version.c_str(),\"\
             %u.%u.%u%c\",&a,&b,&c,&extra)!=3 ||\n   sscanf(\"${firmware_version}\",\"%u.%u.%u%c\",&d,&e,&f,&extra)!=3)\
             \ return false;\nif(!(a>d || (a==d && (b>e || (b==e && c>f))))) return false;\nreturn u.firmware_url\
@@ -6924,11 +6698,8 @@ script:
             ;"
       then:
       - lambda: 'id(ota_failed) = false;
-
           id(ota_installing) = true;
-
           id(ota_attempted) = true;
-
           id(ota_last_attempt_ms) = millis();'
       - script.stop: screen_sleep
       - script.execute: screen_wake
@@ -7150,23 +6921,58 @@ script:
   - script.execute: pet_refresh
   parameters:
     item: int
-- id: quiz_new
-  mode: single
+- id: quiz_grade_refresh
   then:
   - lambda: !lambda |-
-      id(quiz_answered)=false;
+      int g=id(quiz_grade); if(g<0 || g>5) id(quiz_grade)=g=2;
+      std::string grade=g==0?"Grade K":"Grade "+std::to_string(g);
+      lv_label_set_text(id(quiz_grade_label),grade.c_str());
+      int l=id(quiz_level); if(l!=1 && l!=2 && l!=4)id(quiz_level)=l=2;
+      lv_label_set_text(id(quiz_level_label),l==1?"Difficulty: Easy":l==2?"Difficulty: Normal":"Difficulty: Hard");
+- id: quiz_new
+  mode: restart
+  then:
+  - lambda: !lambda |-
+      id(quiz_answered)=false; id(quiz_loading)=true;
       lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
       for (auto *button : buttons) {
         lv_obj_set_style_bg_color(button, lv_color_hex(0x425F78), LV_PART_MAIN);
-        lv_obj_set_style_bg_grad_color(button, lv_color_hex(0x213C54), LV_PART_MAIN);
       }
       lv_obj_set_style_text_color(id(quiz_feedback), lv_color_hex(0xA6BACD), LV_PART_MAIN);
-       int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
+      lv_label_set_text(id(quiz_question),"Loading question...");
+      lv_label_set_text(id(quiz_option_0),""); lv_label_set_text(id(quiz_option_1),""); lv_label_set_text(id(quiz_option_2),"");
+      lv_label_set_text(id(quiz_feedback),"");
+      lv_label_set_text(id(quiz_source),"Checking SD");
+      id(quiz_request)=0;
+      if(!id(ota_installing) && !id(files_session_active) && !id(ota_check).is_running() && !id(ota_install).is_running())
+        id(quiz_request)=cydquiz::request(id(quiz_kind),id(quiz_grade),id(quiz_level),random_uint32());
+  - lvgl.widget.disable: quiz_next
+  - wait_until:
+      condition:
+        lambda: return id(quiz_request)==0 || !cydquiz::busy();
+      timeout: 2500ms
+  - lambda: !lambda |-
+      int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
       std::string question, opts[3];
+      cydquiz::Record sd{};
+      bool from_sd=cydquiz::take(id(quiz_request),sd);
+      if(from_sd){
+        question=sd.question; opts[0]=sd.correct; opts[1]=sd.wrong1; opts[2]=sd.wrong2;
+        // Ensure the entire prompt and all choices fit on the 240x320 panel.
+        lv_label_set_text(id(quiz_question), question.c_str());
+        lv_obj_update_layout(id(quiz_question));
+        if(lv_obj_get_height(id(quiz_question))>64) from_sd=false;
+      }
+      if(!from_sd){
       if(kind==0){int a=1+r%9,b=1+(r>>8)%9;question=std::to_string(a)+" + "+std::to_string(b)+" = ?";correct=a+b;opts[0]=std::to_string(correct);opts[1]=std::to_string(correct+1);opts[2]=std::to_string(correct+2);}
       else if(kind==1){const char* q[][4]={{"Spell a pet","cat","kat","cet"},{"Spell a color","blue","bloo","blou"},{"Spell a fruit","apple","aple","appel"},{"Spell a number","three","thre","tree"}};auto &a=q[r%4];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
       else if(kind==2){const char* q[][4]={{"Which animal flies?","Bird","Dog","Fish"},{"What gives us light?","Sun","Rock","Sand"},{"What do plants need?","Water","Candy","Shoes"},{"Which is a planet?","Earth","Cloud","Moonlight"}};auto &a=q[r%4];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
+      else if(kind==4){const char* words[][4]={{"Which word means small?","Tiny","Huge","Tall"},{"What rhymes with cat?","Hat","Dog","Sun"},{"Which word is a color?","Blue","Tree","Dog"}};auto &a=words[r%3];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
       else {int a=2+r%7;question="Next: "+std::to_string(a)+", "+std::to_string(a+1)+", ?";opts[0]=std::to_string(a+2);opts[1]=std::to_string(a+3);opts[2]=std::to_string(a+4);}
+      }
+      char source[32]; if(from_sd) { if(id(quiz_grade)==0) snprintf(source,sizeof(source),"SD: Grade K"); else snprintf(source,sizeof(source),"SD: Grade %d",id(quiz_grade)); } else snprintf(source,sizeof(source),"Built-in");
+      lv_label_set_text(id(quiz_source),source);
+      id(quiz_loading)=false;
       int shift=(r>>16)%3;id(quiz_correct)=shift;
       lv_label_set_text(id(quiz_question),question.c_str());
       lv_label_set_text(id(quiz_option_0),opts[(3-shift)%3].c_str());lv_label_set_text(id(quiz_option_1),opts[(4-shift)%3].c_str());lv_label_set_text(id(quiz_option_2),opts[(5-shift)%3].c_str());
@@ -7180,18 +6986,16 @@ script:
   then:
   - if:
       condition:
-        lambda: return !id(quiz_answered) && answer >= 0 && answer < 3;
+        lambda: return !id(quiz_loading) && !id(quiz_answered) && answer >= 0 && answer < 3;
       then:
       - lambda: !lambda |-
           lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
           for (int i=0; i<3; ++i) {
-            uint32_t top=0x425F78, bottom=0x213C54;
+            uint32_t top=0x425F78;
             if(i==answer) {
               top=answer==id(quiz_correct) ? 0x26834E : 0xB43B47;
-              bottom=answer==id(quiz_correct) ? 0x176238 : 0x7D2530;
             }
             lv_obj_set_style_bg_color(buttons[i], lv_color_hex(top), LV_PART_MAIN);
-            lv_obj_set_style_bg_grad_color(buttons[i], lv_color_hex(bottom), LV_PART_MAIN);
           }
           if(answer==id(quiz_correct)) {
             id(quiz_answered)=true;

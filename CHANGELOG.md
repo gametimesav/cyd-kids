@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.7
+
+- Replace gradients with flat color fills; set a conservative 10 MHz display SPI rate for cleaner rendering.
+- Read the existing Pixel Pet binary question pack directly from the SD card with bounded asynchronous loading and built-in fallback.
+- Add Reading questions and parent grade/difficulty controls; show the source on quiz screens.
+- Preserve answer feedback, coins, touch calibration, automatic sleep and OTA updates.
+
 ## v1.2.6
 
 - Enlarge the quiz Next button to 216 × 47 pixels, with larger text and the existing correct-answer gate.

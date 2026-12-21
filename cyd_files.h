@@ -228,3 +228,93 @@ class Manager {
 };
 inline Manager manager;
 }
+
+// CYD Kids reads the Pixel Pet v1 binary pack directly, using the existing SD mount.
+// The worker owns the filesystem while busy; the caller gates Files and OTA.
+#include "esp_heap_caps.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+namespace cydquiz {
+struct Record { char question[96], correct[20], wrong1[20], wrong2[20], hint[50], solution[50]; };
+static_assert(sizeof(Record)==256,"Pixel Pet pack record size");
+inline bool field(const char *s,size_t n,bool multiline=false) {
+  if(!s[0]) return false;
+  for(size_t i=0;i<n;i++) {unsigned char c=s[i];if(!c)return true;if((c<32||c>126)&&!(multiline&&c=='\n'))return false;}
+  return false;
+}
+inline bool valid(const Record &r) {
+  return field(r.question,96,true)&&field(r.correct,20)&&field(r.wrong1,20)&&field(r.wrong2,20)
+      &&strcmp(r.correct,r.wrong1)&&strcmp(r.correct,r.wrong2)&&strcmp(r.wrong1,r.wrong2);
+}
+struct Request {uint32_t token=0, random=0; int kind=0,grade=2,level=2;};
+struct Result {uint32_t token=0; bool ok=false; Record record{};};
+struct Pick {int mode=-1,grade=-1,level=-1;long index=-1;};
+inline Pick last[5]{};
+// Only the worker touches these records during I/O.
+inline bool read_group(const char *root,const Request &q,int mode,int level,Record &out) {
+  char path[96];snprintf(path,sizeof(path),"%s/PIXEL/P%02d%d%d.BIN",root,mode,q.grade,level);
+  FILE *f=fopen(path,"rb");if(!f)return false;
+  bool ok=false;
+  if(fseek(f,0,SEEK_END)==0) {
+    long size=ftell(f),count=size/256;
+    if(size>0 && size%256==0 && count<=100000) {
+      long n=(q.random^(uint32_t(mode)*2654435761U))%count;
+      auto &p=last[q.kind];
+      if(count>1 && p.mode==mode && p.grade==q.grade && p.level==level && p.index==n)n=(n+1)%count;
+      for(int i=0;i<6 && i<count;i++,n=(n+1)%count) {
+        if(fseek(f,n*256,SEEK_SET)!=0 || fread(&out,sizeof(out),1,f)!=1)break;
+        if(valid(out)){p={mode,q.grade,level,n};ok=true;break;}
+      }
+    }
+  }
+  fclose(f);return ok;
+}
+inline bool read_pack(const char *root,const Request &q,Record &out) {
+  if(q.kind<0||q.kind>4||q.grade<0||q.grade>5||(q.level!=1&&q.level!=2&&q.level!=4))return false;
+  // Math, Spelling, Science, Games, Reading use their corresponding Pixel Pet modes.
+  static const int modes[5][4]={{0,12,13,10},{1,11,-1,-1},{6,15,16,-1},{5,8,17,-1},{18,2,3,14}};
+  int count=0;while(count<4&&modes[q.kind][count]>=0)++count;
+  const int levels[]={q.level,2,1,4};
+  for(int l:levels) {
+    for(int i=0;i<count;++i) {
+      int mode=modes[q.kind][(q.random%count+i)%count];
+      if(read_group(root,q,mode,l,out))return true;
+    }
+  }
+  return false;
+}
+inline std::atomic<bool> working{false};
+inline Request pending{};
+inline Result result{};
+inline uint32_t next_token=0;
+inline std::atomic<uint32_t> mount_failed_at{0};
+inline std::atomic<bool> mount_failed{false};
+inline bool busy(){return working.load(std::memory_order_acquire);}
+inline void worker(void*) {
+  const Request q=pending; Result r{};r.token=q.token;
+  if(cydfiles::sd_fs.mount()==cydfiles::OK)r.ok=read_pack("/sdcard",q,r.record);
+  else {mount_failed_at.store(uint32_t(esp_timer_get_time()/1000)); mount_failed.store(true); }
+  result=r;
+  working.store(false,std::memory_order_release);
+  vTaskDelete(nullptr);
+}
+inline uint32_t request(int kind,int grade,int level,uint32_t random){
+  if(busy())return 0;
+  if(mount_failed.load() && uint32_t(uint32_t(esp_timer_get_time()/1000)-mount_failed_at.load())<30000U)return 0;
+  mount_failed.store(false);
+  const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
+  if(heap_caps_get_free_size(caps)<32000 || heap_caps_get_largest_free_block(caps)<12000)return 0;
+  if(grade<0||grade>5)grade=2;if(level!=1&&level!=2&&level!=4)level=2;
+  if(++next_token==0)++next_token;
+  pending={next_token,random,kind,grade,level};
+  working.store(true,std::memory_order_release);
+  if(xTaskCreate(worker,"cyd_quiz",6144,nullptr,tskIDLE_PRIORITY+1,nullptr)!=pdPASS){
+    working.store(false,std::memory_order_release);return 0;
+  }
+  return next_token;
+}
+inline bool take(uint32_t token,Record &out) {
+  if(!token||busy()||result.token!=token||!result.ok)return false;
+  out=result.record;result.ok=false;return true;
+}
+}
