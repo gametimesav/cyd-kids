@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.7
+## Current version: 1.2.8
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -36,11 +36,13 @@ Home shows time and estimated battery percentage. The E32R28T built-in battery i
  
 ## Parents
 
+The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet items only), saved brightness, a sleep/saver submenu, Wi-Fi/Updates links and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.
+
 The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsuccessful attempts pause entry for 30 seconds. The parent-only page contains the existing automatic sleep controls. Leaving the page or locking/sleeping the device requires entering the PIN again. This fixed firmware PIN is a basic child-access deterrent, not a security boundary; its verifier is public and can be recovered by inspecting the firmware.
 
 ## Pixel Pet SD question packs
 
-Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.BIN` question banks (256-byte fixed records). No reformatting or copying is required. Math, Spelling, Science, Games and Read draw from their corresponding banks. Parents lets you select Kindergarten through Grade 5 and Easy, Normal or Hard. Default: Grade 2, Normal. The question source appears on the quiz screen; missing/unreadable/oversized questions or unavailable memory fall back to built-in questions. The card is read on a background task using the same mount as Files, with a 2.5-second UI wait limit and no writes to the question pack. Power off before removing the card. File browsing and OTA temporarily defer during actual SD reads.
+Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.BIN` question banks (256-byte fixed records). No reformatting or copying is required. Math, Spelling, Science, Games and Read draw from their corresponding banks. Parents lets you select Kindergarten through Grade 5 and Auto, Easy, Medium or Hard. Default: Grade 2, Medium (previous Normal). Auto adapts to first-try accuracy in each app. The quiz screen explicitly displays SD card: Grade K–5 or Built-in memory; missing/unreadable/oversized questions or unavailable memory fall back to built-in questions. The card is read on a background task using the same mount as Files, with a 2.5-second UI wait limit and no writes to the question pack. Power off before removing the card. File browsing and OTA temporarily defer during actual SD reads.
 
 ## Graphics
 

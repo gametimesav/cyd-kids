@@ -1,7 +1,7 @@
-# CYD Kids v1.2.7 | Cleaner graphics and Pixel Pet SD questions
+# CYD Kids v1.2.8 | Parent controls and update feedback
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.7
+  firmware_version: 1.2.8
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -21,7 +21,19 @@ esphome:
   on_boot:
     priority: -100
     then:
+    - lambda: |-
+        id(firmware_update).add_on_state_callback([]() {
+          if (id(ota_checking) && (id(firmware_update).state == update::UPDATE_STATE_AVAILABLE ||
+              id(firmware_update).state == update::UPDATE_STATE_NO_UPDATE)) {
+            id(ota_checking)=false; id(ota_check_error)=false; id(ota_initial_check)=true;
+            id(ota_last_check_ms)=millis(); id(ota_wake_check_pending)=false;
+          }
+        });
     - delay: 500ms
+    - light.turn_on:
+        id: backlight
+        brightness: !lambda return id(wake_brightness);
+        transition_length: 0s
     - lambda: !lambda |-
         int t = id(touch_threshold_override);
         if (t != 100 && t != 150 && t != 200 && t != 250) { id(touch_threshold_override) = 0; t = ${touch_pressure}; }
@@ -182,7 +194,7 @@ touchscreen:
       id(last_activity_ms) = millis();
       id(touch_in_progress) = false;
       if (id(screen_sleeping)) {
-        id(screen_wake).execute();
+        id(scheduled_sleep)=false; id(screen_wake).execute();
         return;
       }
       if (!id(ota_installing) && !id(touch_cal_active) && id(lock_page)->is_showing()) id(touch_unlock).execute();
@@ -263,7 +275,7 @@ globals:
   initial_value: '0'
 - id: wake_brightness
   type: float
-  restore_value: false
+  restore_value: true
   initial_value: '0.8'
 - id: ota_last_check_ms
   type: uint32_t
@@ -409,6 +421,46 @@ globals:
   type: uint32_t
   restore_value: false
   initial_value: '0'
+- id: ota_checking
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: ota_check_error
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: ota_manual_pending
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: quiz_stats
+  type: uint32_t[5]
+  restore_value: true
+  initial_value: '{0,0,0,0,0}'
+- id: quiz_misses
+  type: int
+  restore_value: false
+  initial_value: '0'
+- id: parent_bedtime
+  type: int
+  restore_value: true
+  initial_value: '1230'
+- id: parent_waketime
+  type: int
+  restore_value: true
+  initial_value: '420'
+- id: parent_schedule
+  type: bool
+  restore_value: true
+  initial_value: 'false'
+- id: scheduled_sleep
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: schedule_night_seen
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 lvgl:
   rotation: 180
   resume_on_input: false
@@ -3626,7 +3678,7 @@ lvgl:
             clickable: false
     - button:
         x: 82
-        y: 223
+        y: 135
         width: 76
         height: 85
         bg_color: 0x111D2D
@@ -4391,89 +4443,38 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x23364A
+        bg_color: 0x315B80
         border_width: 0
         radius: 10
+        pad_all: 0
+        scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
         - label:
-            text: Home
+            text: "Home"
+            width: 56
             align: CENTER
-            text_color: 0xF5F8FC
-    - label:
-        text: Parents
-        x: 80
-        y: 15
-        text_color: 0xF5F8FC
-        text_font: montserrat_18
-    - button:
-        x: 12
-        y: 56
-        width: 216
-        height: 38
-        bg_color: 0x2465A5
-        border_width: 0
-        radius: 10
-        on_click:
-        - lambda: id(battery_saver) = !id(battery_saver);
-        - lvgl.label.update:
-            id: saver_label
-            text: !lambda |-
-              return id(battery_saver) ? std::string("Auto sleep: ON") : std::string("Auto sleep: OFF");
-        widgets:
-        - label:
-            id: saver_label
-            text: 'Auto sleep: ON'
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - button:
-        x: 12
-        y: 99
-        width: 216
-        height: 38
-        bg_color: 0x168A91
-        border_width: 0
-        radius: 10
-        on_click:
-        - lambda: 'auto &t = id(sleep_timeout_ms);
-            t = t == 30000 ? 60000 : t == 60000 ? 120000 : t == 120000 ? 300000 : 30000;'
-        - lvgl.label.update:
-            id: timeout_label
-            text: !lambda |-
-              return std::string("Sleep after ") + std::to_string(id(sleep_timeout_ms)/1000) + "s";
-        widgets:
-        - label:
-            id: timeout_label
-            text: Sleep after 60s
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - button:
-        x: 12
-        y: 142
-        width: 216
-        height: 38
-        bg_color: 0x23364A
-        border_width: 0
-        radius: 10
-        on_click:
-        - script.execute: screen_sleep
-        widgets:
-        - label:
-            text: Sleep now
-            align: CENTER
+            text_align: CENTER
             text_font: montserrat_14
             text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Parents"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 190
+        y: 54
         width: 216
-        height: 45
+        height: 40
         bg_color: 0x315B80
         border_width: 0
         radius: 10
+        pad_all: 0
+        scrollable: false
         on_click:
         - lambda: id(quiz_grade) = (id(quiz_grade) + 1) % 6;
         - script.execute: quiz_grade_refresh
@@ -4481,28 +4482,617 @@ lvgl:
         - label:
             id: quiz_grade_label
             text: "Grade 2"
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
+            width: 212
             align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
             clickable: false
     - button:
         x: 12
-        y: 242
+        y: 100
         width: 216
-        height: 45
+        height: 40
         bg_color: 0x315B80
         border_width: 0
         radius: 10
+        pad_all: 0
+        scrollable: false
         on_click:
-        - lambda: "id(quiz_level) = id(quiz_level)==1 ? 2 : id(quiz_level)==2 ? 4 : 1;"
+        - lambda: "id(quiz_level) = id(quiz_level)==0 ? 1 : id(quiz_level)==1 ? 2 : id(quiz_level)==2 ? 4 : 0;"
         - script.execute: quiz_grade_refresh
         widgets:
         - label:
             id: quiz_level_label
-            text: "Difficulty: Normal"
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
+            text: "Difficulty: Medium"
+            width: 212
             align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 146
+        width: 105
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: parent_refresh
+        - lvgl.page.show: parent_report_page
+        widgets:
+        - label:
+            text: "Learning report"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 123
+        y: 146
+        width: 105
+        height: 48
+        bg_color: 0x9E3F40
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parent_reset_page
+        widgets:
+        - label:
+            text: "Reset learning"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 200
+        width: 105
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: "id(wake_brightness)=id(wake_brightness)>=0.98f ? 0.35f : std::min(1.0f,id(wake_brightness)+0.10f);"
+        - script.execute: parent_brightness_apply
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: parent_bright_label
+            text: "Brightness"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 123
+        y: 200
+        width: 105
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: parent_refresh
+        - lvgl.page.show: parent_sleep_page
+        widgets:
+        - label:
+            text: "Sleep / Saver"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 254
+        width: 105
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parent_network_page
+        widgets:
+        - label:
+            text: "Wi-Fi / Updates"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 123
+        y: 254
+        width: 105
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: parent_refresh
+        - lvgl.page.show: parent_monitor_page
+        widgets:
+        - label:
+            text: "Device monitor"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+  - id: parent_sleep_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Back"
+            width: 56
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Sleep / Saver"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - button:
+        x: 12
+        y: 54
+        width: 216
+        height: 40
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: id(battery_saver)=!id(battery_saver);
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: saver_label
+            text: "Auto sleep: ON"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 100
+        width: 216
+        height: 40
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: "auto &t=id(sleep_timeout_ms); t=t==30000 ? 60000 : t==60000 ? 120000 : t==120000 ? 300000 : 30000;"
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: timeout_label
+            text: "Sleep after 60s"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 146
+        width: 216
+        height: 40
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: "id(parent_schedule)=!id(parent_schedule); id(schedule_night_seen)=false;"
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: parent_schedule_label
+            text: "Schedule: OFF"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 192
+        width: 105
+        height: 46
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: "id(parent_bedtime)=(id(parent_bedtime)+30)%1440; id(schedule_night_seen)=false;"
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: parent_bed_label
+            text: "Bed: 20:30"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 123
+        y: 192
+        width: 105
+        height: 46
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: "id(parent_waketime)=(id(parent_waketime)+30)%1440; id(schedule_night_seen)=false;"
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            id: parent_wake_label
+            text: "Wake: 07:00"
+            width: 101
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 250
+        width: 216
+        height: 46
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: screen_sleep
+        widgets:
+        - label:
+            text: "Sleep now"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+  - id: parent_report_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Back"
+            width: 56
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Learning report"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - label:
+        id: parent_report_text
+        text: "No answers yet"
+        x: 12
+        y: 60
+        width: 216
+        height: 190
+        text_color: 0xF5F8FC
+        text_font: montserrat_14
+        long_mode: WRAP
+        clickable: false
+    - label:
+        id: parent_report_tip
+        text: "Play more for suggestions"
+        x: 12
+        y: 257
+        width: 216
+        height: 48
+        text_color: 0xF5F8FC
+        text_font: montserrat_14
+        long_mode: WRAP
+        clickable: false
+  - id: parent_reset_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Back"
+            width: 56
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Reset learning"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - label:
+        id: parent_reset_text
+        text: "Reset quiz scores, coins and pet purchases? Wi-Fi and settings are kept."
+        x: 12
+        y: 65
+        width: 216
+        height: 115
+        text_color: 0xF5F8FC
+        text_font: montserrat_14
+        long_mode: WRAP
+        clickable: false
+    - button:
+        x: 12
+        y: 190
+        width: 216
+        height: 48
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Cancel"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 246
+        width: 216
+        height: 48
+        bg_color: 0x9E3F40
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: parent_reset
+        widgets:
+        - label:
+            text: "Reset progress"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+  - id: parent_network_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Back"
+            width: 56
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Wi-Fi / Updates"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - button:
+        x: 12
+        y: 68
+        width: 216
+        height: 60
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: wifi_page
+        widgets:
+        - label:
+            text: "Wi-Fi"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 12
+        y: 145
+        width: 216
+        height: 60
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: ota_page
+        - script.execute: ota_manual
+        widgets:
+        - label:
+            text: "Software updates"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+  - id: parent_monitor_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: parents_page
+        widgets:
+        - label:
+            text: "Back"
+            width: 56
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - label:
+        text: "Device monitor"
+        x: 80
+        y: 15
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - label:
+        id: parent_monitor_text
+        text: "Device status"
+        x: 12
+        y: 62
+        width: 216
+        height: 200
+        text_color: 0xF5F8FC
+        text_font: montserrat_14
+        long_mode: WRAP
+        clickable: false
+    - button:
+        x: 12
+        y: 270
+        width: 216
+        height: 42
+        bg_color: 0x315B80
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            text: "Refresh"
+            width: 212
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
             clickable: false
   - id: ota_page
     bg_color: 0x182D43
@@ -4566,9 +5156,10 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - script.execute: ota_check
+        - script.execute: ota_manual
         widgets:
         - label:
+            clickable: false
             text: Check for updates
             align: CENTER
             text_font: montserrat_16
@@ -4589,6 +5180,7 @@ lvgl:
         - script.execute: ota_install
         widgets:
         - label:
+            clickable: false
             text: Install update
             align: CENTER
             text_font: montserrat_16
@@ -6419,7 +7011,7 @@ lvgl:
         text: 'Coins: 0'
         x: 6
         y: 45
-        width: 102
+        width: 75
         text_font: montserrat_14
         text_color: 0xF5C95D
         text_align: CENTER
@@ -6428,12 +7020,12 @@ lvgl:
         id: quiz_wallet
     - label:
         id: quiz_source
-        text: Built-in
-        x: 112
+        text: Built-in memory
+        x: 81
         y: 45
-        width: 122
+        width: 153
         text_align: RIGHT
-        text_font: montserrat_12
+        text_font: montserrat_14
         text_color: 0x94D5C5
         clickable: false
     - label:
@@ -6624,6 +7216,7 @@ script:
       then:
       - lambda: id(parents_pin_granted)=false;
       - script.execute: quiz_grade_refresh
+      - script.execute: parent_refresh
       - lvgl.page.show: parents_page
 - id: screen_sleep
   mode: single
@@ -6632,7 +7225,7 @@ script:
   - if:
       condition:
         lambda: return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) && !id(ota_installing)
-          && !id(files_session_active);
+          && !id(files_session_active) && !id(ota_checking);
       then:
       - lvgl.page.show: lock_page
       - lambda: 'id(screen_sleeping) = true;
@@ -6669,18 +7262,31 @@ script:
           brightness: !lambda |-
             return id(wake_brightness);
           transition_length: 0s
+- id: ota_manual
+  mode: restart
+  then:
+  - lambda: |-
+      if(id(ota_checking)) return;
+      id(ota_manual_pending)=true;
+      id(ota_check_error)=false;
+      id(ota_failed)=false;
+      lv_label_set_text(id(ota_status),"Checking for updates...");
+  - script.execute: ota_check
 - id: ota_check
   mode: single
   then:
   - if:
       condition:
-        lambda: return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active)
-          && !id(ota_installing) && !id(files_session_active) && !cydquiz::busy();
+        lambda: |-
+          return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() &&
+            !id(touch_cal_active) && !id(ota_installing) && !id(files_session_active) &&
+            !cydquiz::busy() && !id(ota_checking);
       then:
-      - lambda: 'id(ota_failed) = false;
-          id(ota_initial_check) = true;
-          id(ota_last_check_ms) = millis();
-          id(ota_wake_check_pending) = false;'
+      - lambda: |-
+          id(ota_manual_pending)=false;
+          id(ota_failed)=false; id(ota_check_error)=false; id(ota_checking)=true;
+          id(ota_last_check_ms)=millis(); id(firmware_update).status_clear_error();
+          lv_label_set_text(id(ota_status),"Checking for updates...");
       - update.check: firmware_update
 - id: ota_install
   mode: single
@@ -6690,7 +7296,7 @@ script:
         and:
         - wifi.connected: null
         - update.is_available: firmware_update
-        - lambda: "if(cydquiz::busy() || id(ota_installing) || id(files_session_active) || id(touch_cal_active) || !id(net_time).now().is_valid())\
+        - lambda: "if(cydquiz::busy() || id(ota_checking) || id(ota_check_error) || !id(ota_initial_check) || id(ota_installing) || id(files_session_active) || id(touch_cal_active) || !id(net_time).now().is_valid())\
             \ return false;\nauto &u=id(firmware_update).update_info;\nunsigned a,b,c,d,e,f; char extra;\nif(sscanf(u.latest_version.c_str(),\"\
             %u.%u.%u%c\",&a,&b,&c,&extra)!=3 ||\n   sscanf(\"${firmware_version}\",\"%u.%u.%u%c\",&d,&e,&f,&extra)!=3)\
             \ return false;\nif(!(a>d || (a==d && (b>e || (b==e && c>f))))) return false;\nreturn u.firmware_url\
@@ -6921,19 +7527,66 @@ script:
   - script.execute: pet_refresh
   parameters:
     item: int
+- id: parent_brightness_apply
+  then:
+  - lambda: lv_slider_set_value(id(brightness_slider),int(id(wake_brightness)*100+0.5f),LV_ANIM_OFF);
+  - light.turn_on:
+      id: backlight
+      brightness: !lambda return id(wake_brightness);
+      transition_length: 0s
+- id: parent_refresh
+  then:
+  - lambda: |-
+      char b[256];
+      snprintf(b,sizeof(b),"Bright: %d%%",int(id(wake_brightness)*100+0.5f));
+      lv_label_set_text(id(parent_bright_label),b);
+      lv_label_set_text(id(saver_label),id(battery_saver)?"Auto sleep: ON":"Auto sleep: OFF");
+      snprintf(b,sizeof(b),"Sleep after %us",unsigned(id(sleep_timeout_ms)/1000));
+      lv_label_set_text(id(timeout_label),b);
+      lv_label_set_text(id(parent_schedule_label),id(parent_schedule)?"Schedule: ON":"Schedule: OFF");
+      int m=id(parent_bedtime); snprintf(b,sizeof(b),"Bed: %02d:%02d",m/60,m%60); lv_label_set_text(id(parent_bed_label),b);
+      m=id(parent_waketime); snprintf(b,sizeof(b),"Wake: %02d:%02d",m/60,m%60); lv_label_set_text(id(parent_wake_label),b);
+      const char *names[]={"Math","Spelling","Science","Games","Read"};
+      std::string report; int weak=-1, low=101;
+      for(int i=0;i<5;i++){
+        uint32_t v=id(quiz_stats)[i]; unsigned n=v>>16,f=v&65535;
+        if(n){int pct=f*100/n; snprintf(b,sizeof(b),"%s: %d%% (%u)\n",names[i],pct,n); if(n>=3 && pct<low){low=pct;weak=i;}}
+        else snprintf(b,sizeof(b),"%s: not played\n",names[i]);
+        report+=b;
+      }
+      lv_label_set_text(id(parent_report_text),report.c_str());
+      if(weak>=0) snprintf(b,sizeof(b),"Practice: %s\nFirst-try accuracy",names[weak]);
+      else snprintf(b,sizeof(b),"Play more for suggestions\nFirst-try accuracy");
+      lv_label_set_text(id(parent_report_tip),b);
+      snprintf(b,sizeof(b),"Firmware: ${firmware_version}\nBoard: ${ota_variant}\nWi-Fi: %s\nBattery: %s\nSD: %s\nFree RAM: %u KB",
+        wifi::global_wifi_component->is_connected()?"Connected":"Offline",
+        id(battery_percent)>=0?(std::to_string(id(battery_percent))+"%").c_str():"Not detected",
+        cydquiz::busy()?"Reading":"Read on quiz",
+        unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)/1024));
+      lv_label_set_text(id(parent_monitor_text),b);
+- id: parent_reset
+  then:
+  - lambda: |-
+      if (!id(parent_reset_page)->is_showing()) return;
+      for(int i=0;i<5;i++) id(quiz_stats)[i]=0;
+      int32_t defaults[]={0,2,1,0,80,80,80};
+      for(int i=0;i<7;i++) id(pixel_state)[i]=defaults[i];
+  - script.execute: pet_refresh
+  - script.execute: parent_refresh
+  - lvgl.page.show: parents_page
 - id: quiz_grade_refresh
   then:
   - lambda: !lambda |-
       int g=id(quiz_grade); if(g<0 || g>5) id(quiz_grade)=g=2;
       std::string grade=g==0?"Grade K":"Grade "+std::to_string(g);
       lv_label_set_text(id(quiz_grade_label),grade.c_str());
-      int l=id(quiz_level); if(l!=1 && l!=2 && l!=4)id(quiz_level)=l=2;
-      lv_label_set_text(id(quiz_level_label),l==1?"Difficulty: Easy":l==2?"Difficulty: Normal":"Difficulty: Hard");
+      int l=id(quiz_level); if(l!=0 && l!=1 && l!=2 && l!=4)id(quiz_level)=l=2;
+      lv_label_set_text(id(quiz_level_label),l==0?"Difficulty: Auto":l==1?"Difficulty: Easy":l==2?"Difficulty: Medium":"Difficulty: Hard");
 - id: quiz_new
   mode: restart
   then:
   - lambda: !lambda |-
-      id(quiz_answered)=false; id(quiz_loading)=true;
+      id(quiz_answered)=false; id(quiz_loading)=true; id(quiz_misses)=0;
       lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
       for (auto *button : buttons) {
         lv_obj_set_style_bg_color(button, lv_color_hex(0x425F78), LV_PART_MAIN);
@@ -6942,10 +7595,15 @@ script:
       lv_label_set_text(id(quiz_question),"Loading question...");
       lv_label_set_text(id(quiz_option_0),""); lv_label_set_text(id(quiz_option_1),""); lv_label_set_text(id(quiz_option_2),"");
       lv_label_set_text(id(quiz_feedback),"");
-      lv_label_set_text(id(quiz_source),"Checking SD");
+      lv_label_set_text(id(quiz_source),"Checking SD card");
       id(quiz_request)=0;
-      if(!id(ota_installing) && !id(files_session_active) && !id(ota_check).is_running() && !id(ota_install).is_running())
-        id(quiz_request)=cydquiz::request(id(quiz_kind),id(quiz_grade),id(quiz_level),random_uint32());
+      if(!id(ota_installing) && !id(files_session_active) && !id(ota_checking) && !id(ota_check).is_running() && !id(ota_install).is_running())
+      {
+        int level=id(quiz_level), kind=std::max(0,std::min(4,id(quiz_kind)));
+        uint32_t stat=id(quiz_stats)[kind]; unsigned tries=stat>>16, first=stat&65535;
+        if(level==0) level=tries<4?1:(first*100/tries>=85?4:first*100/tries>=60?2:1);
+        id(quiz_request)=cydquiz::request(kind,id(quiz_grade),level,random_uint32());
+      }
   - lvgl.widget.disable: quiz_next
   - wait_until:
       condition:
@@ -6970,7 +7628,7 @@ script:
       else if(kind==4){const char* words[][4]={{"Which word means small?","Tiny","Huge","Tall"},{"What rhymes with cat?","Hat","Dog","Sun"},{"Which word is a color?","Blue","Tree","Dog"}};auto &a=words[r%3];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
       else {int a=2+r%7;question="Next: "+std::to_string(a)+", "+std::to_string(a+1)+", ?";opts[0]=std::to_string(a+2);opts[1]=std::to_string(a+3);opts[2]=std::to_string(a+4);}
       }
-      char source[32]; if(from_sd) { if(id(quiz_grade)==0) snprintf(source,sizeof(source),"SD: Grade K"); else snprintf(source,sizeof(source),"SD: Grade %d",id(quiz_grade)); } else snprintf(source,sizeof(source),"Built-in");
+      char source[32]; if(from_sd) { if(id(quiz_grade)==0) snprintf(source,sizeof(source),"SD card: Grade K"); else snprintf(source,sizeof(source),"SD card: Grade %d",id(quiz_grade)); } else snprintf(source,sizeof(source),"Built-in memory");
       lv_label_set_text(id(quiz_source),source);
       id(quiz_loading)=false;
       int shift=(r>>16)%3;id(quiz_correct)=shift;
@@ -6998,12 +7656,17 @@ script:
             lv_obj_set_style_bg_color(buttons[i], lv_color_hex(top), LV_PART_MAIN);
           }
           if(answer==id(quiz_correct)) {
+            int k=std::max(0,std::min(4,id(quiz_kind)));
+            uint32_t &stat=id(quiz_stats)[k];
+            unsigned n=stat>>16, f=stat&65535;
+            if(n<65535) stat=((n+1)<<16)|(f+(id(quiz_misses)==0?1:0));
             id(quiz_answered)=true;
             auto &p=id(pixel_state);
             if(p[0]<99999) ++p[0];
             lv_label_set_text(id(quiz_feedback),"Great job! +1 coin");
             lv_obj_set_style_text_color(id(quiz_feedback),lv_color_hex(0x70E89A),LV_PART_MAIN);
           } else {
+            ++id(quiz_misses);
             lv_label_set_text(id(quiz_feedback),"Not quite. Try again!");
             lv_obj_set_style_text_color(id(quiz_feedback),lv_color_hex(0xFF9CA4),LV_PART_MAIN);
           }
@@ -7085,14 +7748,34 @@ interval:
   then:
   - if:
       condition:
-        lambda: "if (id(touch_cal_active) || id(ota_installing) || id(files_session_active) ||\n    !wifi::global_wifi_component->is_connected()\
-          \ || !id(net_time).now().is_valid()) return false;\nconst uint32_t elapsed = millis() - id(ota_last_check_ms);\n\
-          return !id(ota_initial_check) || elapsed >= 21600000UL ||\n       (id(ota_wake_check_pending) && elapsed\
-          \ >= 60000UL);"
+        lambda: |-
+          if (id(ota_checking) || id(touch_cal_active) || id(ota_installing) || id(files_session_active) ||
+              cydquiz::busy() || !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
+          uint32_t elapsed=millis()-id(ota_last_check_ms);
+          return id(ota_manual_pending) || (!id(ota_initial_check) && (!id(ota_check_error) || elapsed>=60000UL)) ||
+            elapsed>=21600000UL || (id(ota_wake_check_pending) && elapsed>=60000UL);
       then:
       - script.execute: ota_check
 - interval: 1s
   then:
+  - lambda: |-
+      if(id(ota_checking) && (id(firmware_update).status_has_error() || uint32_t(millis()-id(ota_last_check_ms))>=45000UL)){
+        id(ota_checking)=false; id(ota_check_error)=true; id(ota_initial_check)=false;
+        id(ota_wake_check_pending)=true; id(ota_last_check_ms)=millis();
+      }
+  - lambda: |-
+      auto t=id(net_time).now();
+      if(!t.is_valid()) return;
+      int m=t.hour*60+t.minute, bed=id(parent_bedtime), wake=id(parent_waketime);
+      bool night=id(parent_schedule) && bed!=wake && (bed>wake ? (m>=bed||m<wake) : (m>=bed&&m<wake));
+      if(night && !id(schedule_night_seen) && !id(touch_in_progress) && !id(touch_cal_active) &&
+         !id(ota_installing) && !id(ota_checking) && !id(files_session_active) &&
+         (id(screen_sleeping) || uint32_t(millis()-id(last_activity_ms))>=10000UL)){
+        id(schedule_night_seen)=true; id(scheduled_sleep)=true; id(screen_sleep).execute();
+      } else if(!night) {
+        id(schedule_night_seen)=false;
+        if(id(scheduled_sleep)) { id(scheduled_sleep)=false; if(id(screen_sleeping)) id(screen_wake).execute(); }
+      }
   - if:
       condition:
         lambda: "return !id(screen_sleeping) && !id(touch_in_progress) && !id(touch_cal_active) &&\n       !id(ota_installing)\
@@ -7139,8 +7822,11 @@ interval:
           text: !lambda |-
             if(id(ota_installing)) return std::string("Installing - keep powered");
             if(id(ota_failed)) return std::string("Update failed - try again");
+            if(id(ota_checking)) return std::string("Checking for updates...");
+            if(id(ota_check_error)) return std::string("Check failed - tap to retry");
             if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
             if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
+            if(id(ota_manual_pending)) return std::string("Waiting for SD / device");
             if(id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Ready: ")+id(firmware_update).update_info.latest_version+" (auto when idle)";
             if(id(firmware_update).state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
             return std::string("Tap Check for updates");

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.8
+
+- Report OTA check progress, failures and automatic retries; serialize SD reads and update checks.
+- Move Touch up one Settings row and label quiz source SD card (grade) or Built-in memory.
+- Expand PIN-protected Parents with adaptive difficulty, first-try learning report, brightness, power saver and optional bedtime/wake schedule, local diagnostics, Wi-Fi/Updates and confirmed progress reset.
+
 ## v1.2.7
 
 - Replace gradients with flat color fills; set a conservative 10 MHz display SPI rate for cleaner rendering.
