@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.5
+- Added Pet, Learn, Games and Store icons and offline starter pages.
+- Removed manual Lock launcher icon; automatic lock and sleep remain enabled.
+- Seven large app targets in a three-column grid; existing submenus and OTA unchanged.
+
 ## v1.1.4
 - Redesigned the home launcher with four rounded original app icons, large touch targets and text labels.
 - Submenus, display variants, calibration, battery saver and OTA behavior unchanged.

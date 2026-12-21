@@ -4,9 +4,9 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.4
+## Current version: 1.1.5
 
-Colorful icon-grid launcher for clock, calculator, settings and lock, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
+Colorful seven-icon launcher for clock, calculator, pet, learn, games, store and settings (four new starter pages), 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
 ## Install or migrate
 
