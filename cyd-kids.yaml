@@ -1388,9 +1388,8 @@ interval:
         if(id(ota_failed)) return std::string("Update failed - try again");
         if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
         if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
-        auto &u=id(firmware_update);
-        if(u.state==update::UPDATE_STATE_AVAILABLE) return std::string("Available: ")+u.update_info.latest_version;
-        if(u.state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
+        if(id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Available: ")+id(firmware_update).update_info.latest_version;
+        if(id(firmware_update).state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
         return std::string("Tap Check for updates");
   - lvgl.label.update:
       id: lock_clock
