@@ -1,0 +1,56 @@
+name: Deploy CYD Kids installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy-installer.yml']
+  workflow_run:
+    workflows: ['Factory installer build']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Factory installer build run ID
+        required: true
+        default: '50717418892'
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download compiled factory installer
+        uses: actions/download-artifact@v4
+        with:
+          name: cyd-kids-installer
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '50717418892' }}
+          github-token: ${{ github.token }}
+          path: built
+      - name: Verify and stage public files
+        run: |
+          mkdir -p site
+          test -s built/index.html
+          cp built/index.html site/
+          for model in probe ili9341 st7789 ili9342; do
+            test -s "built/$model.json"
+            test -s "built/$model.factory.bin"
+            cp "built/$model.json" "built/$model.factory.bin" site/
+          done
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy installer
+        id: deployment
+        uses: actions/deploy-pages@v4
