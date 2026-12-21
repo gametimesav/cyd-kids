@@ -37,11 +37,9 @@ jobs:
           mkdir -p site
           test -s built/index.html
           cp built/index.html site/
-          for model in probe ili9341 st7789 ili9342; do
-            test -s "built/$model.json"
-            test -s "built/$model.factory.bin"
-            cp "built/$model.json" "built/$model.factory.bin" site/
-          done
+          test -s built/probe.json
+          test -s built/probe.factory.bin
+          cp built/probe.json built/probe.factory.bin site/
           python3 - <<'PY'
           import hashlib, json, pathlib, shutil
           built, site = pathlib.Path("built"), pathlib.Path("site")
@@ -50,7 +48,16 @@ jobs:
               manifest=built/f"{model}.ota.json"
               data=json.loads(manifest.read_text())
               version=data["version"]
-              assert version==json.loads((built/f"{model}.json").read_text())["version"]
+              factory_manifest=built/f"{model}.json"
+              factory=json.loads(factory_manifest.read_text())
+              assert version==factory["version"]
+              release_manifest=built/f"{model}.{version}.json"
+              assert json.loads(release_manifest.read_text())==factory
+              factory_binary=f"{model}.{version}.factory.bin"
+              assert factory["builds"][0]["parts"]==[{"path":factory_binary,"offset":0}]
+              assert (built/factory_binary).stat().st_size>100000
+              for path in (factory_manifest,release_manifest,built/factory_binary):
+                  shutil.copyfile(path,site/path.name)
               versions.add(version)
               ota=data["builds"][0]["ota"]
               binary=f"{model}.{version}.ota.bin"
