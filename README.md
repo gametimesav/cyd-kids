@@ -1,6 +1,5 @@
 # Web Installer
-[
-](https://gametimesav.github.io/cyd-kids/?utm_source=chatgpt.com)
+https://gametimesav.github.io/cyd-kids/?utm_source=chatgpt.com
 
 
 # CYD Kids
