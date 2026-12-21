@@ -4,6 +4,7 @@
 #include "esp_timer.h"
 #include "esphome/core/log.h"
 #include "esp_err.h"
+#include "esp_system.h"
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -460,16 +461,16 @@ inline bool retry_blocked(const Record &r, uint32_t now) {
       ? r.next_allowed : r.requested+RETRY_SEC;
   return now<deadline;
 }
-// Successful checks persist across reboots; wake checks are capped at one per
-// 15 minutes to avoid rebooting on every tap. The periodic interval is six hours.
-inline bool check_due(uint32_t now, bool manual, bool wake) {
-  if (!now) return false;
-  const auto r=read_record();
-  if (retry_blocked(r,now)) return false;
-  if (manual || !r.requested || r.result==0 || r.result==1) return true;
-  if (now<r.requested) return false;
-  const uint32_t age=now-r.requested;
-  return age >= (wake ? 900UL : 21600UL);
+// Schedule is persisted through maintenance software restarts. A cold power-on
+// may override a recent successful check, but not the short failed-job guard.
+static constexpr uint32_t CHECK_INTERVAL_SEC=21600UL;
+inline bool check_due_at(const Record &r,uint32_t now,bool cold_start) {
+  if(!now || retry_blocked(r,now))return false;
+  if(cold_start || !r.requested || r.result==0)return true;
+  return now>=r.requested && now-r.requested>=CHECK_INTERVAL_SEC;
+}
+inline bool check_due(uint32_t now,bool cold_start) {
+  return check_due_at(read_record(),now,cold_start);
 }
 inline bool request(uint32_t now, bool probe) {
   if (!now) return false;
@@ -632,7 +633,7 @@ inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const cha
   // A failed attempt waits five minutes from completion (or request if clock unavailable).
   const uint32_t finished=epoch_now();
   r.next_allowed = r.result==1 ? (finished ? finished : r.requested)+RETRY_SEC : 0U;
-  if(r.result!=1 && finished) r.requested=finished;
+  if(finished) r.requested=finished;
   if(!save_record(r)) ESP_LOGW(TAG,"Could not save result; attempt retry already persisted");
   memory("Maintenance complete");
   ESP_LOGI(TAG,"Maintenance result=%lu; rebooting",(unsigned long)r.result);

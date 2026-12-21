@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.13
+
+- Remove manual update controls and Settings Update tile; keep automatic update status in Parents → Wi-Fi / Device.
+- Check on cold power-on after Wi-Fi/time sync, then every six hours from the last check attempt. No checks triggered by screen wake or maintenance reboot.
+- Preserve idle/SD guards, secure maintenance updater and automatic installation.
+
 ## v1.2.12
 
 - Fix SD question reads being blocked by the 32 KiB heap gate on real CYD hardware. Lower the gate and keep the bounded worker, 4 MHz card SPI and a five-second wait limit.

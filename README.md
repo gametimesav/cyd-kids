@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.12
+## Current version: 1.2.13
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -12,14 +12,14 @@ Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Paren
 
 ## Maintenance-only OTA
 
-All GitHub checks and downloads take place in a short recovery boot without the graphics interface. Normal operation never opens an HTTPS connection for updates. A successful check is remembered across restarts. Automatic checks occur at idle every six hours or after waking if the last check was at least 15 minutes ago; a manual check can run immediately unless a failed attempt is cooling down for five minutes. The single Check for updates button also installs a newer matching version automatically. The display may be blank during maintenance: keep USB power connected. Parents → Wi-Fi / Updates → Hold to restart restarts without disconnecting the battery.
+All GitHub checks and downloads take place in a short recovery boot without the graphics interface. Normal operation never opens an HTTPS connection for firmware updates. A real power-on schedules one check once Wi-Fi/time are ready and the device is idle; each subsequent check is six hours after the previous attempt, including failed network checks. A software restart from maintenance does not trigger an extra check. Waking or dimming the screen does not reset or trigger the schedule. A five-minute failed-job guard still prevents rapid reattempts after physical power cycling. USB connection while the device remains powered by its battery is not detectable on the currently verified hardware; cold power-on is the supported trigger. There is no manual update button. The display may be blank during maintenance: keep USB power connected. Parents → Wi-Fi / Device shows read-only status and retains Hold to restart.
 
 ## Install or migrate
 
 1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
 2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
-4. On the board, open **Settings → Update**. It checks in maintenance mode after network time sync and when idle, every six hours, and after waking (15-minute rate limit). Newer matching firmware installs automatically. The Check for updates button performs both steps. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
+4. Automatic maintenance checks run after power-on once Wi-Fi and network time are ready, then every six hours when idle. Newer matching firmware installs automatically. Parents → Wi-Fi / Device shows status. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
 The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time, updates and temporary local uploads; the calculator works offline.
 
@@ -32,17 +32,17 @@ Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHAN
 - [ILI9341 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341.ota.json)
 - [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
 
-For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Failed maintenance checks retry after five minutes.
+For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Failed network checks wait for the next six-hour check.
 
 ## Optional battery charge indicator
 
 Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile automatically uses GPIO34 (onboard 100k/100k divider). Other firmware preserves a previously configured battery source (including GPIO35 external divider); unconfigured standard boards leave the gauge gray. There is no battery selection in Settings. For an existing device using the standard profile without a saved battery source, the verified built-in battery profile must be installed via USB to enable GPIO34. Never connect raw LiPo voltage to an ADC. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
  
-On wake, an eligible check runs after three seconds of inactivity on the lock screen or launcher, if Wi-Fi, clock and SD access are ready. A failed maintenance check retries after five minutes; a successful check is remembered across reboots. No sleep interrupts installation.
+Display sleep never changes the update schedule. A due check proceeds when the device is idle, including during screen sleep, and no sleep interrupts installation.
 
 ## Parents
 
-The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet items only), saved brightness, a sleep/saver submenu, Wi-Fi/Updates links and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.
+The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet items only), saved brightness, a sleep/saver submenu, Wi-Fi and read-only update status and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.
 
 The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsuccessful attempts pause entry for 30 seconds. The parent-only page contains the existing automatic sleep controls. Leaving the page or locking/sleeping the device requires entering the PIN again. This fixed firmware PIN is a basic child-access deterrent, not a security boundary; its verifier is public and can be recovered by inspecting the firmware.
 

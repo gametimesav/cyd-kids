@@ -1,7 +1,7 @@
-# CYD Kids v1.2.12 | SD question and audio fix
+# CYD Kids v1.2.13 | Automatic six-hour OTA
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.12
+  firmware_version: 1.2.13
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -23,6 +23,9 @@ esphome:
     then:
     - lambda: |-
         cydmaintenance::normal_boot();
+        // Only a real power-on arms a startup check. Recovery uses software reboot.
+        id(ota_startup_pending)=esp_reset_reason()==ESP_RST_POWERON;
+        ESP_LOGI("cyd_ota","Cold-start check pending=%d",int(id(ota_startup_pending)));
     - delay: 500ms
     - light.turn_on:
         id: backlight
@@ -293,26 +296,14 @@ globals:
   type: float
   restore_value: true
   initial_value: '0.8'
-- id: ota_last_check_ms
-  type: uint32_t
-  restore_value: false
-  initial_value: '0'
-- id: ota_wake_check_pending
-  type: bool
-  restore_value: false
-  initial_value: 'true'
-- id: ota_last_attempt_ms
-  type: uint32_t
-  restore_value: false
-  initial_value: '0'
-- id: ota_attempted
+- id: ota_startup_pending
   type: bool
   restore_value: false
   initial_value: 'false'
-- id: ota_initial_check
-  type: bool
+- id: ota_save_retry_ms
+  type: uint32_t
   restore_value: false
-  initial_value: 'false'
+  initial_value: '0'
 - id: ota_failed
   type: bool
   restore_value: false
@@ -438,18 +429,6 @@ globals:
   restore_value: false
   initial_value: '0'
 - id: ota_checking
-  type: bool
-  restore_value: false
-  initial_value: 'false'
-- id: ota_check_error
-  type: bool
-  restore_value: false
-  initial_value: 'false'
-- id: ota_wake_priority
-  type: bool
-  restore_value: false
-  initial_value: 'false'
-- id: ota_manual_pending
   type: bool
   restore_value: false
   initial_value: 'false'
@@ -3367,100 +3346,6 @@ lvgl:
             clickable: false
     - button:
         x: 160
-        y: 47
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: ota_page
-        widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 17
-            bg_color: 0x3E77B0
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 4
-            scrollable: false
-            clickable: false
-            widgets:
-            - obj:
-                x: 27
-                y: 10
-                width: 8
-                height: 27
-                radius: 3
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 18
-                y: 30
-                width: 26
-                height: 7
-                radius: 2
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 23
-                y: 37
-                width: 16
-                height: 5
-                radius: 2
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 10
-                y: 48
-                width: 42
-                height: 5
-                radius: 2
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            shadow_offset_y: 2
-            shadow_color: 0x06111E
-            shadow_opa: 40%
-        - label:
-            text: Update
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        x: 160
         y: 135
         width: 76
         height: 85
@@ -4645,7 +4530,7 @@ lvgl:
         - lvgl.page.show: parent_network_page
         widgets:
         - label:
-            text: "Wi-Fi / Updates"
+            text: "Wi-Fi / Device"
             width: 101
             align: CENTER
             text_align: CENTER
@@ -5012,7 +4897,7 @@ lvgl:
             text_color: 0xF5F8FC
             clickable: false
     - label:
-        text: "Wi-Fi / Updates"
+        text: "Wi-Fi / Device"
         x: 80
         y: 15
         text_font: montserrat_18
@@ -5038,27 +4923,24 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             clickable: false
-    - button:
+    - label:
+        text: "Automatic updates: ON"
         x: 12
-        y: 145
+        y: 140
         width: 216
-        height: 60
-        bg_color: 0x315B80
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: ota_page
-        widgets:
-        - label:
-            text: "Software updates"
-            width: 212
-            align: CENTER
-            text_align: CENTER
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            clickable: false
+        text_align: CENTER
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+    - label:
+        id: ota_status
+        text: "Checking requires Wi-Fi"
+        x: 12
+        y: 164
+        width: 216
+        text_align: CENTER
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        long_mode: WRAP
     - button:
         x: 12
         y: 222
@@ -5149,93 +5031,6 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             clickable: false
-  - id: ota_page
-    bg_color: 0x182D43
-    bg_opa: COVER
-    pad_all: 0
-    scrollable: false
-    widgets:
-    - button:
-        x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x32989E
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: settings_page
-        widgets:
-        - label:
-            text: Back
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - label:
-        text: Updates
-        x: 82
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-    - label:
-        text: Version ${firmware_version}
-        x: 12
-        y: 63
-        width: 216
-        text_font: montserrat_18
-        text_color: 0xF5F8FC
-    - label:
-        id: ota_status
-        text: Checking requires Wi-Fi
-        x: 12
-        y: 100
-        width: 216
-        text_font: montserrat_16
-        text_color: 0xA6BACD
-        long_mode: WRAP
-    - button:
-        x: 12
-        y: 162
-        width: 216
-        height: 48
-        bg_color: 0x32989E
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: ota_manual
-        widgets:
-        - label:
-            clickable: false
-            text: Check for updates
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - label:
-        text: "Restarts briefly to check.\nKeep the device powered."
-        x: 12
-        y: 225
-        width: 216
-        text_font: montserrat_14
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: WRAP
-    - label:
-        text: Auto-install when idle
-        x: 12
-        y: 282
-        width: 216
-        text_font: montserrat_12
-        text_color: 0xA6BACD
-        text_align: CENTER
   - id: ota_busy_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -7288,14 +7083,6 @@ script:
       - lambda: |-
           id(screen_sleeping)=false;
           id(last_activity_ms)=millis();
-          if(!id(ota_installing)) {
-            id(ota_wake_priority)=true;
-            if(!id(ota_checking)) {
-              id(ota_wake_check_pending)=true;
-              id(ota_check_error)=false;
-            }
-            ESP_LOGI("cyd_ota","Display woke; maintenance check considered");
-          }
       - lvgl.resume: null
       - lvgl.widget.redraw: null
       - light.turn_on:
@@ -7303,35 +7090,16 @@ script:
           brightness: !lambda |-
             return id(wake_brightness);
           transition_length: 0s
-      - if:
-          condition:
-            lambda: return !id(ota_installing) && id(ota_wake_check_pending);
-          then:
-          - script.execute: ota_check
   - if:
       condition:
         lambda: return id(screen_dimmed);
       then:
-      - lambda: |-
-          id(screen_dimmed)=false;
-          if(!id(ota_installing)) {
-            id(ota_wake_priority)=true;
-            if(!id(ota_checking)) { id(ota_wake_check_pending)=true; id(ota_check_error)=false; }
-          }
+      - lambda: id(screen_dimmed)=false;
       - light.turn_on:
           id: backlight
           brightness: !lambda |-
             return id(wake_brightness);
           transition_length: 0s
-- id: ota_manual
-  mode: restart
-  then:
-  - lambda: |-
-      if(id(ota_installing)) return;
-      id(ota_manual_pending)=true;
-      id(ota_failed)=false;
-      lv_label_set_text(id(ota_status),"Checking - restart shortly");
-  - script.execute: ota_check
 - id: ota_check
   mode: single
   then:
@@ -7341,23 +7109,11 @@ script:
           if(id(touch_in_progress) || id(touch_cal_active) || id(ota_installing) ||
              id(files_session_active) || id(quiz_loading) || cydquiz::busy() ||
              !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
-          const uint32_t now=cydmaintenance::epoch_now();
-          if(id(ota_wake_check_pending) && !cydmaintenance::check_due(now,false,true)) {
-            // Recent successful check: don't keep the wake flag until its cooldown expires.
-            const auto record=cydmaintenance::read_record();
-            if(record.result==2 || record.result==3) {
-              id(ota_wake_check_pending)=false;
-              id(ota_wake_priority)=false;
-            }
-          }
-          if(id(ota_manual_pending) && !id(ota_page)->is_showing()) id(ota_manual_pending)=false;
-          const bool manual=id(ota_manual_pending) && id(ota_page)->is_showing() && !id(screen_sleeping);
+          if(id(ota_failed) && uint32_t(millis()-id(ota_save_retry_ms))<300000UL) return false;
           const uint32_t idle=millis()-id(last_activity_ms);
-          const bool wake_ready=id(ota_wake_priority) && !id(screen_sleeping) &&
-            (id(lock_page)->is_showing() || id(home_page)->is_showing()) && idle>=3000UL;
-          const bool normal_idle=(id(lock_page)->is_showing() || id(screen_sleeping)) && idle>=${update_idle_ms};
-          return (manual || wake_ready || normal_idle) &&
-              cydmaintenance::check_due(cydmaintenance::epoch_now(), manual, id(ota_wake_check_pending));
+          const bool safe_idle=(id(lock_page)->is_showing() || id(home_page)->is_showing() || id(screen_sleeping)) &&
+            idle >= (id(ota_startup_pending) ? 3000UL : ${update_idle_ms});
+          return safe_idle && cydmaintenance::check_due(cydmaintenance::epoch_now(),id(ota_startup_pending));
       then:
       - script.execute: ota_install
 - id: ota_install
@@ -7368,11 +7124,11 @@ script:
           !cydmaintenance::request(cydmaintenance::epoch_now(), false)) {
         ESP_LOGW("cyd_ota","Cannot save maintenance request; keeping current firmware");
         id(ota_failed)=true;
-        id(ota_manual_pending)=false;
+        id(ota_save_retry_ms)=millis();
         return;
       }
       id(ota_failed)=false; id(ota_installing)=true;
-      id(ota_manual_pending)=false; id(ota_wake_check_pending)=false; id(ota_wake_priority)=false;
+      id(ota_startup_pending)=false;
   - if:
       condition:
         lambda: return id(ota_installing);
@@ -7562,7 +7318,7 @@ script:
   mode: single
   then:
   - lambda: !lambda |-
-      cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); id(ota_wake_check_pending)=true; cydfiles::manager.refresh();
+      cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); cydfiles::manager.refresh();
   - script.execute: files_return
 - id: pet_refresh
   mode: single
@@ -7911,23 +7667,22 @@ interval:
           id: ota_status
           text: !lambda |-
             if(id(ota_installing)) return std::string("Checking / installing");
-            if(id(ota_failed)) return std::string("Could not save update request");
-            if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
+            if(id(ota_failed)) return std::string("Check could not start");
+            if(!wifi::global_wifi_component->is_connected()) return std::string("Waiting for Wi-Fi");
             if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
             const auto record=cydmaintenance::read_record();
             const auto now=cydmaintenance::epoch_now();
-            if(cydmaintenance::retry_blocked(record,now)) return std::string("Check failed - retry in 5 min");
-            if(id(ota_manual_pending)) return std::string("Waiting for device to be idle");
+            if(cydmaintenance::check_due(now,id(ota_startup_pending))) return std::string("Check queued - when idle");
             if(record.result==3) return std::string("Last update installed");
             if(record.result==2) return std::string("Up to date at last check");
-            if(record.result==1) return std::string("Last check failed - will retry");
-            return std::string("Tap Check for updates");
+            if(record.result==1) return std::string("Last check failed - next on schedule");
+            return std::string("Checks at startup and every 6h");
       - lvgl.label.update:
           id: wake_ota_status
           text: !lambda |-
             if(id(ota_installing)) return std::string("Checking for updates...");
-            if(id(ota_wake_priority) && !wifi::global_wifi_component->is_connected()) return std::string("Waiting for Wi-Fi");
-            if(id(ota_wake_priority) && cydmaintenance::check_due(cydmaintenance::epoch_now(),false,true))
+            if(wifi::global_wifi_component->is_connected() &&
+               cydmaintenance::check_due(cydmaintenance::epoch_now(),id(ota_startup_pending)))
               return std::string("Update check queued");
             return std::string("");
       - lvgl.label.update:
