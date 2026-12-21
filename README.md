@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.8
+## Current version: 1.2.9
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -34,6 +34,8 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile automatically uses GPIO34 (onboard 100k/100k divider). Other firmware preserves a previously configured battery source (including GPIO35 external divider); unconfigured standard boards leave the gauge gray. There is no battery selection in Settings. For an existing device using the standard profile without a saved battery source, the verified built-in battery profile must be installed via USB to enable GPIO34. Never connect raw LiPo voltage to an ADC. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
  
+When the display wakes, the device immediately requests a fresh OTA check (or queues it until Wi-Fi, time and SD access are ready). A compatible newer release installs automatically after 3 seconds of inactivity on the lock screen or launcher; active apps retain the usual idle-lock behavior. A failed manifest check retries after 60 seconds. No sleep is allowed while checking or installing.
+
 ## Parents
 
 The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet items only), saved brightness, a sleep/saver submenu, Wi-Fi/Updates links and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.

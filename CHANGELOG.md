@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.9
+
+- Check GitHub immediately after display wake rather than waiting for the periodic cooldown.
+- Keep wake checks queued through Wi-Fi/time/SD delays and retry failed checks after 60 seconds.
+- Auto-install validated newer firmware after a short idle period on the awake lock screen or launcher; retain idle-lock updates in other apps.
+- Keep the screen awake during checks and installations, and show progress on the lock screen.
+
 ## v1.2.8
 
 - Report OTA check progress, failures and automatic retries; serialize SD reads and update checks.
