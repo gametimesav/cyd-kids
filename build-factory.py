@@ -61,13 +61,15 @@ def build_config(variant, work):
     target=work/"firmware.yaml"
     target.write_text(source)
     return target,"cyd-kids"
+def factory_filename(variant):
+    return "probe.factory.bin" if variant=="probe" else f"{variant}.{VERSION}.factory.bin"
 def manifest(variant):
     probe=variant=="probe"
     return {"name":"CYD Display Probe" if probe else "CYD Kids "+variant.upper(),
             "version":"1.0" if probe else VERSION,
             "new_install_prompt_erase":True,
             "new_install_improv_wait_time":0 if probe else 20,
-            "builds":[{"chipFamily":"ESP32","parts":[{"path":variant+".factory.bin","offset":0}]}]}
+            "builds":[{"chipFamily":"ESP32","parts":[{"path":factory_filename(variant),"offset":0}]}]}
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--variant",choices=["all","probe",*MODELS],default="all")
@@ -85,8 +87,11 @@ def main():
         merged=list((work/".esphome"/"build").rglob("firmware.factory.bin"))
         if len(merged)!=1 or merged[0].stat().st_size<100000:
             raise RuntimeError(f"Expected one merged factory binary for {name}, got {merged}")
-        shutil.copyfile(merged[0],out/(name+".factory.bin"))
-        (out/(name+".json")).write_text(json.dumps(manifest(name),indent=2)+"\n")
+        shutil.copyfile(merged[0],out/factory_filename(name))
+        payload=json.dumps(manifest(name),indent=2)+"\n"
+        (out/(name+".json")).write_text(payload)
+        if name != "probe":
+            (out/f"{name}.{VERSION}.json").write_text(payload)
         if name != "probe":
             ota=list((work/".esphome"/"build").rglob("firmware.ota.bin"))
             if len(ota)!=1 or ota[0].stat().st_size<100000:

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.1
+- Versioned USB factory binaries and install manifests to prevent stale cached downloads.
+- Display the running firmware version in Settings and enlarge the Software update button.
+- Verify factory and OTA files match the published version before deploying.
+
 ## v1.1.0
 - Standalone GitHub Pages HTTPS OTA updates, with controller-specific manifests and MD5 validation.
 - Software update page with version, status, check and install controls; automatic checks every six hours.

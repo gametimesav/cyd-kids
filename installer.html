@@ -17,7 +17,7 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / GitHub OTA</small></header>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / Versioned OTA releases</small></header>
 <main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display controller and install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
 <div class="layout"><div class="flow">
 <section class="step"><span class="num" aria-hidden="true">1</span><div>
@@ -61,7 +61,7 @@ function refresh(){
   $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value));
   $("firmware-install").hidden=!(toolReady&&available.has(model.value));
   if(model.value&&available.has(model.value)){
-    $("firmware-install").setAttribute("manifest",new URL(model.value+".json",location.href).href);
+    $("firmware-install").setAttribute("manifest",new URL(model.value+"."+versions[model.value]+".json",location.href).href);
     $("flash-button").textContent="Install "+models[model.value]+" firmware";
     $("selection-note").textContent=(model.value===detected?"Detected match":"Manually selected")+" • CYD Kids v"+(versions[model.value]||"");
   }else if(model.value){$("selection-note").textContent="Firmware file not available for "+models[model.value]+". Build/download the installer bundle."}
@@ -77,10 +77,15 @@ async function checkFiles(){
       if(!res.ok)throw Error("Manifest missing");
       const m=await res.json();
       const part=m.builds?.find(b=>b.chipFamily==="ESP32")?.parts?.[0];
-      if(!part||part.offset!==0||part.path!==name+".factory.bin")throw Error("Unexpected firmware");
+      const expected=name==="probe"?"probe.factory.bin":name+"."+m.version+".factory.bin";
+      if(!part||part.offset!==0||part.path!==expected||(name!=="probe"&&!/^\d+\.\d+\.\d+$/.test(m.version)))throw Error("Unexpected firmware");
+      if(name!=="probe"){
+        const release=await fetch(new URL(name+"."+m.version+".json",location.href),{cache:"no-store"});
+        if(!release.ok||JSON.stringify(await release.json())!==JSON.stringify(m))throw Error("Release manifest mismatch");
+      }
       const check=await fetch(new URL(part.path,manifestUrl),{method:"HEAD",cache:"no-store"});
       if(!check.ok||Number(check.headers.get("content-length"))<100000)throw Error("Missing firmware");
-      versions[name]=m.version;available.add(name);return name+" — ready";
+      versions[name]=m.version;available.add(name);return name+" — v"+m.version+" ready";
     }catch{return name+" — not built";}
   }));
   $("files-status").textContent=results.join("\n");

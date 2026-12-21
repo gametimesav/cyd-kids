@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.0
+## Current version: 1.1.1
 
 Clock, calculator, settings, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -13,7 +13,7 @@ Clock, calculator, settings, 180° portrait display and five-point touch calibra
 1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
 2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
-4. On the board, open **Settings → Software update**. It checks after network time sync and every six hours; tap Check for updates to check now. Tap Install update to install a newer matching version. Keep power connected until it restarts.
+4. On the board, open **Settings → Software update**. It checks after network time sync and every six hours; tap Check for updates to check now. Tap Install update to install a newer matching version. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
 The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time and updates; the calculator works offline.
 

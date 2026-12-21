@@ -1,9 +1,9 @@
-# CYD v1.1.0 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.1 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.0'
+  firmware_version: '1.1.1'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '250'
@@ -927,16 +927,23 @@ lvgl:
     - label:
         text: Settings
         x: 80
-        y: 15
+        y: 9
         width: 150
         text_color: 0xF5F8FC
         text_font: montserrat_20
         text_align: LEFT
         long_mode: CLIP
     - label:
+        text: "v${firmware_version}"
+        x: 80
+        y: 34
+        width: 150
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+    - label:
         text: Display brightness
         x: 12
-        y: 66
+        y: 57
         width: 220
         text_color: 0xF5F8FC
         text_font: montserrat_18
@@ -945,7 +952,7 @@ lvgl:
     - slider:
         id: brightness_slider
         x: 18
-        y: 109
+        y: 91
         width: 204
         height: 18
         min_value: 15
@@ -960,7 +967,7 @@ lvgl:
     - label:
         text: Wi-Fi offline
         x: 12
-        y: 145
+        y: 123
         width: 220
         text_color: 0xF5F8FC
         text_font: montserrat_16
@@ -970,7 +977,7 @@ lvgl:
     - label:
         text: 'IP: --'
         x: 12
-        y: 170
+        y: 146
         width: 220
         text_color: 0xA6BACD
         text_font: montserrat_14
@@ -979,10 +986,10 @@ lvgl:
         id: settings_ip
     - button:
         x: 12
-        y: 191
+        y: 173
         width: 216
-        height: 28
-        bg_color: 0x168A91
+        height: 45
+        bg_color: 0x2465A5
         bg_opa: COVER
         border_width: 0
         radius: 10
