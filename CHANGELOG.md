@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.2
+- Version-only release to verify the HTTPS OTA update from v1.1.1 on physical hardware. No application behavior changes.
+
 ## v1.1.1
 - Versioned USB factory binaries and install manifests to prevent stale cached downloads.
 - Display the running firmware version in Settings and enlarge the Software update button.

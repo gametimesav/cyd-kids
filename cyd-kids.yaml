@@ -1,9 +1,9 @@
-# CYD v1.1.1 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.2 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.1'
+  firmware_version: '1.1.2'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '250'
