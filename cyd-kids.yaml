@@ -1,0 +1,1242 @@
+# CYD v1.0.2 | ST7789V | 180-degree portrait | simplified child launcher
+# LVGL rotates display AND touch coordinates. Existing calibration remains valid.
+# If necessary, force_touch_calibration: "true" and reinstall, then set false again.
+substitutions:
+  device_name: pocket-cyd
+  display_model: ESP32-2432S028-7789
+  touch_pressure: '250'
+  force_touch_calibration: 'false'
+esphome:
+  name: ${device_name}
+  friendly_name: Pocket CYD
+  min_version: 2026.12.0
+  on_boot:
+    priority: -100
+    then:
+    - delay: 500ms
+    - lambda: !lambda |-
+        if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+  level: INFO
+wifi:
+  ssid: !secret 'wifi_ssid'
+  password: !secret 'wifi_password'
+  reboot_timeout: 0s
+  ap:
+    ssid: Pocket Setup
+    password: !secret 'pocket_setup_password'
+captive_portal: {}
+text_sensor:
+- platform: wifi_info
+  ip_address:
+    id: ip_info
+    internal: true
+ota:
+- platform: esphome
+  password: !secret 'pocket_ota_password'
+time:
+- platform: sntp
+  id: net_time
+  timezone: America/New_York
+spi:
+- id: lcd_spi
+  clk_pin: 14
+  mosi_pin: 13
+- id: touch_spi
+  clk_pin: 25
+  mosi_pin: 32
+  miso_pin: 39
+display:
+- platform: mipi_spi
+  id: panel
+  model: ${display_model}
+  spi_id: lcd_spi
+  rotation: 0
+  auto_clear_enabled: false
+  update_interval: never
+touchscreen:
+- platform: xpt2046
+  id: touch_panel
+  spi_id: touch_spi
+  display: panel
+  cs_pin: 33
+  update_interval: 20ms
+  threshold: ${touch_pressure}
+  transform:
+    swap_xy: false
+    mirror_x: true
+    mirror_y: false
+  calibration:
+    x_min: 367
+    x_max: 3355
+    y_min: 296
+    y_max: 3642
+  on_touch:
+  - lambda: !lambda |-
+      ESP_LOGD("pocket_touch","raw=(%d,%d) mapped=(%d,%d) pressure=%d", touch.x_raw,touch.y_raw,touch.x,touch.y,touch.z_raw);
+      if (!id(touch_cal_active)) return;
+      id(touch_cal_pressed)=true;
+      id(touch_cal_down)=millis();
+      id(touch_cal_last)=millis();
+      id(touch_cal_sum_x)=0;
+      id(touch_cal_sum_y)=0;
+      id(touch_cal_samples)=0;
+  on_release:
+  - lambda: !lambda |-
+      if (!id(touch_cal_active) && id(lock_page)->is_showing()) id(touch_unlock).execute();
+  - lambda: !lambda |-
+      if (!id(touch_cal_active) || !id(touch_cal_pressed)) return;
+      id(touch_cal_pressed)=false;
+      if (millis()-id(touch_cal_down)<120 || id(touch_cal_samples)<3) {
+        lv_label_set_text(id(touch_cal_hint),"Hold the dot a little longer");
+        return;
+      }
+      int n=id(touch_cal_step);
+      id(touch_cal_x)[n]=id(touch_cal_sum_x)/id(touch_cal_samples);
+      id(touch_cal_y)[n]=id(touch_cal_sum_y)/id(touch_cal_samples);
+      ESP_LOGI("pocket_cal","Point %d raw %d,%d samples %d", n+1,id(touch_cal_x)[n],id(touch_cal_y)[n],id(touch_cal_samples));
+      id(touch_cal_last)=millis();
+      id(touch_cal_step)++;
+      if (id(touch_cal_step)<5) id(touch_cal_draw).execute();
+      else id(touch_cal_finish).execute();
+output:
+- platform: ledc
+  pin: 21
+  id: backlight_pwm
+  frequency: 1000Hz
+light:
+- platform: monochromatic
+  id: backlight
+  output: backlight_pwm
+  name: Backlight
+  internal: true
+  restore_mode: ALWAYS_ON
+  default_transition_length: 0s
+  initial_state:
+    brightness: 80%
+globals:
+- id: touch_cal_data
+  type: int16_t[8]
+  restore_value: true
+  initial_value: '{367,3355,296,3642,0,1,0,0}'
+- id: touch_cal_x
+  type: int16_t[5]
+  restore_value: false
+  initial_value: '{0,0,0,0,0}'
+- id: touch_cal_y
+  type: int16_t[5]
+  restore_value: false
+  initial_value: '{0,0,0,0,0}'
+- id: touch_cal_step
+  type: int
+  restore_value: false
+  initial_value: '0'
+- id: touch_cal_active
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: touch_cal_pressed
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: touch_cal_last
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: touch_cal_down
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: touch_cal_sum_x
+  type: int32_t
+  restore_value: false
+  initial_value: '0'
+- id: touch_cal_sum_y
+  type: int32_t
+  restore_value: false
+  initial_value: '0'
+- id: touch_cal_samples
+  type: int
+  restore_value: false
+  initial_value: '0'
+lvgl:
+  rotation: 180
+  displays:
+  - panel
+  touchscreens:
+  - touch_panel
+  buffer_size: 12%
+  default_font: montserrat_14
+  pages:
+  - id: lock_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: --:--
+        x: 10
+        y: 90
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_48
+        text_align: CENTER
+        long_mode: CLIP
+        id: lock_clock
+    - label:
+        text: Waiting for time
+        x: 10
+        y: 152
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_18
+        text_align: CENTER
+        long_mode: CLIP
+        id: lock_date
+    - button:
+        x: 12
+        y: 250
+        width: 216
+        height: 60
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Tap to unlock
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    on_swipe_up:
+    - lvgl.page.show: home_page
+  - id: home_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: --:--
+        x: 10
+        y: 10
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_24
+        text_align: CENTER
+        long_mode: CLIP
+        id: home_clock
+    - button:
+        x: 10
+        y: 50
+        width: 220
+        height: 64
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 14
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: clock_page
+        widgets:
+        - label:
+            text: '12'
+            x: 16
+            align: LEFT_MID
+            text_font: montserrat_26
+            text_color: 0xF5F8FC
+        - label:
+            text: Clock
+            x: 65
+            align: LEFT_MID
+            text_font: montserrat_20
+            text_color: 0xF5F8FC
+    - button:
+        x: 10
+        y: 123
+        width: 220
+        height: 64
+        bg_color: 0x67518E
+        bg_opa: COVER
+        border_width: 0
+        radius: 14
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: calc_page
+        widgets:
+        - label:
+            text: +-
+            x: 16
+            align: LEFT_MID
+            text_font: montserrat_26
+            text_color: 0xF5F8FC
+        - label:
+            text: Calculator
+            x: 65
+            align: LEFT_MID
+            text_font: montserrat_20
+            text_color: 0xF5F8FC
+    - button:
+        x: 10
+        y: 196
+        width: 220
+        height: 64
+        bg_color: 0x365B96
+        bg_opa: COVER
+        border_width: 0
+        radius: 14
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: 
+            x: 16
+            align: LEFT_MID
+            text_font: montserrat_26
+            text_color: 0xF5F8FC
+        - label:
+            text: Settings
+            x: 65
+            align: LEFT_MID
+            text_font: montserrat_20
+            text_color: 0xF5F8FC
+    - button:
+        x: 10
+        y: 273
+        width: 220
+        height: 38
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: lock_page
+        widgets:
+        - label:
+            text: Lock screen
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+  - id: clock_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - label:
+        text: Clock
+        x: 80
+        y: 15
+        width: 150
+        text_color: 0xF5F8FC
+        text_font: montserrat_20
+        text_align: LEFT
+        long_mode: CLIP
+    - label:
+        text: LOCAL TIME
+        x: 12
+        y: 71
+        width: 220
+        text_color: 0xA6BACD
+        text_font: montserrat_14
+        text_align: CENTER
+        long_mode: CLIP
+    - label:
+        text: --:--
+        x: 10
+        y: 110
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_48
+        text_align: CENTER
+        long_mode: CLIP
+        id: app_clock
+    - label:
+        text: Waiting for time
+        x: 10
+        y: 177
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_18
+        text_align: CENTER
+        long_mode: CLIP
+        id: app_date
+    - label:
+        text: America/New_York
+        x: 10
+        y: 240
+        width: 220
+        text_color: 0xA6BACD
+        text_font: montserrat_14
+        text_align: CENTER
+        long_mode: CLIP
+  - id: calc_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - label:
+        text: Calculator
+        x: 80
+        y: 15
+        width: 150
+        text_color: 0xF5F8FC
+        text_font: montserrat_20
+        text_align: LEFT
+        long_mode: CLIP
+    - obj:
+        x: 10
+        y: 55
+        width: 220
+        height: 53
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        scrollable: false
+        clickable: false
+    - label:
+        text: '0'
+        x: 18
+        y: 69
+        width: 204
+        text_color: 0xF5F8FC
+        text_font: montserrat_28
+        text_align: RIGHT
+        long_mode: CLIP
+        id: calc_display
+    - button:
+        x: 10
+        y: 115
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '7'
+        widgets:
+        - label:
+            text: '7'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 65
+        y: 115
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '8'
+        widgets:
+        - label:
+            text: '8'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 120
+        y: 115
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '9'
+        widgets:
+        - label:
+            text: '9'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 175
+        y: 115
+        width: 50
+        height: 34
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: /
+        widgets:
+        - label:
+            text: /
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 10
+        y: 153
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '4'
+        widgets:
+        - label:
+            text: '4'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 65
+        y: 153
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '5'
+        widgets:
+        - label:
+            text: '5'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 120
+        y: 153
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '6'
+        widgets:
+        - label:
+            text: '6'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 175
+        y: 153
+        width: 50
+        height: 34
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '*'
+        widgets:
+        - label:
+            text: '*'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 10
+        y: 191
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '1'
+        widgets:
+        - label:
+            text: '1'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 65
+        y: 191
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '2'
+        widgets:
+        - label:
+            text: '2'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 120
+        y: 191
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '3'
+        widgets:
+        - label:
+            text: '3'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 175
+        y: 191
+        width: 50
+        height: 34
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '-'
+        widgets:
+        - label:
+            text: '-'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 10
+        y: 229
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: C
+        widgets:
+        - label:
+            text: C
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 65
+        y: 229
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '0'
+        widgets:
+        - label:
+            text: '0'
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 120
+        y: 229
+        width: 50
+        height: 34
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: .
+        widgets:
+        - label:
+            text: .
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 175
+        y: 229
+        width: 50
+        height: 34
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: +
+        widgets:
+        - label:
+            text: +
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 10
+        y: 270
+        width: 220
+        height: 40
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute:
+            id: calc_key
+            key: '='
+        widgets:
+        - label:
+            text: '='
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+  - id: settings_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - label:
+        text: Settings
+        x: 80
+        y: 15
+        width: 150
+        text_color: 0xF5F8FC
+        text_font: montserrat_20
+        text_align: LEFT
+        long_mode: CLIP
+    - label:
+        text: Display brightness
+        x: 12
+        y: 66
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_18
+        text_align: LEFT
+        long_mode: CLIP
+    - slider:
+        id: brightness_slider
+        x: 18
+        y: 109
+        width: 204
+        height: 18
+        min_value: 15
+        max_value: 100
+        value: 80
+        on_change:
+        - light.turn_on:
+            id: backlight
+            brightness: !lambda |-
+              return x / 100.0f;
+            transition_length: 0s
+    - label:
+        text: Wi-Fi offline
+        x: 12
+        y: 145
+        width: 220
+        text_color: 0xF5F8FC
+        text_font: montserrat_16
+        text_align: LEFT
+        long_mode: CLIP
+        id: settings_net
+    - label:
+        text: 'IP: --'
+        x: 12
+        y: 170
+        width: 220
+        text_color: 0xA6BACD
+        text_font: montserrat_14
+        text_align: LEFT
+        long_mode: CLIP
+        id: settings_ip
+    - button:
+        x: 12
+        y: 270
+        width: 216
+        height: 40
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: lock_page
+        widgets:
+        - label:
+            text: Lock screen
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - button:
+        x: 12
+        y: 222
+        width: 216
+        height: 42
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: touch_cal_start
+        widgets:
+        - label:
+            text: Calibrate touch
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+  - id: touch_cal_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: TOUCH CALIBRATION
+        id: touch_cal_title
+        x: 8
+        y: 65
+        width: 224
+        text_align: CENTER
+        text_color: 0xF5F8FC
+        text_font: montserrat_18
+        long_mode: WRAP
+    - label:
+        text: Point 1 of 5
+        id: touch_cal_step_label
+        x: 8
+        y: 100
+        width: 224
+        text_align: CENTER
+        text_color: 0xF5F8FC
+        text_font: montserrat_16
+        long_mode: WRAP
+    - label:
+        text: Press and hold each dot
+        id: touch_cal_hint
+        x: 8
+        y: 202
+        width: 224
+        text_align: CENTER
+        text_color: 0xF5F8FC
+        text_font: montserrat_14
+        long_mode: WRAP
+    - label:
+        text: 'Release to advance.
+
+          60s idle cancels.'
+        id: touch_cal_info
+        x: 8
+        y: 237
+        width: 224
+        text_align: CENTER
+        text_color: 0xF5F8FC
+        text_font: montserrat_12
+        long_mode: WRAP
+    - obj:
+        id: touch_cal_dot
+        x: 9
+        y: 9
+        width: 22
+        height: 22
+        radius: 11
+        bg_color: 0x168A91
+        bg_opa: TRANSP
+        border_color: 0x55E4D2
+        border_width: 3
+        pad_all: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            align: CENTER
+            width: 6
+            height: 6
+            radius: 3
+            bg_color: 0xF5F8FC
+            bg_opa: COVER
+            border_width: 0
+            scrollable: false
+            clickable: false
+script:
+- id: calc_key
+  parameters:
+    key: string
+  then:
+  - lambda: !lambda |-
+      static std::string entry = "0";
+      static double lhs = 0;
+      static char op = 0;
+      static bool fresh = true;
+      static bool error = false;
+      char k = key.empty() ? '?' : key[0];
+      auto result = [&]() {
+        double rhs = strtod(entry.c_str(), nullptr), r = rhs;
+        if (op=='+') r=lhs+rhs;
+        if (op=='-') r=lhs-rhs;
+        if (op=='*') r=lhs*rhs;
+        if (op=='/') { if (rhs==0) {error=true; return;} r=lhs/rhs; }
+        if (!std::isfinite(r) || std::abs(r)>1e12) {error=true; return;}
+        char b[24]; snprintf(b,sizeof(b),"%.9g",r); entry=b; lhs=r;
+      };
+      if (k=='C') {entry="0"; lhs=0; op=0; fresh=true; error=false;}
+      else if (error) {return;}
+      else if ((k>='0' && k<='9') || k=='.') {
+        if (fresh) {entry="0"; fresh=false;}
+        if (k=='.') {if (entry.find('.')==std::string::npos && entry.size()<10) entry+='.';}
+        else if (entry=="0") entry=std::string(1,k);
+        else if (entry.size()<10) entry+=k;
+      } else if (k=='=') {
+        if (op && !fresh) result();
+        op=0; fresh=true;
+      } else if (k=='+' || k=='-' || k=='*' || k=='/') {
+        if (op && !fresh) result();
+        else if (!op) lhs=strtod(entry.c_str(),nullptr);
+        op=k; fresh=true;
+      }
+      lv_label_set_text(id(calc_display),error?"Error":entry.c_str());
+- id: touch_unlock
+  mode: single
+  then:
+  - delay: 150ms
+  - if:
+      condition:
+        lambda: !lambda |-
+          return !id(touch_cal_active) && id(lock_page)->is_showing();
+      then:
+      - lvgl.page.show: home_page
+- id: touch_cal_apply
+  then:
+  - lambda: !lambda |-
+      auto &p=id(touch_cal_data);
+      id(touch_panel).set_swap_xy(p[4]!=0);
+      id(touch_panel).set_mirror_x(p[5]!=0);
+      id(touch_panel).set_mirror_y(p[6]!=0);
+      id(touch_panel).set_calibration(p[0],p[1],p[2],p[3]);
+      ESP_LOGI("pocket_cal","Applied x=%d..%d y=%d..%d swap=%d mirror_x=%d mirror_y=%d",p[0],p[1],p[2],p[3],p[4],p[5],p[6]);
+- id: touch_cal_draw
+  then:
+  - lambda: !lambda |-
+      const int tx[5]={20,219,219,20,120};
+      const int ty[5]={20,20,299,299,160};
+      int n=id(touch_cal_step);
+      lv_obj_clear_flag(id(touch_cal_dot), LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_pos(id(touch_cal_dot),tx[n]-11,ty[n]-11);
+      char msg[24]; snprintf(msg,sizeof(msg),"Point %d of 5",n+1);
+      lv_label_set_text(id(touch_cal_step_label),msg);
+      lv_label_set_text(id(touch_cal_hint),"Press and hold each dot");
+- id: touch_cal_start
+  mode: single
+  then:
+  - lambda: !lambda |
+      id(touch_cal_active)=true;
+      id(touch_cal_pressed)=false;
+      id(touch_cal_step)=0;
+      id(touch_cal_last)=millis();
+      // Collect original hardware axes; no mapping needed to hit visible targets.
+      id(touch_panel).set_swap_xy(false);
+  - lvgl.page.show: touch_cal_page
+  - script.execute: touch_cal_draw
+- id: touch_cal_finish
+  then:
+  - lambda: !lambda |-
+      auto &rx=id(touch_cal_x);
+      auto &ry=id(touch_cal_y);
+      const float hx=(rx[1]+rx[2]-rx[0]-rx[3])/2.f;
+      const float hy=(ry[1]+ry[2]-ry[0]-ry[3])/2.f;
+      const bool swap=std::abs(hy)>std::abs(hx);
+      auto u=[&](int i)->float {return swap?ry[i]:rx[i];};
+      auto v=[&](int i)->float {return swap?rx[i]:ry[i];};
+      float l=(u(0)+u(3))/2.f, r=(u(1)+u(2))/2.f;
+      float t=(v(0)+v(1))/2.f, b=(v(2)+v(3))/2.f;
+      float dx=(r-l)/199.f, dy=(b-t)/279.f;
+      bool ok=std::abs(r-l)>1000 && std::abs(b-t)>1000;
+      float x0=l-20*dx, x1=r+20*dx;
+      float y0=t-20*dy, y1=b+20*dy;
+      const int tx[5]={20,219,219,20,120};
+      const int ty[5]={20,20,299,299,160};
+      // Check all samples against the fitted mapping, including independent center point.
+      if (ok) {
+        for(int i=0;i<5;i++) {
+          if(std::abs((u(i)-x0)/dx-tx[i])>22 || std::abs((v(i)-y0)/dy-ty[i])>25) ok=false;
+        }
+      }
+      auto raw_limit=[](float f)->int {return std::max(0,std::min(4095,(int)std::lround(f)));};
+      int xmin=raw_limit(std::min(x0,x1)), xmax=raw_limit(std::max(x0,x1));
+      int ymin=raw_limit(std::min(y0,y1)), ymax=raw_limit(std::max(y0,y1));
+      if(xmax-xmin<1000 || ymax-ymin<1000) ok=false;
+      if(!ok) {
+        ESP_LOGW("pocket_cal","Inconsistent points; previous calibration kept");
+        id(touch_cal_step)=0;
+        id(touch_cal_draw).execute();
+        lv_label_set_text(id(touch_cal_hint),"Try again: hit dot centers");
+        return;
+      }
+      auto &p=id(touch_cal_data);
+      // LVGL applies 180-degree input rotation: store native-panel mirror flags.
+      p[0]=xmin;p[1]=xmax;p[2]=ymin;p[3]=ymax;p[4]=swap;p[5]=dx>0;p[6]=dy>0;p[7]=1;
+      id(touch_cal_apply).execute();
+      id(touch_cal_active)=false;
+      lv_obj_add_flag(id(touch_cal_dot), LV_OBJ_FLAG_HIDDEN);
+      lv_label_set_text(id(touch_cal_step_label),"Calibration saved");
+      lv_label_set_text(id(touch_cal_hint),"Returning to lock screen");
+      id(touch_cal_done).execute();
+- id: touch_cal_done
+  then:
+  - delay: 1200ms
+  - lvgl.page.show: lock_page
+- id: touch_cal_cancel
+  then:
+  - lambda: !lambda |-
+      id(touch_cal_active)=false;
+      id(touch_cal_pressed)=false;
+      id(touch_cal_apply).execute();
+      ESP_LOGW("pocket_cal","Calibration timed out; previous settings restored");
+  - lvgl.page.show: lock_page
+interval:
+- interval: 1s
+  then:
+  - lvgl.label.update:
+      id: lock_clock
+      text: !lambda |-
+        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
+  - lvgl.label.update:
+      id: lock_date
+      text: !lambda |-
+        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
+  - lvgl.label.update:
+      id: home_clock
+      text: !lambda |-
+        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
+  - lvgl.label.update:
+      id: app_clock
+      text: !lambda |-
+        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M") : std::string("--:--");
+  - lvgl.label.update:
+      id: app_date
+      text: !lambda |-
+        auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%a, %b %d") : std::string("Waiting for time");
+  - lvgl.label.update:
+      id: settings_net
+      text: !lambda |-
+        return wifi::global_wifi_component->is_connected() ? std::string("Wi-Fi online") : std::string("Wi-Fi offline");
+  - lvgl.label.update:
+      id: settings_ip
+      text: !lambda |-
+        return std::string("IP: ") + (wifi::global_wifi_component->is_connected() ? id(ip_info).state : std::string("--"));
+- interval: 30ms
+  then:
+  - lambda: !lambda |-
+      if(!id(touch_cal_active)) return;
+      if (millis()-id(touch_cal_last)>60000) {
+        id(touch_cal_cancel).execute();
+        return;
+      }
+      if (!id(touch_cal_pressed)) return;
+      auto tp=id(touch_panel).get_touch();
+      if(!tp.has_value() || tp->z_raw < ${touch_pressure} || tp->state>=4) return;
+      if(millis()-id(touch_cal_down)<60) return;
+      if(id(touch_cal_samples)<128) {
+        id(touch_cal_sum_x)+=tp->x_raw;
+        id(touch_cal_sum_y)+=tp->y_raw;
+        id(touch_cal_samples)++;
+      }
+preferences:
+  flash_write_interval: 5s

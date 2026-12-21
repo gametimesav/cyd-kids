@@ -1,0 +1,15 @@
+# Changelog
+
+## v1.0.2 — 2026-12-20
+- Simplified child-friendly launcher: clock, calculator, settings.
+- Removed screen branding, weather, calendar and stopwatch.
+- Rotated display 180° using LVGL and preserved native touch calibration.
+- Removed weather API dependency.
+
+## v1.0.1
+- ST7789V version with five-point persistent touchscreen calibration.
+- Lower pressure threshold, faster touch polling and enlarged tap targets.
+- Tap-to-unlock alternative to gestures.
+
+## v1.0
+- Initial standalone CYD firmware with LVGL.
