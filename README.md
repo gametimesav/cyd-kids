@@ -4,11 +4,15 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.9
+## Current version: 1.2.10
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
+
+## Low-memory OTA recovery
+
+Normal HTTPS update checks use a smaller LVGL buffer and dynamic TLS allocations. Firmware installation and recovery after a failed manifest check restart temporarily without the graphics interface, verify the board-specific HTTPS manifest and the image MD5, then return to normal mode. The display may be blank during maintenance: keep USB power connected. Failed maintenance retries are limited to five minutes; successful no-update recovery checks are rate-limited. Parents → Wi-Fi / Updates → Hold to restart restarts without disconnecting the battery. A device on an older version unable to fetch OTA manifests may require one USB flash.
 
 ## Install or migrate
 

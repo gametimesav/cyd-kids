@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.10
+
+- Reduce TLS/LVGL/Wi-Fi allocation pressure; log internal heap and largest free block.
+- Install via one-shot low-memory maintenance boot with HTTPS certificate, variant, version and MD5 checks; recover from failed manifest fetches without blocking on display sleep.
+- Add hold-to-restart to Parents → Wi-Fi / Updates.
+
 ## v1.2.9
 
 - Check GitHub immediately after display wake rather than waiting for the periodic cooldown.

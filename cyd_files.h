@@ -318,3 +318,271 @@ inline bool take(uint32_t token,Record &out) {
   out=result.record;result.ok=false;return true;
 }
 }
+
+
+// CYD Kids maintenance updater, adapted from Pixel Pet.
+// No UI components, monitor requests, or application globals are used in this path.
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <string>
+#include <esp_http_client.h>
+#include <esp_crt_bundle.h>
+#include <esp_ota_ops.h>
+#include <esp_heap_caps.h>
+#include "esphome/core/application.h"
+#include "esphome/core/preferences.h"
+#include "esphome/core/log.h"
+#include "esphome/components/wifi/wifi_component.h"
+#include "esphome/components/json/json_util.h"
+#include "esphome/components/md5/md5.h"
+#include "esphome/components/safe_mode/safe_mode.h"
+
+namespace cydmaintenance {
+static constexpr uint32_t KEY = 0x43594D01UL;
+static constexpr uint32_t MAGIC = 0x4359444DUL;
+static constexpr uint32_t BUDGET_MS = 240000UL;
+static constexpr uint32_t RETRY_SEC = 300UL;
+static constexpr uint32_t FALLBACK_SEC = 43200UL;
+static constexpr char TAG[] = "cyd_maint";
+// Small, separately keyed preference. Existing learning and pairing keys are untouched.
+struct Record {
+  uint32_t magic;
+  uint32_t pending;
+  uint32_t requested;
+  uint32_t next_allowed;
+  uint32_t probe_done;
+  uint32_t result; // 0 none, 1 interrupted/failed, 2 no newer version, 3 installed
+};
+inline esphome::ESPPreferenceObject &preference() {
+  static auto p=esphome::global_preferences->make_preference<Record>(KEY,true);
+  return p;
+}
+inline Record read_record() {
+  Record r{};
+  if (!preference().load(&r) || r.magic != MAGIC) r = {MAGIC,0,0,0,0,0};
+  return r;
+}
+inline bool save_record(const Record &r) {
+  return preference().save(&r) && esphome::global_preferences->sync();
+}
+inline void memory(const char *stage) {
+  const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
+  ESP_LOGI(TAG, "%s: internal8 free=%lu largest=%lu minimum=%lu",stage,
+    (unsigned long)heap_caps_get_free_size(caps),
+    (unsigned long)heap_caps_get_largest_free_block(caps),
+    (unsigned long)heap_caps_get_minimum_free_size(caps));
+}
+inline bool parse_version(const char *s, unsigned (&v)[3]) {
+  if (!s || strlen(s)>23) return false;
+  for (int i=0;i<3;i++) {
+    if (*s<'0'||*s>'9') return false;
+    v[i]=0;
+    do { v[i]=v[i]*10U+unsigned(*s++-'0'); if (v[i]>99999U) return false; } while (*s>='0'&&*s<='9');
+    if (i<2 && *s++!='.') return false;
+  }
+  return *s=='\0';
+}
+inline bool newer(const char *a, const char *b) {
+  unsigned x[3],y[3];
+  if (!parse_version(a,x)||!parse_version(b,y)) return false;
+  for (int i=0;i<3;i++) if(x[i]!=y[i]) return x[i]>y[i];
+  return false;
+}
+inline bool valid_md5(const char *s) {
+  if (!s||strlen(s)!=32) return false;
+  for (;*s;s++) if (!((*s>='0'&&*s<='9')||(*s>='a'&&*s<='f'))) return false;
+  return true;
+}
+inline uint32_t epoch_now() {
+  const auto t=std::time(nullptr);
+  return t>=1700000000LL && t<=4294000000LL ? uint32_t(t):0U;
+}
+inline bool expired(uint32_t start) { return uint32_t(esphome::millis()-start)>=BUDGET_MS; }
+// The old record layout/key is deliberately retained for seamless OTA migration.
+// Ignore legacy 30-minute deadlines; derive a five-minute retry from the request.
+inline bool retry_blocked(const Record &r, uint32_t now) {
+  if (!now) return true;
+  if (r.result!=1 || !r.requested) return false;
+  if (now<r.requested) return true;
+  const uint32_t deadline = r.next_allowed>r.requested && r.next_allowed-r.requested<=RETRY_SEC+240U
+      ? r.next_allowed : r.requested+RETRY_SEC;
+  return now<deadline;
+}
+inline bool allowed(uint32_t now, bool probe, bool needed, bool fallback) {
+  auto r=read_record();
+  if (retry_blocked(r,now)) return false;
+  if (needed || (probe&&!r.probe_done)) return true;
+  // If the normal manifest fetch failed, use maintenance to recover. After a successful
+  // no-update check, avoid rebooting every three minutes when that fetch keeps failing.
+  return fallback && (r.result!=2 || !r.requested || (now>=r.requested && now-r.requested>=FALLBACK_SEC));
+}
+inline bool request(uint32_t now, bool probe) {
+  if (!now) return false;
+  // Do not deliberately reboot an unconfirmed image.
+  esp_ota_img_states_t state;
+  if (esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY) return false;
+  auto r=read_record();
+  if (retry_blocked(r,now)) return false;
+  r.pending=1; r.requested=now; r.next_allowed=now+RETRY_SEC; r.result=1;
+  if (probe) r.probe_done=1;
+  return save_record(r);
+}
+inline void normal_boot() {
+  auto r=read_record();
+  bool changed=false;
+  if (r.pending) { r.pending=0; changed=true; } // ordinary boot never consumes a stale job
+  if (r.result==2 || r.result==3) { if(r.next_allowed) { r.next_allowed=0; changed=true; } }
+  else if (r.result==1 && r.requested && r.next_allowed-r.requested>RETRY_SEC+240U) {
+    r.next_allowed=r.requested+RETRY_SEC; changed=true;
+  }
+  if (changed) save_record(r);
+  memory("Normal boot (interface loaded)");
+  if (r.result) ESP_LOGI(TAG,"Last maintenance result=%lu; retry until epoch=%lu",(unsigned long)r.result,(unsigned long)r.next_allowed);
+}
+// One client at a time, explicit certificate bundle, hostname verification on, no redirects.
+class Client {
+ public:
+  esp_http_client_handle_t h=nullptr;
+  ~Client() { if(h) { esp_http_client_close(h); esp_http_client_cleanup(h); } }
+  int64_t open(const char *url) {
+    if (!url || strncmp(url,"https://",8)!=0) return -1;
+    esp_http_client_config_t c{};
+    c.url=url; c.timeout_ms=8000; c.buffer_size=512; c.buffer_size_tx=512;
+    c.crt_bundle_attach=esp_crt_bundle_attach; c.skip_cert_common_name_check=false;
+    c.disable_auto_redirect=true; c.keep_alive_enable=false;
+    h=esp_http_client_init(&c);
+    if(!h) return -1;
+    esp_http_client_set_header(h,"Accept-Encoding","identity");
+    esp_http_client_set_header(h,"Cache-Control","no-cache");
+    esp_http_client_set_header(h,"Connection","close");
+    esphome::App.feed_wdt();
+    if(esp_http_client_open(h,0)!=ESP_OK) return -1;
+    esphome::App.feed_wdt();
+    auto n=esp_http_client_fetch_headers(h);
+    if(esp_http_client_get_status_code(h)!=200 || n<=0) return -1;
+    return n;
+  }
+  int read(uint8_t *buf, size_t n) {
+    esphome::App.feed_wdt();
+    return esp_http_client_read(h,reinterpret_cast<char *>(buf),int(n));
+  }
+};
+struct Target { char version[24]{}; char url[192]{}; char md5[33]{}; };
+// Parse and validate only the ESP32 entry in the trusted, bounded manifest.
+inline bool manifest(const char *source,const char *base,const char *variant,Target &t,uint32_t start) {
+  std::string body;
+  {
+    Client c;
+    const auto n=c.open(source);
+    if(n<=0 || n>4096) { ESP_LOGW(TAG,"Manifest HTTP/length failure"); return false; }
+    body.resize(size_t(n));
+    size_t got=0;
+    while(got<body.size()&&!expired(start)) {
+      int k=c.read(reinterpret_cast<uint8_t *>(&body[got]),std::min(size_t(512),body.size()-got));
+      if(k<=0) return false;
+      got+=size_t(k);
+    }
+    if(got!=body.size() || !esp_http_client_is_complete_data_received(c.h)) return false;
+  } // free TLS client before JSON parsing and before binary TLS connection
+  memory("Manifest TLS closed");
+  return esphome::json::parse_json(body,[&](JsonObject root)->bool {
+    const char *version=root["version"].as<const char *>();
+    unsigned parsed[3];
+    if(!parse_version(version,parsed)) return false;
+    char expected[192];
+    const int count=snprintf(expected,sizeof(expected),"%s%s.%s.ota.bin",base,variant,version);
+    if(count<0||size_t(count)>=sizeof(expected)) return false;
+    for(JsonObject b:root["builds"].as<JsonArray>()) {
+      const char *family=b["chipFamily"].as<const char *>();
+      if(!family||strcmp(family,"ESP32")!=0) continue;
+      JsonObject ota=b["ota"].as<JsonObject>();
+      const char *path=ota["path"].as<const char *>();
+      const char *md5=ota["md5"].as<const char *>();
+      if(!path||strcmp(path,expected)!=0||!valid_md5(md5)) return false;
+      const int written=snprintf(t.url,sizeof(t.url),"%s",expected);
+      if(written<0||size_t(written)>=sizeof(t.url)) return false;
+      snprintf(t.version,sizeof(t.version),"%s",version);
+      snprintf(t.md5,sizeof(t.md5),"%s",md5);
+      return true;
+    }
+    return false;
+  });
+}
+inline bool install(const Target &target,uint32_t start) {
+  const auto *part=esp_ota_get_next_update_partition(nullptr);
+  if(!part || part==esp_ota_get_running_partition()) return false;
+  esp_ota_handle_t handle=0;
+  bool begun=false, complete=false;
+  {
+    Client c;
+    memory("Before binary TLS");
+    const auto n=c.open(target.url);
+    if(n<=0||uint64_t(n)>part->size||expired(start)) { ESP_LOGW(TAG,"Binary HTTP/partition length failure"); return false; }
+    memory("Binary TLS connected");
+    esphome::App.feed_wdt();
+    if(esp_ota_begin(part,size_t(n),&handle)!=ESP_OK) return false;
+    begun=true;
+    esphome::md5::MD5Digest digest; digest.init();
+    uint8_t buf[512]; size_t done=0; unsigned next=0;
+    while(done<size_t(n)&&!expired(start)) {
+      int k=c.read(buf,std::min(sizeof(buf),size_t(n)-done));
+      if(k<=0) { ESP_LOGW(TAG,"Read failed at %lu bytes",(unsigned long)done); break; }
+      digest.add(buf,size_t(k));
+      if(esp_ota_write(handle,buf,size_t(k))!=ESP_OK) { ESP_LOGW(TAG,"Flash write failed"); break; }
+      done+=size_t(k);
+      unsigned percent=unsigned(done*100ULL/uint64_t(n));
+      if(percent>=next) { ESP_LOGI(TAG,"OTA progress %u%%",percent); memory("During download"); next=(percent/10+1)*10; }
+      esphome::App.feed_wdt();
+      esphome::delay(1);
+    }
+    if(done==size_t(n)&&esp_http_client_is_complete_data_received(c.h)&&!expired(start)) {
+      digest.calculate(); char hex[33]{}; digest.get_hex(hex);
+      complete=strcmp(hex,target.md5)==0;
+      if(!complete) ESP_LOGE(TAG,"MD5 mismatch; refusing image");
+    }
+  }
+  // TLS has been freed before validating image / changing boot partition.
+  if(!complete) { if(begun) esp_ota_abort(handle); return false; }
+  esphome::App.feed_wdt();
+  if(esp_ota_end(handle)!=ESP_OK) { ESP_LOGE(TAG,"ESP image validation failed"); return false; }
+  if(esp_ota_set_boot_partition(part)!=ESP_OK) { ESP_LOGE(TAG,"Boot partition selection failed"); return false; }
+  ESP_LOGI(TAG,"Image verified; new boot partition selected");
+  return true;
+}
+inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const char *source,const char *base,const char *variant) {
+  auto r=read_record();
+  if(!r.pending) { ESP_LOGW(TAG,"Ordinary Safe Mode; no maintenance job"); return; }
+  // Consume before networking. A crash or power loss cannot replay this job on every boot.
+  r.pending=0; r.result=1;
+  if(!save_record(r)) { ESP_LOGE(TAG,"Cannot consume request; leaving Safe Mode recovery active"); return; }
+  const uint32_t start=esphome::millis();
+  memory("Maintenance boot (no LVGL)");
+  if (!wifi) { ESP_LOGE(TAG,"Wi-Fi component missing"); esphome::App.safe_reboot(); return; }
+  wifi->enable();
+  while(!wifi->is_connected() && uint32_t(esphome::millis()-start)<45000UL) {
+    esphome::App.loop(); // App.setup() has completed for the Safe Mode components only
+    esphome::delay(10);
+  }
+  const uint32_t now=epoch_now();
+  if(wifi->is_connected()&&now&&now+120U>=r.requested&&now<=r.requested+600U) {
+    memory("Wi-Fi ready; before manifest");
+    Target t;
+    if(manifest(source,base,variant,t,start)) {
+      ESP_LOGI(TAG,"Installed=%s server=%s",current,t.version);
+      if(!newer(t.version,current)) { r.result=2; ESP_LOGI(TAG,"No newer firmware; returning to normal mode"); }
+      else if(install(t,start)) r.result=3;
+    } else ESP_LOGW(TAG,"Manifest failed; retaining current firmware");
+  } else ESP_LOGW(TAG,"Wi-Fi or retained clock not ready; returning to normal mode");
+  // No lockout after a successful install or a valid no-update response.
+  // A failed attempt waits five minutes from completion (or request if clock unavailable).
+  const uint32_t finished=epoch_now();
+  r.next_allowed = r.result==1 ? (finished ? finished : r.requested)+RETRY_SEC : 0U;
+  if(!save_record(r)) ESP_LOGW(TAG,"Could not save result; attempt retry already persisted");
+  memory("Maintenance complete");
+  ESP_LOGI(TAG,"Maintenance result=%lu; rebooting",(unsigned long)r.result);
+  esphome::App.safe_reboot();
+}
+} // namespace cydmaintenance
