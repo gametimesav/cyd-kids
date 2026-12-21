@@ -26,8 +26,8 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <label class="check"><input id="consent" type="checkbox"> <span>I have connected the correct board and am ready to replace its firmware.</span></label>
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">2</span><div>
-<h2>Identify the display</h2><p>Install the temporary detector first, close its installation dialog, then read the board's diagnostic output. If you know the controller already, skip this step.</p>
-<div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Install detector</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read display ID</button></div>
+<h2>Identify the display</h2><p>Click Start detection, select your board and install the temporary detector. Close the installation dialog when it finishes; we will automatically read the display and select its firmware. If you know the controller, skip this step.</p>
+<div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Start detection</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read manually</button></div>
 <div class="status" id="detect-status" role="status" aria-live="polite"><strong>No display identified</strong><span id="detect-detail">The detector checks known signatures on the display SPI bus. Some displays do not return readable IDs.</span></div>
 <details><summary>Diagnostic output</summary><pre id="serial-log">No USB diagnostics read yet.</pre></details>
 </div></section>
@@ -49,12 +49,12 @@ const models={ili9341:"ILI9341",st7789:"ST7789V",ili9342:"ILI9342"};
 const available=new Set();
 const $=id=>document.getElementById(id);
 const consent=$("consent"), model=$("model"), status=$("detect-status"), log=$("serial-log");
-let reading=false, toolReady=false, detected="", browserOK=window.isSecureContext&&"serial" in navigator;
+let reading=false, probeDialogOpen=false, toolReady=false, detected="", browserOK=window.isSecureContext&&"serial" in navigator;
 function message(title,detail,kind="normal"){
   status.dataset.kind=kind;status.querySelector("strong").textContent=title;$("detect-detail").textContent=detail;
 }
 function refresh(){
-  let ready=browserOK&&consent.checked&&!reading;
+  let ready=browserOK&&consent.checked&&!reading&&!probeDialogOpen;
   $("probe-button").disabled=!(ready&&toolReady&&available.has("probe"));
   $("probe-install").hidden=!(toolReady&&available.has("probe"));
   $("read-button").disabled=!ready;
@@ -93,14 +93,21 @@ function parse(line){
   const m=line.match(/CYD_PROBE_V1 model=(ILI9341|ILI9342|ST7789|UNKNOWN) r04=([0-9A-F]{10}) d3=([0-9A-F]{10}) idx=([0-9A-F]{8})/i);
   return m?{model:m[1].toLowerCase(),key:m.slice(1).join("|").toUpperCase()}:null;
 }
-$("read-button").addEventListener("click",async()=>{
-  if(!browserOK||!consent.checked||reading)return;
-  let port,reader,timer,timeout=false;
+async function readDisplay(selectedPort=null){
+  if(!browserOK||!consent.checked||reading||probeDialogOpen)return;
+  let port,reader,timer,timeout=false,opened=false;
   reading=true;refresh();log.textContent="";detected="";model.value="";refresh();
-  message("Reading over USB","Select the same board you flashed with the detector. If needed, tap RESET on the board.");
+  message("Reading display automatically",selectedPort?"Using the same USB board you just connected.":"Select the board running the detector. Tap RESET if needed.");
   try{
-    port=await navigator.serial.requestPort();
+    port=selectedPort||await navigator.serial.requestPort();
+    if(selectedPort){
+      // ESP Web Tools closes its port asynchronously after the dialog closes.
+      for(let attempt=0;attempt<30&&(port.readable||port.writable);attempt++)await new Promise(resolve=>setTimeout(resolve,200));
+      if(port.readable||port.writable)throw Error("Serial port is still busy. Close other serial monitors and click Read manually.");
+    }
+    if(!consent.checked)return;
     await port.open({baudRate:115200});
+    opened=true;
     reader=port.readable.getReader();
     timer=setTimeout(()=>{timeout=true;reader.cancel().catch(()=>{});},14000);
     const decoder=new TextDecoder();let pending="",last="",streak=0,found=null,unknown=false;
@@ -119,17 +126,40 @@ $("read-button").addEventListener("click",async()=>{
       }
       if(found)break;
     }
-    if(found){detected=found;model.value=found;message("Detected: "+models[found],"Two matching diagnostic scans. Review the selection before installing.");}
+    if(found){detected=found;model.value=found;message("Detected: "+models[found],"Two matching diagnostic scans. Firmware selected automatically. Click Install firmware when ready.");}
     else if(unknown){message("Display ID inconclusive","The LCD did not return a recognized, stable signature. Check the vendor marking and choose manually.","error");}
     else{message(timeout?"No diagnostic response":"Serial connection ended","Install the detector, close its installer dialog, then read again. Tap RESET if needed.","error");}
   }catch(e){message("Unable to read serial port",e.name==="NotFoundError"?"No board selected.":String(e.message||e),"error");}
   finally{
     clearTimeout(timer);
     if(reader){try{await reader.cancel();}catch{}try{reader.releaseLock();}catch{}}
-    if(port){try{await port.close();}catch{}}
+    if(port&&opened){try{await port.close();}catch{}}
     reading=false;refresh();
   }
-});
+}
+$("read-button").addEventListener("click",()=>readDisplay());
+// Watch the ESP Web Tools install dialog only for the probe manifest.
+// Its selected SerialPort is reused after the dialog closes, never a different port.
+const seenDialogs=new WeakSet();
+function monitorProbeDialog(dialog){
+  if(seenDialogs.has(dialog)||!dialog.port||!dialog.manifestPath)return;
+  if(new URL(dialog.manifestPath,location.href).pathname!==new URL("probe.json",location.href).pathname)return;
+  seenDialogs.add(dialog);
+  const selectedPort=dialog.port;
+  probeDialogOpen=true;detected=""; model.value="";refresh();
+  message("Installing detector","Complete the install, then close the dialog. Detection will start automatically.");
+  dialog.addEventListener("closed",()=>{
+    probeDialogOpen=false;refresh();
+    if(consent.checked)readDisplay(selectedPort);
+  },{once:true});
+}
+new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes){
+    if(node.nodeType!==1)continue;
+    if(node.matches("ewt-install-dialog"))monitorProbeDialog(node);
+    for(const dialog of node.querySelectorAll("ewt-install-dialog"))monitorProbeDialog(dialog);
+  }
+}).observe(document.body,{childList:true,subtree:true});
 refresh();
 </script>
 </body>
