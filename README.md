@@ -4,9 +4,9 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.2
+## Current version: 1.2.3
 
-ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved.
+ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -31,7 +31,7 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 ## Optional battery charge indicator
 
-Home shows the time at left and battery charge at right. To use the battery gauge with a single-cell LiPo, connect a 100 kΩ / 100 kΩ divider to GPIO35 (P3), with common ground. Do not connect raw LiPo voltage directly to the ADC. Enable **Settings → Battery → Battery sensor** only on boards with that divider. It is disabled by default; unknown or invalid readings show a gray battery and `--`. The displayed percentage is a voltage-based estimate, not a fuel-gauge measurement. Green is above 25%, yellow is 10–25%, red is 0–9%. ADC is sampled every 30 seconds when enabled, not during OTA.
+Home shows the time at left and battery charge at right. To use the battery gauge with a single-cell LiPo, connect a 100 kΩ / 100 kΩ divider to GPIO35 (P3), with common ground. Do not connect raw LiPo voltage directly to the ADC. Enable **Settings → Battery → Battery sensor** only on boards with that divider. It is disabled by default; unknown or invalid readings show a gray battery and `--`. The displayed percentage is a voltage-based estimate, not a fuel-gauge measurement. Green is above 25%, yellow is 10–25%, red is 0–9%. ADC is averaged across 32 samples every 30 seconds when enabled, not during OTA. Settings → Battery shows both the measured GPIO35 voltage and the calculated battery voltage (2× ADC); Read now takes a fresh measurement. Compare battery voltage against a multimeter before relying on the estimate. With the equal resistor divider, a 4.20 V battery should read approximately 2.10 V at GPIO35.
 
 ## Power saving
 

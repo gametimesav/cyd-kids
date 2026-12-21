@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.3
+
+- Add Settings → Touch: persistent four-level sensitivity, board-default reset, and tap test; keep separate five-point calibration.
+- Battery diagnostics: average 32 ADC samples, show GPIO35 and calculated battery voltage, refresh on opening Battery settings, and add Read now. Keep the opt-in sensor and existing warning colors.
+
 ## v1.2.2
 
 - ILI9341 and ILI9342: lower XPT2046 pressure threshold from 250 to 150 and shorten touch polling from 20 ms to 15 ms for lighter, quicker taps.

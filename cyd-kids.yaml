@@ -1,7 +1,7 @@
-# CYD Kids v1.2.2 | Lighter touch on ILI934x
+# CYD Kids v1.2.3 | Touch sensitivity and battery diagnostics
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.2
+  firmware_version: 1.2.3
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -21,6 +21,10 @@ esphome:
     priority: -100
     then:
     - delay: 500ms
+    - lambda: !lambda |-
+        int t = id(touch_threshold_override);
+        if (t != 100 && t != 150 && t != 200 && t != 250) { id(touch_threshold_override) = 0; t = ${touch_pressure}; }
+        id(touch_panel).set_threshold(t);
     - lambda: !lambda |-
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
     - if:
@@ -57,7 +61,7 @@ sensor:
   pin: GPIO35
   attenuation: 12db
   update_interval: never
-  samples: 8
+  samples: 32
   internal: true
   filters:
   - multiply: 2.0
@@ -318,6 +322,10 @@ globals:
   type: bool
   restore_value: false
   initial_value: 'false'
+- id: touch_threshold_override
+  type: int
+  restore_value: true
+  initial_value: '0'
 lvgl:
   rotation: 180
   resume_on_input: false
@@ -3526,6 +3534,12 @@ lvgl:
         scrollable: false
         on_click:
         - lvgl.page.show: power_page
+        - if:
+            condition:
+              lambda: !lambda |-
+                return id(battery_monitor_enabled);
+            then:
+            - component.update: battery_voltage
         widgets:
         - obj:
             x: 7
@@ -3916,6 +3930,129 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    - button:
+        x: 82
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: touch_sensitivity_refresh
+        - lvgl.page.show: touch_sensitivity_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 17
+            bg_color: 0x7566B6
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 4
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 11
+                y: 17
+                width: 40
+                height: 4
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 11
+                y: 29
+                width: 40
+                height: 4
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 11
+                y: 41
+                width: 40
+                height: 4
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 18
+                y: 13
+                width: 11
+                height: 11
+                radius: 5
+                bg_color: 0xE1D5FF
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 34
+                y: 25
+                width: 11
+                height: 11
+                radius: 5
+                bg_color: 0xE1D5FF
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 23
+                y: 37
+                width: 11
+                height: 11
+                radius: 5
+                bg_color: 0xE1D5FF
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            bg_grad_color: 0x47377C
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
+        - label:
+            text: Touch
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
     bg_grad_color: 0x0B1425
     bg_grad_dir: VER
   - id: brightness_page
@@ -4043,6 +4180,205 @@ lvgl:
         id: settings_ip
     bg_grad_color: 0x0B1425
     bg_grad_dir: VER
+  - id: touch_sensitivity_page
+    bg_color: 0x182D43
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x3D4E60
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: Back
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - label:
+        text: Touch
+        text_color: 0xF5F8FC
+        x: 82
+        y: 11
+        width: 146
+        text_font: montserrat_20
+    - label:
+        text: Sensitivity
+        text_color: 0xF5F8FC
+        x: 12
+        y: 52
+        width: 216
+        text_align: CENTER
+        text_font: montserrat_18
+    - label:
+        text: Board default
+        text_color: 0xF5F8FC
+        id: touch_sensitivity_status
+        x: 12
+        y: 80
+        width: 216
+        text_align: CENTER
+        text_font: montserrat_14
+    - label:
+        text: Lower value = lighter tap
+        text_color: 0xF5F8FC
+        x: 12
+        y: 104
+        width: 216
+        text_align: CENTER
+        text_font: montserrat_12
+    - button:
+        x: 12
+        y: 128
+        width: 104
+        height: 41
+        bg_color: 0x2465A5
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(touch_threshold_override) = 100;
+        - script.execute: touch_sensitivity_refresh
+        widgets:
+        - label:
+            text: Very light
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 124
+        y: 128
+        width: 104
+        height: 41
+        bg_color: 0x2465A5
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(touch_threshold_override) = 150;
+        - script.execute: touch_sensitivity_refresh
+        widgets:
+        - label:
+            text: Light
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 12
+        y: 176
+        width: 104
+        height: 41
+        bg_color: 0x2465A5
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(touch_threshold_override) = 200;
+        - script.execute: touch_sensitivity_refresh
+        widgets:
+        - label:
+            text: Medium
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 124
+        y: 176
+        width: 104
+        height: 41
+        bg_color: 0x2465A5
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(touch_threshold_override) = 250;
+        - script.execute: touch_sensitivity_refresh
+        widgets:
+        - label:
+            text: Standard
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 12
+        y: 224
+        width: 216
+        height: 37
+        bg_color: 0x3D4E60
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(touch_threshold_override) = 0;
+        - script.execute: touch_sensitivity_refresh
+        widgets:
+        - label:
+            text: Reset board default
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 12
+        y: 269
+        width: 216
+        height: 38
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            lv_label_set_text(id(touch_test_label), "Tap detected!");
+        widgets:
+        - label:
+            text: Tap to test
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+            id: touch_test_label
   - id: power_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -4141,16 +4477,16 @@ lvgl:
     - label:
         id: battery_detail
         x: 12
-        y: 213
+        y: 212
         width: 216
         text: Enable only with GPIO35 divider.
         text_color: 0xA6BACD
-        text_font: montserrat_14
+        text_font: montserrat_12
         long_mode: WRAP
     - button:
         x: 12
         y: 270
-        width: 216
+        width: 104
         height: 40
         bg_color: 0x23364A
         border_width: 0
@@ -4161,8 +4497,34 @@ lvgl:
         - label:
             text: Sleep now
             align: CENTER
-            text_font: montserrat_16
+            text_font: montserrat_14
             text_color: 0xF5F8FC
+    - button:
+        x: 124
+        y: 270
+        width: 104
+        height: 40
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - if:
+            condition:
+              lambda: !lambda |-
+                return id(battery_monitor_enabled);
+            then:
+            - component.update: battery_voltage
+        widgets:
+        - label:
+            text: Read now
+            text_color: 0xF5F8FC
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
     bg_grad_color: 0x0B1425
     bg_grad_dir: VER
   - id: ota_page
@@ -6611,6 +6973,16 @@ script:
   - script.execute: pet_refresh
   parameters:
     answer: int
+- id: touch_sensitivity_refresh
+  then:
+  - lambda: !lambda |-
+      int t = id(touch_threshold_override);
+      if (t != 100 && t != 150 && t != 200 && t != 250) t = ${touch_pressure};
+      id(touch_panel).set_threshold(t);
+      char msg[48];
+      snprintf(msg, sizeof(msg), "%s: %d", id(touch_threshold_override) == 0 ? "Board default" : "Custom threshold", t);
+      lv_label_set_text(id(touch_sensitivity_status), msg);
+      lv_label_set_text(id(touch_test_label), "Tap to test");
 interval:
 - interval: 30s
   then:
@@ -6710,9 +7082,11 @@ interval:
           id: battery_detail
           text: !lambda |-
             if (!id(battery_monitor_enabled)) return std::string("Enable only with GPIO35 divider.");
-            if (id(battery_percent) < 0) return std::string("No valid battery reading.");
-            char msg[48];
-            snprintf(msg, sizeof(msg), "Estimated %d%%  |  %.2f V", id(battery_percent), id(battery_voltage).state);
+            float v = id(battery_voltage).state;
+            if (!std::isfinite(v)) return std::string("No reading yet. Tap Read now.");
+            char msg[90];
+            if (id(battery_percent) < 0) snprintf(msg, sizeof(msg), "ADC: %.3f V | Battery: %.2f V\nInvalid: check divider/battery", v/2.0f, v);
+            else snprintf(msg, sizeof(msg), "ADC: %.3f V | Battery: %.2f V\nEstimated charge: %d%%", v/2.0f, v, id(battery_percent));
             return std::string(msg);
       - lvgl.label.update:
           id: app_clock
