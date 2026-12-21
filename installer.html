@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CYD Kids Factory Installer</title>
+<style>
+:root{color-scheme:light;--bg:#edf3f2;--ink:#142f36;--muted:#52666d;--line:#d4e0dd;--panel:#fff;--teal:#08786f;--soft:#e7f4f0;--warn:#8a4f15;--warnbg:#fff4e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
+header{padding:21px clamp(20px,5vw,64px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--panel)}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.03em}.mark{width:29px;height:35px;border:2px solid var(--teal);border-radius:6px;display:grid;place-items:center}.mark:after{content:"";width:13px;height:20px;border:1px solid var(--teal);border-radius:2px;background:var(--soft)}header small{color:var(--muted)}
+main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin-bottom:30px}h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.047em;margin:0 0 12px;max-width:600px}p{margin:0 0 12px;color:var(--muted)}.intro p{font-size:17px;max-width:590px}.tag{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px;white-space:nowrap}.layout{display:grid;grid-template-columns:1fr 295px;gap:22px;align-items:start}.flow{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.step{display:grid;grid-template-columns:36px 1fr;gap:14px;padding:24px;border-bottom:1px solid var(--line)}.step:last-child{border:0}.num{background:var(--soft);color:var(--teal);width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700}h2{font-size:19px;letter-spacing:-.025em;margin:0 0 7px}h3{font-size:15px;margin:0 0 8px}.warning{padding:13px 14px;background:var(--warnbg);color:var(--warn);border-radius:8px;font-size:13px;margin:14px 0}.check{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin-top:14px}.check input{width:18px;height:18px;accent-color:var(--teal);flex-shrink:0}button,select{font:600 14px/1.4 inherit}button{border:0;padding:12px 16px;border-radius:8px;background:var(--teal);color:white;cursor:pointer;font-family:inherit;font-size:14px;font-weight:650}button.secondary{background:var(--panel);color:var(--teal);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #66c3ac;outline-offset:3px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 0}.status{background:var(--soft);border-radius:8px;padding:12px 14px;margin-top:14px;font-size:14px;min-height:48px;overflow-wrap:anywhere}.status[data-kind="error"]{color:var(--warn);background:var(--warnbg)}.status strong{display:block}.muted{font-size:13px;color:var(--muted)}label.field{display:block;font-weight:650;margin:17px 0 6px}select{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:11px;font-family:inherit;font-size:15px}.side{display:grid;gap:16px}.side section{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px}.side ul{margin:9px 0 0;padding-left:18px;color:var(--muted);font-size:14px}.side li{margin-bottom:8px}.model-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}a{color:var(--teal);font-weight:600}details{margin-top:14px;font-size:13px;color:var(--muted)}summary{cursor:pointer;font-weight:650}pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;max-height:200px;overflow:auto;background:#172f36;color:#d5f5e9;border-radius:8px;padding:12px}.ready{font-size:13px;white-space:pre-line}.footer{margin-top:23px;font-size:13px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.intro{display:block}.tag{display:inline-block;margin-top:6px}main{padding-top:31px}.step{padding:19px;gap:10px}.side{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.side{grid-template-columns:1fr}.step{grid-template-columns:28px 1fr;padding:16px}.num{width:25px;height:25px}.controls>*{max-width:100%}header small{display:none}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101c21;--ink:#eff8f6;--muted:#b3c4c8;--line:#33494e;--panel:#1a2c32;--teal:#35a99b;--soft:#203d3d;--warn:#ffd19d;--warnbg:#44311e}button{color:#10282b}.check input{accent-color:var(--teal)}}
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / v1.0.2</small></header>
+<main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display controller and install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
+<div class="layout"><div class="flow">
+<section class="step"><span class="num" aria-hidden="true">1</span><div>
+<h2>Connect your factory board</h2><p>Use a USB data cable on a 2.8-inch ESP32-2432S028. Disconnect any other ESP development boards.</p>
+<div class="warning"><strong>Factory boards only.</strong> Installing the diagnostic probe or full firmware overwrites the existing program and can erase saved settings. Do not use on a board containing data you need.</div>
+<label class="check"><input id="consent" type="checkbox"> <span>I have connected the correct board and am ready to replace its firmware.</span></label>
+</div></section>
+<section class="step"><span class="num" aria-hidden="true">2</span><div>
+<h2>Identify the display</h2><p>Install the temporary detector first, close its installation dialog, then read the board's diagnostic output. If you know the controller already, skip this step.</p>
+<div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Install detector</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read display ID</button></div>
+<div class="status" id="detect-status" role="status" aria-live="polite"><strong>No display identified</strong><span id="detect-detail">The detector checks known signatures on the display SPI bus. Some displays do not return readable IDs.</span></div>
+<details><summary>Diagnostic output</summary><pre id="serial-log">No USB diagnostics read yet.</pre></details>
+</div></section>
+<section class="step"><span class="num" aria-hidden="true">3</span><div>
+<h2>Install CYD Kids</h2><p>Review the detected display, or select it manually. Do not select a model solely by the number of USB ports.</p>
+<label class="field" for="model">Display controller</label><select id="model"><option value="">Select a controller</option><option value="ili9341">ILI9341 — original CYD</option><option value="st7789">ST7789V — compatible dual-USB variant</option><option value="ili9342">ILI9342 — alternate dual-USB variant</option></select>
+<p class="muted" id="selection-note">No firmware selected.</p>
+<div class="controls"><esp-web-install-button id="firmware-install" hidden><button type="button" slot="activate" id="flash-button" disabled>Install firmware</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button></div>
+<p class="muted" style="margin-top:13px">After flashing, use the install dialog's Wi-Fi setup (Improv Serial) to set your network. Then follow the on-screen touch calibration.</p>
+</div></section>
+</div><aside class="side">
+<section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342</li><li>USB serial via a data cable</li></ul></section>
+<section><h3>Installer files</h3><div class="ready" id="files-status" role="status">Checking firmware manifests…</div></section>
+<section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If the serial port is busy, close the previous install dialog and serial monitors.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
+</aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi or OTA passwords; updates are by USB unless a personalized OTA configuration is installed.</p></main>
+<script>
+"use strict";
+const models={ili9341:"ILI9341",st7789:"ST7789V",ili9342:"ILI9342"};
+const available=new Set();
+const $=id=>document.getElementById(id);
+const consent=$("consent"), model=$("model"), status=$("detect-status"), log=$("serial-log");
+let reading=false, toolReady=false, detected="", browserOK=window.isSecureContext&&"serial" in navigator;
+function message(title,detail,kind="normal"){
+  status.dataset.kind=kind;status.querySelector("strong").textContent=title;$("detect-detail").textContent=detail;
+}
+function refresh(){
+  let ready=browserOK&&consent.checked&&!reading;
+  $("probe-button").disabled=!(ready&&toolReady&&available.has("probe"));
+  $("probe-install").hidden=!(toolReady&&available.has("probe"));
+  $("read-button").disabled=!ready;
+  $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value));
+  $("firmware-install").hidden=!(toolReady&&available.has(model.value));
+  if(model.value&&available.has(model.value)){
+    $("firmware-install").setAttribute("manifest",new URL(model.value+".json",location.href).href);
+    $("flash-button").textContent="Install "+models[model.value]+" firmware";
+    $("selection-note").textContent=(model.value===detected?"Detected match":"Manually selected")+" • CYD Kids v1.0.2";
+  }else if(model.value){$("selection-note").textContent="Firmware file not available for "+models[model.value]+". Build/download the installer bundle."}
+  else{$("selection-note").textContent="No firmware selected."}
+}
+consent.addEventListener("change",refresh);model.addEventListener("change",refresh);
+$("browser-status").textContent=browserOK?"Web Serial available":"Desktop Chrome or Edge required";
+async function checkFiles(){
+  const results=await Promise.all(["probe",...Object.keys(models)].map(async name=>{
+    try{
+      const manifestUrl=new URL(name+".json",location.href);
+      const res=await fetch(manifestUrl,{cache:"no-store"});
+      if(!res.ok)throw Error("Manifest missing");
+      const m=await res.json();
+      const part=m.builds?.find(b=>b.chipFamily==="ESP32")?.parts?.[0];
+      if(!part||part.offset!==0||part.path!==name+".factory.bin")throw Error("Unexpected firmware");
+      const check=await fetch(new URL(part.path,manifestUrl),{method:"HEAD",cache:"no-store"});
+      if(!check.ok||Number(check.headers.get("content-length"))<100000)throw Error("Missing firmware");
+      available.add(name);return name+" — ready";
+    }catch{return name+" — not built";}
+  }));
+  $("files-status").textContent=results.join("\n");
+  refresh();
+}
+customElements.whenDefined("esp-web-install-button").then(()=>{toolReady=true;refresh();});
+setTimeout(()=>{if(!toolReady){$("files-status").append("\nFlashing library unavailable: check internet connection.");}},8000);
+checkFiles();
+function parse(line){
+  const m=line.match(/CYD_PROBE_V1 model=(ILI9341|ILI9342|ST7789|UNKNOWN) r04=([0-9A-F]{10}) d3=([0-9A-F]{10}) idx=([0-9A-F]{8})/i);
+  return m?{model:m[1].toLowerCase(),key:m.slice(1).join("|").toUpperCase()}:null;
+}
+$("read-button").addEventListener("click",async()=>{
+  if(!browserOK||!consent.checked||reading)return;
+  let port,reader,timer,timeout=false;
+  reading=true;refresh();log.textContent="";detected="";model.value="";refresh();
+  message("Reading over USB","Select the same board you flashed with the detector. If needed, tap RESET on the board.");
+  try{
+    port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    reader=port.readable.getReader();
+    timer=setTimeout(()=>{timeout=true;reader.cancel().catch(()=>{});},14000);
+    const decoder=new TextDecoder();let pending="",last="",streak=0,found=null,unknown=false;
+    while(true){
+      const {value,done}=await reader.read();if(done)break;
+      pending+=decoder.decode(value,{stream:true});
+      const lines=pending.split(/\r?\n/);pending=lines.pop().slice(-4096);
+      for(const line of lines){
+        const p=parse(line);
+        log.textContent=(log.textContent+line+"\n").slice(-12000);
+        log.scrollTop=log.scrollHeight;
+        if(!p)continue;
+        if(p.model==="unknown"){unknown=true;last="";streak=0;continue;}
+        if(p.key===last)streak++;else{last=p.key;streak=1;}
+        if(streak>=2){found=p.model;break;}
+      }
+      if(found)break;
+    }
+    if(found){detected=found;model.value=found;message("Detected: "+models[found],"Two matching diagnostic scans. Review the selection before installing.");}
+    else if(unknown){message("Display ID inconclusive","The LCD did not return a recognized, stable signature. Check the vendor marking and choose manually.","error");}
+    else{message(timeout?"No diagnostic response":"Serial connection ended","Install the detector, close its installer dialog, then read again. Tap RESET if needed.","error");}
+  }catch(e){message("Unable to read serial port",e.name==="NotFoundError"?"No board selected.":String(e.message||e),"error");}
+  finally{
+    clearTimeout(timer);
+    if(reader){try{await reader.cancel();}catch{}try{reader.releaseLock();}catch{}}
+    if(port){try{await port.close();}catch{}}
+    reading=false;refresh();
+  }
+});
+refresh();
+</script>
+</body>
+</html>

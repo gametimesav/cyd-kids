@@ -1,0 +1,23 @@
+# Temporary factory-board probe. No Wi-Fi, OTA, display app, or credentials.
+esphome:
+  name: cyd-display-probe
+  min_version: 2026.12.0
+  includes:
+    - display_probe.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: cyd_probe::begin();
+      - delay: 500ms
+      - lambda: cyd_probe::report();
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+logger:
+  baud_rate: 115200
+  level: INFO
+interval:
+  - interval: 2s
+    then:
+      - lambda: cyd_probe::report();

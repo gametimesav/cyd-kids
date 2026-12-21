@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Build credential-free factory binaries and ESP Web Tools manifests.
+Run from any directory using Python 3.12+, ESPHome 2026.12.2.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+import yaml
+
+ROOT = Path(__file__).resolve().parent
+VERSION = "1.0.2"
+MODELS = {"ili9341": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342"}
+class Tagged(str):
+    pass
+class Lambda(Tagged):
+    pass
+class Secret(Tagged):
+    pass
+class Hex(str):
+    pass
+class Loader(yaml.SafeLoader):
+    pass
+class Dumper(yaml.SafeDumper):
+    pass
+Loader.add_constructor("!lambda", lambda l,n: Lambda(l.construct_scalar(n)))
+Loader.add_constructor("!secret", lambda l,n: Secret(l.construct_scalar(n)))
+def int_constructor(l,n):
+    raw=l.construct_scalar(n)
+    return Hex(raw) if raw.lower().startswith("0x") else yaml.SafeLoader.construct_yaml_int(l,n)
+Loader.add_constructor("tag:yaml.org,2002:int",int_constructor)
+Dumper.add_representer(Lambda,lambda d,v:d.represent_scalar("!lambda",v,style="|"))
+Dumper.add_representer(Secret,lambda d,v:d.represent_scalar("!secret",v))
+Dumper.add_representer(Hex,lambda d,v:d.represent_scalar("tag:yaml.org,2002:int",v))
+def build_config(variant, work):
+    work.mkdir(parents=True,exist_ok=True)
+    if variant == "probe":
+        shutil.copyfile(ROOT/"display-probe.yaml",work/"firmware.yaml")
+        shutil.copyfile(ROOT/"display_probe.h",work/"display_probe.h")
+        return work/"firmware.yaml", "cyd-display-probe"
+    cfg=yaml.load((ROOT/"cyd-kids.yaml").read_text(),Loader=Loader)
+    cfg["substitutions"]["display_model"]=MODELS[variant]
+    cfg["substitutions"]["device_name"]="cyd-kids"
+    cfg["esphome"]["friendly_name"]="CYD Kids"
+    cfg["esphome"]["name_add_mac_suffix"]=True
+    cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":VERSION}
+    # Serial-only Wi-Fi provisioning. No default access-point or OTA secrets.
+    cfg["wifi"]={"reboot_timeout":"0s"}
+    cfg["improv_serial"]={}
+    cfg.pop("captive_portal",None)
+    cfg.pop("ota",None)
+    source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
+    if "!secret" in source:
+        raise RuntimeError("Refusing to build factory firmware with secret references")
+    target=work/"firmware.yaml"
+    target.write_text(source)
+    return target,"cyd-kids"
+def manifest(variant):
+    probe=variant=="probe"
+    return {"name":"CYD Display Probe" if probe else "CYD Kids "+variant.upper(),
+            "version":"1.0" if probe else VERSION,
+            "new_install_prompt_erase":True,
+            "new_install_improv_wait_time":0 if probe else 20,
+            "builds":[{"chipFamily":"ESP32","parts":[{"path":variant+".factory.bin","offset":0}]}]}
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--variant",choices=["all","probe",*MODELS],default="all")
+    parser.add_argument("--output",type=Path,default=ROOT/"installer-dist")
+    parser.add_argument("--validate-only",action="store_true")
+    args=parser.parse_args()
+    variants=["probe",*MODELS] if args.variant=="all" else [args.variant]
+    out=args.output.resolve()
+    out.mkdir(parents=True,exist_ok=True)
+    for name in variants:
+        work=ROOT/".factory-build"/name
+        source,device=build_config(name,work)
+        subprocess.run([sys.executable,"-m","esphome","config" if args.validate_only else "compile",str(source)],cwd=work,check=True)
+        if args.validate_only: continue
+        merged=list((work/".esphome"/"build").rglob("firmware.factory.bin"))
+        if len(merged)!=1 or merged[0].stat().st_size<100000:
+            raise RuntimeError(f"Expected one merged factory binary for {name}, got {merged}")
+        shutil.copyfile(merged[0],out/(name+".factory.bin"))
+        (out/(name+".json")).write_text(json.dumps(manifest(name),indent=2)+"\n")
+    if not args.validate_only:
+        shutil.copyfile(ROOT/"installer.html",out/"index.html")
+        shutil.copyfile(ROOT/"installer-guide.md",out/"README.md")
+        shutil.copyfile(ROOT/"start-installer.py",out/"start-installer.py")
+if __name__=="__main__":main()
