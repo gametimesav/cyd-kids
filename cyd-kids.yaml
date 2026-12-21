@@ -1,9 +1,9 @@
-# CYD v1.1.7 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.8 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.7'
+  firmware_version: '1.1.8'
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -24,6 +24,11 @@ esphome:
     - delay: 500ms
     - lambda: !lambda |-
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
+    - if:
+        condition:
+          lambda: 'return id(battery_monitor_enabled);'
+        then:
+        - component.update: battery_voltage
 esp32:
   board: esp32dev
   framework:
@@ -34,6 +39,35 @@ wifi:
   reboot_timeout: 0s
   power_save_mode: LIGHT
 improv_serial: {}
+# Optional battery sense: GPIO35, 100k/100k divider from a single-cell LiPo.
+# Disabled in factory firmware until the owner enables the wired sensor.
+sensor:
+- platform: adc
+  id: battery_voltage
+  pin: GPIO35
+  attenuation: 12db
+  update_interval: never
+  samples: 8
+  internal: true
+  filters:
+  - multiply: 2.0
+  on_value:
+    then:
+    - lambda: |-
+        id(battery_percent) = -1;
+        if (!id(battery_monitor_enabled) || !std::isfinite(x) || x < 2.8f || x > 4.35f) return;
+        // Approximate single-cell LiPo state of charge under load.
+        const float v[] = {3.30f, 3.50f, 3.60f, 3.70f, 3.80f, 3.90f, 4.00f, 4.10f, 4.20f};
+        const int p[] = {0, 5, 10, 20, 40, 60, 75, 90, 100};
+        if (x <= v[0]) { id(battery_percent) = 0; return; }
+        if (x >= v[8]) { id(battery_percent) = 100; return; }
+        for (int i = 1; i < 9; ++i) {
+          if (x <= v[i]) {
+            float estimate = p[i-1] + (x-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1]);
+            id(battery_percent) = int(estimate + 0.5f);
+            break;
+          }
+        }
 text_sensor:
 - platform: wifi_info
   ip_address:
@@ -150,6 +184,14 @@ light:
   initial_state:
     brightness: 80%
 globals:
+- id: battery_monitor_enabled
+  type: bool
+  restore_value: true
+  initial_value: 'false'
+- id: battery_percent
+  type: int
+  restore_value: false
+  initial_value: '-1'
 - id: battery_saver
   type: bool
   restore_value: true
@@ -319,12 +361,67 @@ lvgl:
         text: --:--
         x: 10
         y: 10
-        width: 220
+        width: 124
         text_color: 0xF5F8FC
-        text_font: montserrat_24
-        text_align: CENTER
+        text_font: montserrat_20
+        text_align: LEFT
         long_mode: CLIP
         id: home_clock
+    - label:
+        id: battery_pct_label
+        text: "--"
+        x: 133
+        y: 12
+        width: 58
+        text_align: RIGHT
+        text_font: montserrat_16
+        text_color: 0xA6BACD
+        long_mode: CLIP
+        clickable: false
+    - obj:
+        id: battery_outline
+        x: 197
+        y: 12
+        width: 31
+        height: 19
+        bg_opa: TRANSP
+        border_width: 2
+        border_color: 0xA6BACD
+        radius: 4
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            id: battery_fill
+            x: 1
+            y: 1
+            width: 1
+            height: 13
+            radius: 1
+            bg_color: 0xA6BACD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            hidden: true
+    - obj:
+        id: battery_terminal
+        x: 229
+        y: 17
+        width: 4
+        height: 9
+        bg_color: 0xA6BACD
+        bg_opa: COVER
+        radius: 1
+        border_width: 0
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
     - button:
         x: 4
         y: 47
@@ -3225,9 +3322,9 @@ lvgl:
         text_font: montserrat_18
     - button:
         x: 12
-        y: 64
+        y: 56
         width: 216
-        height: 54
+        height: 45
         bg_color: 0x2465A5
         border_width: 0
         radius: 10
@@ -3245,9 +3342,9 @@ lvgl:
             text_color: 0xF5F8FC
     - button:
         x: 12
-        y: 132
+        y: 108
         width: 216
-        height: 54
+        height: 45
         bg_color: 0x168A91
         border_width: 0
         radius: 10
@@ -3265,11 +3362,36 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
-    - label:
+    - button:
         x: 12
-        y: 200
+        y: 160
         width: 216
-        text: "Tap to change timeout. Screen dims halfway through. Updates stay enabled."
+        height: 45
+        bg_color: 0x2465A5
+        border_width: 0
+        radius: 10
+        on_click:
+        - lambda: |-
+            id(battery_monitor_enabled) = !id(battery_monitor_enabled);
+            id(battery_percent) = -1;
+        - if:
+            condition:
+              lambda: 'return id(battery_monitor_enabled);'
+            then:
+            - component.update: battery_voltage
+        widgets:
+        - label:
+            id: battery_monitor_label
+            text: "Battery sensor: OFF"
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - label:
+        id: battery_detail
+        x: 12
+        y: 213
+        width: 216
+        text: "Enable only with GPIO35 divider."
         text_color: 0xA6BACD
         text_font: montserrat_14
         long_mode: WRAP
@@ -3708,6 +3830,14 @@ script:
       ESP_LOGW("pocket_cal","Calibration timed out; previous settings restored");
   - lvgl.page.show: lock_page
 interval:
+# No ADC polling on stock boards with the battery sensor disabled.
+- interval: 30s
+  then:
+  - if:
+      condition:
+        lambda: 'return id(battery_monitor_enabled) && !id(ota_installing);'
+      then:
+      - component.update: battery_voltage
 # Keep the network updater alive even when rendering is paused. Checks delayed
 # by Wi-Fi, time sync, or calibration remain due until they can run.
 - interval: 5s
@@ -3792,6 +3922,34 @@ interval:
           id: home_clock
           text: !lambda |-
             auto t = id(net_time).now(); return t.is_valid() ? t.strftime("%I:%M %p") : std::string("--:--");
+      - lambda: |-
+          const int p = id(battery_monitor_enabled) ? id(battery_percent) : -1;
+          const uint32_t c = p < 0 ? 0xA6BACD : p > 25 ? 0x38C86A : p >= 10 ? 0xFFD34D : 0xF45B62;
+          const lv_color_t color = lv_color_hex(c);
+          char pct[8];
+          if (p < 0) snprintf(pct, sizeof(pct), "--");
+          else snprintf(pct, sizeof(pct), "%d%%", p);
+          lv_label_set_text(id(battery_pct_label), pct);
+          lv_obj_set_style_text_color(id(battery_pct_label), color, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(battery_outline), color, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(battery_terminal), color, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(battery_fill), color, LV_PART_MAIN);
+          if (p <= 0) lv_obj_add_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
+          else {
+            lv_obj_set_width(id(battery_fill), std::max(1, (25*p+50)/100));
+            lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
+          }
+      - lvgl.label.update:
+          id: battery_monitor_label
+          text: !lambda 'return id(battery_monitor_enabled) ? std::string("Battery sensor: ON") : std::string("Battery sensor: OFF");'
+      - lvgl.label.update:
+          id: battery_detail
+          text: !lambda |-
+            if (!id(battery_monitor_enabled)) return std::string("Enable only with GPIO35 divider.");
+            if (id(battery_percent) < 0) return std::string("No valid battery reading.");
+            char msg[48];
+            snprintf(msg, sizeof(msg), "Estimated %d%%  |  %.2f V", id(battery_percent), id(battery_voltage).state);
+            return std::string(msg);
       - lvgl.label.update:
           id: app_clock
           text: !lambda |-

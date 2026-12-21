@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.8
+- Left-align the launcher clock and add a color-coded battery icon with estimated percentage.
+- Optional GPIO35 LiPo voltage measurement for a 100k/100k divider; opt-in persistent setting under Battery. Disabled or invalid readings stay gray.
+- OTA and touch calibration unchanged.
+
 ## v1.1.7
 - Pet first, Jokes replaces Store.
 - Matching nine-slot app submenus; only actual functions are shown and unused slots remain empty.

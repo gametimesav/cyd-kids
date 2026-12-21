@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.7
+## Current version: 1.1.8
 
 Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -26,6 +26,10 @@ Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHAN
 - [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
 
 For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Automatic retries are limited to once per 15 minutes after an attempted update.
+
+## Optional battery charge indicator
+
+Home shows the time at left and battery charge at right. To use the battery gauge with a single-cell LiPo, connect a 100 kΩ / 100 kΩ divider to GPIO35 (P3), with common ground. Do not connect raw LiPo voltage directly to the ADC. Enable **Settings → Battery → Battery sensor** only on boards with that divider. It is disabled by default; unknown or invalid readings show a gray battery and `--`. The displayed percentage is a voltage-based estimate, not a fuel-gauge measurement. Green is above 25%, yellow is 10–25%, red is 0–9%. ADC is sampled every 30 seconds when enabled, not during OTA.
 
 ## Power saving
 
