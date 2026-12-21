@@ -79,10 +79,12 @@ inline Scan scan(){
   s.r04=read<5>(0x04);
   s.d3=read<5>(0xD3);
   for(uint8_t i=0;i<4;i++)s.index[i]=indexed(0xD3,i);
-  const uint8_t ili1[]={0x00,0x93,0x41},ili2[]={0x00,0x93,0x42},st[]={0x85,0x85,0x52};
+  const uint8_t ili1[]={0x00,0x93,0x41},ili2[]={0x00,0x93,0x42},st[]={0x85,0x85,0x52},st_alt[]={0x81,0x81,0xB3};
   bool a=matches(s.d3,ili1,3)||(s.index[2]==0x93&&s.index[3]==0x41);
   bool b=matches(s.d3,ili2,3)||(s.index[2]==0x93&&s.index[3]==0x42);
-  bool c=matches(s.r04,st,3);
+  // Alternate documented ST7789 module ID; includes one-bit shifted reads.
+  // Observed register 04: 40 C0 D9 FF 80 -> 81 81 B3.
+  bool c=matches(s.r04,st,3)||matches(s.r04,st_alt,3);
   if(int(a)+int(b)+int(c)==1)s.model=a?"ILI9341":b?"ILI9342":"ST7789";
   return s;
 }
