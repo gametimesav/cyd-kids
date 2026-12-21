@@ -4,16 +4,16 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.6
+## Current version: 1.1.7
 
-Colorful nine-icon launcher for Story, Science, Pet, Math, Read, Spelling, Games, Store and Settings. New apps have starter pages, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
+Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
 ## Install or migrate
 
 1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
 2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
-4. On the board, open **Settings → Software update**. It checks after network time sync, every six hours, and after waking (rate-limited). Newer matching firmware installs automatically when the device is idle on the lock screen; manual Check for updates and Install update remain available. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
+4. On the board, open **Settings → Update**. It checks after network time sync, every six hours, and after waking (rate-limited). Newer matching firmware installs automatically when the device is idle on the lock screen; manual Check for updates and Install update remain available. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
 The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time and updates; the calculator works offline.
 
@@ -29,7 +29,7 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 ## Power saving
 
-Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In Settings → Battery saver, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Settings → Sleep now works even with Battery Saver off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
+Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In Settings → Battery, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Settings → Sleep works even with Battery Saver off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
 
 ## Local build
 

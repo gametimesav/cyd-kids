@@ -1,9 +1,9 @@
-# CYD v1.1.6 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.7 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.6'
+  firmware_version: '1.1.7'
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -338,6 +338,97 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
+        - lvgl.page.show: pet_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0xC15D73
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 15
+                y: 15
+                width: 11
+                height: 15
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 27
+                y: 10
+                width: 10
+                height: 17
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 39
+                y: 15
+                width: 11
+                height: 15
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 15
+                y: 31
+                width: 34
+                height: 23
+                radius: 12
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Pet
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 82
+        y: 47
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
         - lvgl.page.show: story_page
         widgets:
         - obj:
@@ -443,7 +534,7 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - button:
-        x: 82
+        x: 160
         y: 47
         width: 76
         height: 85
@@ -551,97 +642,6 @@ lvgl:
                 clickable: false
         - label:
             text: Science
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        x: 160
-        y: 47
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: pet_page
-        widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0xC15D73
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets:
-            - obj:
-                x: 15
-                y: 15
-                width: 11
-                height: 15
-                radius: 5
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 27
-                y: 10
-                width: 10
-                height: 17
-                radius: 5
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 39
-                y: 15
-                width: 11
-                height: 15
-                radius: 5
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 15
-                y: 31
-                width: 34
-                height: 23
-                radius: 12
-                bg_color: 0xF5F8FC
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-        - label:
-            text: Pet
             x: 0
             y: 67
             width: 76
@@ -1100,7 +1100,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: store_page
+        - lvgl.page.show: jokes_page
         widgets:
         - obj:
             x: 7
@@ -1108,7 +1108,7 @@ lvgl:
             width: 62
             height: 62
             radius: 15
-            bg_color: 0xB7812A
+            bg_color: 0xD18A31
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1117,25 +1117,63 @@ lvgl:
             clickable: false
             widgets:
             - obj:
-                x: 21
-                y: 10
-                width: 20
-                height: 24
-                radius: 9
-                bg_color: 0
-                bg_opa: TRANSP
-                border_width: 3
+                x: 9
+                y: 9
+                width: 44
+                height: 44
+                radius: 22
+                bg_color: 0xFFE58A
+                bg_opa: COVER
+                border_width: 0
                 pad_all: 0
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-                border_color: 0xF5F8FC
             - obj:
-                x: 12
+                x: 21
                 y: 21
-                width: 38
-                height: 32
-                radius: 6
+                width: 5
+                height: 6
+                radius: 3
+                bg_color: 0x754721
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 36
+                y: 21
+                width: 5
+                height: 6
+                radius: 3
+                bg_color: 0x754721
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 20
+                y: 34
+                width: 22
+                height: 9
+                radius: 4
+                bg_color: 0x754721
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 23
+                y: 34
+                width: 16
+                height: 3
+                radius: 1
                 bg_color: 0xF5F8FC
                 bg_opa: COVER
                 border_width: 0
@@ -1143,34 +1181,8 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            - obj:
-                x: 21
-                y: 30
-                width: 4
-                height: 4
-                radius: 2
-                bg_color: 0x93572A
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 37
-                y: 30
-                width: 4
-                height: 4
-                radius: 2
-                bg_color: 0x93572A
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
         - label:
-            text: Store
+            text: Jokes
             x: 0
             y: 67
             width: 76
@@ -1302,416 +1314,572 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Pet
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: &id001
+            - obj:
+                x: 15
+                y: 24
+                width: 32
+                height: 25
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 20
+                y: 17
+                width: 22
+                height: 10
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 25
+                y: 12
+                width: 12
+                height: 8
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 27
+                y: 34
+                width: 8
+                height: 15
+                radius: 2
+                bg_color: 0x23364A
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Pet
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0xF09AAF
-        long_mode: CLIP
-    - label:
-        text: Your virtual pet will live here.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: story_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Story
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Story
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0xF4B961
-        long_mode: CLIP
-    - label:
-        text: Short stories will live here.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: science_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Science
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Science
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0x83E7EE
-        long_mode: CLIP
-    - label:
-        text: Explore the world with science activities.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: math_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Math
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Math
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0x8BE4A6
-        long_mode: CLIP
-    - label:
-        text: Practice numbers and arithmetic.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: read_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Read
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Read
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0x91C6F9
-        long_mode: CLIP
-    - label:
-        text: Reading practice will live here.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: spelling_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Spelling
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Spelling
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0xE1B3F6
-        long_mode: CLIP
-    - label:
-        text: Practice letters and words.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: games_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Games
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Games
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0xC0A9F5
-        long_mode: CLIP
-    - label:
-        text: Fun mini-games will live here.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
-  - id: store_page
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+  - id: jokes_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
+    - label:
+        text: Jokes
         x: 10
-        y: 9
-        width: 60
-        height: 35
-        bg_color: 0x23364A
-        bg_opa: COVER
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Coming soon
+        x: 10
+        y: 127
+        width: 220
+        text_font: montserrat_18
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
         border_width: 0
-        radius: 10
+        radius: 12
         pad_all: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets: *id001
         - label:
             text: Home
-            align: CENTER
-            text_font: montserrat_14
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
             text_color: 0xF5F8FC
-    - label:
-        text: Store
-        x: 80
-        y: 15
-        width: 150
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        long_mode: CLIP
-    - label:
-        text: Coming soon
-        x: 10
-        y: 112
-        width: 220
-        text_font: montserrat_24
-        text_align: CENTER
-        text_color: 0xF2C977
-        long_mode: CLIP
-    - label:
-        text: A future in-game rewards shop. No real purchases.
-        x: 18
-        y: 157
-        width: 204
-        text_font: montserrat_14
-        text_align: CENTER
-        text_color: 0xA6BACD
-        long_mode: WRAP
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
   - id: clock_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -2241,6 +2409,683 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
+    - label:
+        text: Settings
+        x: 10
+        y: 10
+        width: 220
+        text_font: montserrat_24
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: v${firmware_version}
+        x: 0
+        y: 33
+        width: 240
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
+    - button:
+        x: 4
+        y: 47
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: brightness_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0xC68B32
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 20
+                y: 20
+                width: 22
+                height: 22
+                radius: 11
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 29
+                y: 7
+                width: 4
+                height: 8
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 29
+                y: 47
+                width: 4
+                height: 8
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 7
+                y: 29
+                width: 8
+                height: 4
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 47
+                y: 29
+                width: 8
+                height: 4
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 13
+                y: 13
+                width: 6
+                height: 6
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 43
+                y: 13
+                width: 6
+                height: 6
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 13
+                y: 43
+                width: 6
+                height: 6
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 43
+                y: 43
+                width: 6
+                height: 6
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Brightness
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 82
+        y: 47
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: wifi_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3776B6
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 10
+                y: 13
+                width: 42
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 17
+                y: 24
+                width: 28
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 24
+                y: 35
+                width: 14
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 28
+                y: 46
+                width: 6
+                height: 6
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Wi-Fi
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 160
+        y: 47
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: ota_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x2465A5
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 27
+                y: 10
+                width: 8
+                height: 27
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 18
+                y: 30
+                width: 26
+                height: 7
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 23
+                y: 37
+                width: 16
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 10
+                y: 48
+                width: 42
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Update
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 4
+        y: 135
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: power_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x287B45
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 9
+                y: 18
+                width: 42
+                height: 27
+                radius: 5
+                bg_color: 0
+                bg_opa: TRANSP
+                border_width: 3
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+                border_color: 0xF5F8FC
+            - obj:
+                x: 52
+                y: 26
+                width: 4
+                height: 11
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 14
+                y: 23
+                width: 26
+                height: 17
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Battery
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 82
+        y: 135
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: screen_sleep
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x67518E
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 12
+                y: 10
+                width: 42
+                height: 42
+                radius: 21
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 26
+                y: 6
+                width: 30
+                height: 32
+                radius: 16
+                bg_color: 0x67518E
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Sleep
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 160
+        y: 135
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: touch_cal_start
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x168A91
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 12
+                y: 12
+                width: 38
+                height: 38
+                radius: 18
+                bg_color: 0
+                bg_opa: TRANSP
+                border_width: 3
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+                border_color: 0xF5F8FC
+            - obj:
+                x: 23
+                y: 23
+                width: 16
+                height: 16
+                radius: 8
+                bg_color: 0
+                bg_opa: TRANSP
+                border_width: 3
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+                border_color: 0xF5F8FC
+            - obj:
+                x: 28
+                y: 28
+                width: 6
+                height: 6
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Calibrate
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 160
+        y: 223
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3D5877
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 15
+                y: 24
+                width: 32
+                height: 25
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 20
+                y: 17
+                width: 22
+                height: 10
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 25
+                y: 12
+                width: 12
+                height: 8
+                radius: 3
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 27
+                y: 34
+                width: 8
+                height: 15
+                radius: 2
+                bg_color: 0x23364A
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        - label:
+            text: Home
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+  - id: brightness_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
     - button:
         x: 10
         y: 9
@@ -2254,16 +3099,16 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: home_page
+        - lvgl.page.show: settings_page
         widgets:
         - label:
-            text: Home
+            text: Back
             align: CENTER
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
     - label:
-        text: Settings
+        text: Brightness
         x: 80
         y: 9
         width: 150
@@ -2272,16 +3117,9 @@ lvgl:
         text_align: LEFT
         long_mode: CLIP
     - label:
-        text: "v${firmware_version}"
-        x: 80
-        y: 34
-        width: 150
-        text_font: montserrat_12
-        text_color: 0xA6BACD
-    - label:
         text: Display brightness
         x: 12
-        y: 57
+        y: 80
         width: 220
         text_color: 0xF5F8FC
         text_font: montserrat_18
@@ -2290,23 +3128,58 @@ lvgl:
     - slider:
         id: brightness_slider
         x: 18
-        y: 91
+        y: 120
         width: 204
         height: 18
         min_value: 15
         max_value: 100
         value: 80
         on_change:
-        - lambda: 'id(wake_brightness) = x / 100.0f;'
+        - lambda: id(wake_brightness) = x / 100.0f;
         - light.turn_on:
             id: backlight
-            brightness: !lambda |-
-              return x / 100.0f;
+            brightness: !lambda 'return x / 100.0f;'
             transition_length: 0s
+  - id: wifi_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+    - label:
+        text: Wi-Fi
+        x: 80
+        y: 9
+        width: 150
+        text_color: 0xF5F8FC
+        text_font: montserrat_20
+        text_align: LEFT
+        long_mode: CLIP
     - label:
         text: Wi-Fi offline
         x: 12
-        y: 112
+        y: 90
         width: 220
         text_color: 0xF5F8FC
         text_font: montserrat_16
@@ -2316,94 +3189,13 @@ lvgl:
     - label:
         text: 'IP: --'
         x: 12
-        y: 131
+        y: 117
         width: 220
         text_color: 0xA6BACD
         text_font: montserrat_14
         text_align: LEFT
         long_mode: CLIP
         id: settings_ip
-    - button:
-        x: 12
-        y: 153
-        width: 216
-        height: 37
-        bg_color: 0x2465A5
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: ota_page
-        widgets:
-        - label:
-            text: Software update
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - button:
-        x: 12
-        y: 234
-        width: 216
-        height: 36
-        bg_color: 0x2465A5
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: power_page
-        widgets:
-        - label:
-            text: Battery saver
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-    - button:
-        x: 12
-        y: 274
-        width: 216
-        height: 36
-        bg_color: 0x168A91
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: screen_sleep
-        widgets:
-        - label:
-            text: Sleep now
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
-            text_align: CENTER
-    - button:
-        x: 12
-        y: 194
-        width: 216
-        height: 36
-        bg_color: 0x168A91
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: touch_cal_start
-        widgets:
-        - label:
-            text: Calibrate touch
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
   - id: power_page
     bg_color: 0x111D2D
     bg_opa: COVER

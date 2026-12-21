@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.7
+- Pet first, Jokes replaces Store.
+- Matching nine-slot app submenus; only actual functions are shown and unused slots remain empty.
+- Settings now has Brightness, Wi-Fi, Update, Battery, Sleep, Calibrate and Home icons. Existing functional detail screens and OTA behavior remain intact.
+
 ## v1.1.6
 - Nine app icons: Story, Science, Pet, Math, Read, Spelling, Games, Store and Settings.
 - Story and Science replace Clock and Calculator shortcuts; Math replaces Learn; Read and Spelling added. New educational apps open starter pages.
