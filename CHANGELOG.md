@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.6
+- Nine app icons: Story, Science, Pet, Math, Read, Spelling, Games, Store and Settings.
+- Story and Science replace Clock and Calculator shortcuts; Math replaces Learn; Read and Spelling added. New educational apps open starter pages.
+- Preserve automatic OTA, sleep, calibration and existing app pages.
+
 ## v1.1.5
 - Added Pet, Learn, Games and Store icons and offline starter pages.
 - Removed manual Lock launcher icon; automatic lock and sleep remain enabled.

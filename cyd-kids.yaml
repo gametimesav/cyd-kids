@@ -1,9 +1,9 @@
-# CYD v1.1.5 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.6 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
   device_name: cyd-kids
-  firmware_version: '1.1.5'
+  firmware_version: '1.1.6'
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -338,7 +338,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: clock_page
+        - lvgl.page.show: story_page
         widgets:
         - obj:
             x: 7
@@ -346,7 +346,7 @@ lvgl:
             width: 62
             height: 62
             radius: 15
-            bg_color: 0x168A91
+            bg_color: 0xCE8B45
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -355,11 +355,11 @@ lvgl:
             clickable: false
             widgets:
             - obj:
-                x: 10
-                y: 10
-                width: 43
-                height: 43
-                radius: 21
+                x: 13
+                y: 9
+                width: 36
+                height: 45
+                radius: 5
                 bg_color: 0xF5F8FC
                 bg_opa: COVER
                 border_width: 0
@@ -368,12 +368,25 @@ lvgl:
                 scrollable: false
                 clickable: false
             - obj:
-                x: 30
-                y: 16
-                width: 3
-                height: 15
-                radius: 1
-                bg_color: 0x17383C
+                x: 13
+                y: 10
+                width: 6
+                height: 43
+                radius: 3
+                bg_color: 0xCE8B45
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 24
+                y: 18
+                width: 18
+                height: 18
+                radius: 5
+                bg_color: 0xF4B961
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
@@ -382,11 +395,24 @@ lvgl:
                 clickable: false
             - obj:
                 x: 30
-                y: 30
-                width: 12
+                y: 22
+                width: 6
+                height: 10
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 26
+                y: 26
+                width: 14
                 height: 3
                 radius: 1
-                bg_color: 0x17383C
+                bg_color: 0xF5F8FC
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
@@ -394,64 +420,12 @@ lvgl:
                 scrollable: false
                 clickable: false
             - obj:
-                x: 30
-                y: 29
-                width: 4
-                height: 4
-                radius: 2
-                bg_color: 0x17383C
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 30
-                y: 13
-                width: 2
-                height: 2
+                x: 24
+                y: 43
+                width: 18
+                height: 3
                 radius: 1
-                bg_color: 0x528385
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 30
-                y: 46
-                width: 2
-                height: 2
-                radius: 1
-                bg_color: 0x528385
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 13
-                y: 30
-                width: 2
-                height: 2
-                radius: 1
-                bg_color: 0x528385
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 46
-                y: 30
-                width: 2
-                height: 2
-                radius: 1
-                bg_color: 0x528385
+                bg_color: 0xCE8B45
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
@@ -459,7 +433,7 @@ lvgl:
                 scrollable: false
                 clickable: false
         - label:
-            text: Clock
+            text: Story
             x: 0
             y: 67
             width: 76
@@ -481,7 +455,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: calc_page
+        - lvgl.page.show: science_page
         widgets:
         - obj:
             x: 7
@@ -489,7 +463,7 @@ lvgl:
             width: 62
             height: 62
             radius: 15
-            bg_color: 0xC26732
+            bg_color: 0x258B9F
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -498,25 +472,12 @@ lvgl:
             clickable: false
             widgets:
             - obj:
-                x: 14
-                y: 7
-                width: 34
-                height: 47
-                radius: 7
-                bg_color: 0x602F18
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - obj:
-                x: 18
-                y: 12
-                width: 25
-                height: 10
+                x: 25
+                y: 8
+                width: 12
+                height: 23
                 radius: 3
-                bg_color: 0xFFE0AB
+                bg_color: 0xF5F8FC
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
@@ -524,99 +485,72 @@ lvgl:
                 scrollable: false
                 clickable: false
             - obj:
-                x: 18
+                x: 22
+                y: 8
+                width: 18
+                height: 5
+                radius: 2
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 13
                 y: 25
-                width: 12
-                height: 11
-                radius: 3
-                bg_color: 0xFFEFCD
+                width: 36
+                height: 28
+                radius: 13
+                bg_color: 0xF5F8FC
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
                 shadow_width: 0
                 scrollable: false
                 clickable: false
-            - label:
-                text: +
+            - obj:
                 x: 18
+                y: 36
+                width: 26
+                height: 12
+                radius: 6
+                bg_color: 0x45C0CA
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 24
+                y: 29
+                width: 5
+                height: 5
+                radius: 2
+                bg_color: 0x45C0CA
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 34
                 y: 24
-                width: 12
-                text_font: montserrat_12
-                text_color: 0x602F18
-                text_align: CENTER
-                long_mode: CLIP
-                clickable: false
-            - obj:
-                x: 32
-                y: 25
-                width: 12
-                height: 11
-                radius: 3
-                bg_color: 0xFFEFCD
+                width: 4
+                height: 4
+                radius: 2
+                bg_color: 0x45C0CA
                 bg_opa: COVER
                 border_width: 0
                 pad_all: 0
                 shadow_width: 0
                 scrollable: false
-                clickable: false
-            - label:
-                text: '-'
-                x: 32
-                y: 24
-                width: 12
-                text_font: montserrat_12
-                text_color: 0x602F18
-                text_align: CENTER
-                long_mode: CLIP
-                clickable: false
-            - obj:
-                x: 18
-                y: 38
-                width: 12
-                height: 11
-                radius: 3
-                bg_color: 0xFFEFCD
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - label:
-                text: x
-                x: 18
-                y: 37
-                width: 12
-                text_font: montserrat_12
-                text_color: 0x602F18
-                text_align: CENTER
-                long_mode: CLIP
-                clickable: false
-            - obj:
-                x: 32
-                y: 38
-                width: 12
-                height: 11
-                radius: 3
-                bg_color: 0xFCB965
-                bg_opa: COVER
-                border_width: 0
-                pad_all: 0
-                shadow_width: 0
-                scrollable: false
-                clickable: false
-            - label:
-                text: '='
-                x: 32
-                y: 37
-                width: 12
-                text_font: montserrat_12
-                text_color: 0x602F18
-                text_align: CENTER
-                long_mode: CLIP
                 clickable: false
         - label:
-            text: Calculator
+            text: Science
             x: 0
             y: 67
             width: 76
@@ -729,7 +663,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: learn_page
+        - lvgl.page.show: math_page
         widgets:
         - obj:
             x: 7
@@ -738,6 +672,137 @@ lvgl:
             height: 62
             radius: 15
             bg_color: 0x287B45
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 10
+                y: 10
+                width: 19
+                height: 19
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: +
+                x: 10
+                y: 10
+                width: 19
+                text_font: montserrat_16
+                text_color: 0x287B45
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+            - obj:
+                x: 33
+                y: 10
+                width: 19
+                height: 19
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: '-'
+                x: 33
+                y: 10
+                width: 19
+                text_font: montserrat_16
+                text_color: 0x287B45
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+            - obj:
+                x: 10
+                y: 33
+                width: 19
+                height: 19
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: x
+                x: 10
+                y: 33
+                width: 19
+                text_font: montserrat_16
+                text_color: 0x287B45
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+            - obj:
+                x: 33
+                y: 33
+                width: 19
+                height: 19
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: '='
+                x: 33
+                y: 33
+                width: 19
+                text_font: montserrat_16
+                text_color: 0x287B45
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+        - label:
+            text: Math
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 82
+        y: 135
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: read_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x3776B6
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -824,7 +889,7 @@ lvgl:
                 scrollable: false
                 clickable: false
         - label:
-            text: Learn
+            text: Read
             x: 0
             y: 67
             width: 76
@@ -834,8 +899,93 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - button:
-        x: 82
+        x: 160
         y: 135
+        width: 76
+        height: 85
+        bg_color: 0x111D2D
+        bg_opa: TRANSP
+        border_width: 0
+        radius: 12
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: spelling_page
+        widgets:
+        - obj:
+            x: 7
+            y: 2
+            width: 62
+            height: 62
+            radius: 15
+            bg_color: 0x9856BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            widgets:
+            - obj:
+                x: 6
+                y: 16
+                width: 23
+                height: 28
+                radius: 5
+                bg_color: 0xF9DF97
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: A
+                x: 6
+                y: 20
+                width: 23
+                text_font: montserrat_20
+                text_color: 0x6C3A88
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+            - obj:
+                x: 32
+                y: 16
+                width: 24
+                height: 28
+                radius: 5
+                bg_color: 0xF5F8FC
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - label:
+                text: B
+                x: 32
+                y: 20
+                width: 24
+                text_font: montserrat_20
+                text_color: 0x6C3A88
+                text_align: CENTER
+                long_mode: CLIP
+                clickable: false
+        - label:
+            text: Spelling
+            x: 0
+            y: 67
+            width: 76
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 4
+        y: 223
         width: 76
         height: 85
         bg_color: 0x111D2D
@@ -938,8 +1088,8 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - button:
-        x: 160
-        y: 135
+        x: 82
+        y: 223
         width: 76
         height: 85
         bg_color: 0x111D2D
@@ -1030,7 +1180,7 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - button:
-        x: 82
+        x: 160
         y: 223
         width: 76
         height: 85
@@ -1198,7 +1348,7 @@ lvgl:
         text_align: CENTER
         text_color: 0xA6BACD
         long_mode: WRAP
-  - id: learn_page
+  - id: story_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
@@ -1225,7 +1375,111 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
     - label:
-        text: Learn
+        text: Story
+        x: 80
+        y: 15
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        long_mode: CLIP
+    - label:
+        text: Coming soon
+        x: 10
+        y: 112
+        width: 220
+        text_font: montserrat_24
+        text_align: CENTER
+        text_color: 0xF4B961
+        long_mode: CLIP
+    - label:
+        text: Short stories will live here.
+        x: 18
+        y: 157
+        width: 204
+        text_font: montserrat_14
+        text_align: CENTER
+        text_color: 0xA6BACD
+        long_mode: WRAP
+  - id: science_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+    - label:
+        text: Science
+        x: 80
+        y: 15
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        long_mode: CLIP
+    - label:
+        text: Coming soon
+        x: 10
+        y: 112
+        width: 220
+        text_font: montserrat_24
+        text_align: CENTER
+        text_color: 0x83E7EE
+        long_mode: CLIP
+    - label:
+        text: Explore the world with science activities.
+        x: 18
+        y: 157
+        width: 204
+        text_font: montserrat_14
+        text_align: CENTER
+        text_color: 0xA6BACD
+        long_mode: WRAP
+  - id: math_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+    - label:
+        text: Math
         x: 80
         y: 15
         width: 150
@@ -1242,7 +1496,111 @@ lvgl:
         text_color: 0x8BE4A6
         long_mode: CLIP
     - label:
-        text: Learning activities will live here.
+        text: Practice numbers and arithmetic.
+        x: 18
+        y: 157
+        width: 204
+        text_font: montserrat_14
+        text_align: CENTER
+        text_color: 0xA6BACD
+        long_mode: WRAP
+  - id: read_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+    - label:
+        text: Read
+        x: 80
+        y: 15
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        long_mode: CLIP
+    - label:
+        text: Coming soon
+        x: 10
+        y: 112
+        width: 220
+        text_font: montserrat_24
+        text_align: CENTER
+        text_color: 0x91C6F9
+        long_mode: CLIP
+    - label:
+        text: Reading practice will live here.
+        x: 18
+        y: 157
+        width: 204
+        text_font: montserrat_14
+        text_align: CENTER
+        text_color: 0xA6BACD
+        long_mode: WRAP
+  - id: spelling_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x23364A
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+    - label:
+        text: Spelling
+        x: 80
+        y: 15
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        long_mode: CLIP
+    - label:
+        text: Coming soon
+        x: 10
+        y: 112
+        width: 220
+        text_font: montserrat_24
+        text_align: CENTER
+        text_color: 0xE1B3F6
+        long_mode: CLIP
+    - label:
+        text: Practice letters and words.
         x: 18
         y: 157
         width: 204
