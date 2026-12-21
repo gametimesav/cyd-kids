@@ -1,40 +1,34 @@
-# Web Installer
-https://gametimesav.github.io/cyd-kids/?utm_source=chatgpt.com
-
-
 # CYD Kids
 
-Standalone touchscreen firmware for the ESP32 CYD 2.8-inch board. The interface is designed for a small, simple device with no browser, messaging, social apps, or cellular service.
+[Web installer](https://gametimesav.github.io/cyd-kids/)
 
-## Current version: 1.0.2
+Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-- ESP32-2432S028 dual-USB ST7789V variant (240 × 320 portrait).
-- Display and touch rotated 180° with LVGL hardware rotation.
-- Tap-to-unlock screen, clock, calculator and settings.
-- Large touch targets and adjustable backlight.
-- Five-point on-device touchscreen calibration, with saved calibration.
-- Wi-Fi for time synchronization and password-protected local OTA updates.
-- No weather, calendar, stopwatch or external weather API calls.
+## Current version: 1.1.0
 
-The lock screen is decorative, not an authentication mechanism or parental-control system. Use a trusted local network. The project does not implement an internet browser.
+Clock, calculator, settings, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
-## Installation
+## Install or migrate
 
-1. Use ESPHome Device Builder 2026.12 or newer.
-2. Create a device or replace the existing device YAML with [cyd-kids.yaml](cyd-kids.yaml). The internal device name is `pocket-cyd` for compatibility with previous OTA installations.
-3. Copy the missing keys from [secrets.example.yaml](secrets.example.yaml) into your local ESPHome `secrets.yaml`. Replace placeholders with your own credentials. Never commit your actual secrets.
-4. Validate and install via USB, or use local OTA if the previous firmware is already on the board.
-5. If needed, follow the five on-screen calibration targets: hold each target briefly and release. Wait 10 seconds after success before disconnecting power.
+1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
+2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
+3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
+4. On the board, open **Settings → Software update**. It checks after network time sync and every six hours; tap Check for updates to check now. Tap Install update to install a newer matching version. Keep power connected until it restarts.
 
-### Touch troubleshooting
+The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time and updates; the calculator works offline.
 
-- Open Settings → Calibrate touch if coordinates are offset or reversed.
-- If tapping is unreliable, the default touch polling interval is 20 ms and threshold is 250. Raise `touch_pressure` slightly if phantom touches appear, or lower it cautiously if normal touches are missed.
-- If you cannot open Settings, set `force_touch_calibration: "true"` in the substitutions and reinstall. Once calibrated, set it back to `"false"` and reinstall to keep the saved calibration.
-- Do not add a second rotation to the display component: LVGL handles both display rotation and touch rotation.
+## Publish an update
 
-### Validation
+Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all three display variants. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
 
-Version 1.0.2 passed ESPHome 2026.12.2 configuration validation, C++ generation and host tests of the calibration math across all eight axis/mirroring combinations. Full target compilation and physical testing of this particular version were not yet verified.
+- [ST7789 OTA manifest](https://gametimesav.github.io/cyd-kids/st7789.ota.json)
+- [ILI9341 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341.ota.json)
+- [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
 
-See [CHANGELOG.md](CHANGELOG.md) for project history.
+For USB recovery, use the web installer. No automatic reboot/install without selecting Install update.
+
+## Local build
+
+Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
+
+The lock screen is decorative, not an authentication or parental-control mechanism. Physical OTA testing is required after the initial migration.

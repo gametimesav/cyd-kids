@@ -5,15 +5,15 @@ The webpage is an adult-facing utility for blank CYD 2.8-inch boards. It does no
 ## Use a built bundle
 
 1. Download the completed `cyd-kids-installer` artifact from the repository's Factory installer build workflow.
-2. Unzip it into a folder. It contains `index.html`, four manifests, four merged factory binaries, this guide and `start-installer.py`.
+2. Unzip it into a folder. It contains `index.html`, four USB manifests, four merged factory binaries, three OTA manifests, three OTA application binaries, this guide and `start-installer.py`.
 3. Run `python3 start-installer.py` (or `python start-installer.py` on Windows). Open the localhost address it prints in desktop Chrome or Edge. The site needs internet access to load ESP Web Tools. Keep the server running while flashing.
 4. Connect a new board using a USB data cable. Confirm the factory-board warning.
-5. If the display model is unknown, click **Install detector**, complete the temporary installation, close the installer dialog, and click **Read display ID**; select the same port. The detector reads display registers over the LCD SPI MISO pin and reports only known signatures. Some displays are unreadable or use unknown module IDs; manually choose a verified model in that case.
+5. If the display model is unknown, click **Start detection**, complete the temporary installation, and close the dialog. The installer reads automatically; if needed use **Read manually** on the same port. The detector reads display registers over the LCD SPI MISO pin and reports only known signatures. Some displays are unreadable or use unknown module IDs; manually choose a verified model in that case.
 6. Select/confirm ILI9341, ST7789V or ILI9342, then click **Install firmware**. The install dialog writes the merged binary at offset zero. Use Chrome/Edge's serial device picker. Leave the board plugged in until the installer finishes.
 7. Configure Wi-Fi through the install dialog using Improv Serial. The clock needs internet for its initial time synchronization. The calculator works offline.
 8. Follow the touch targets on first boot. The factory firmware has the 180° LVGL screen orientation.
 
-Factory images include **no real credentials and no network OTA listener**. They use a MAC-suffixed device name and serial-only Wi-Fi provisioning. To enable local OTA with a unique password, build a personalized copy of the repository's main `cyd-kids.yaml` with your own ignored secrets. Factory updates can also be performed again over USB. The installer is not a backup or recovery tool — do not erase a configured board if you need its files or settings.
+Factory images include **no real credentials and no inbound OTA listener**. They use a MAC-suffixed device name and serial-only Wi-Fi provisioning. Version 1.1.0 and newer download controller-specific updates directly from GitHub Pages over verified HTTPS. After joining Wi-Fi, open Settings → Software update to check and install a newer release. Checks also run automatically every six hours. Keep power connected until the board restarts. USB installation remains a recovery method; do not erase a configured board if you need its settings.
 
 ## Build locally
 

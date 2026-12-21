@@ -1,14 +1,20 @@
-# CYD v1.0.2 | ST7789V | 180-degree portrait | simplified child launcher
+# CYD v1.1.0 | ST7789V | 180-degree portrait | simplified child launcher
 # LVGL rotates display AND touch coordinates. Existing calibration remains valid.
 # If necessary, force_touch_calibration: "true" and reinstall, then set false again.
 substitutions:
-  device_name: pocket-cyd
+  device_name: cyd-kids
+  firmware_version: '1.1.0'
+  ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '250'
   force_touch_calibration: 'false'
 esphome:
   name: ${device_name}
-  friendly_name: Pocket CYD
+  friendly_name: CYD Kids
+  name_add_mac_suffix: true
+  project:
+    name: gametimesav.cyd-kids
+    version: ${firmware_version}
   min_version: 2026.12.0
   on_boot:
     priority: -100
@@ -23,25 +29,43 @@ esp32:
 logger:
   level: INFO
 wifi:
-  ssid: !secret 'wifi_ssid'
-  password: !secret 'wifi_password'
   reboot_timeout: 0s
-  ap:
-    ssid: Pocket Setup
-    password: !secret 'pocket_setup_password'
-captive_portal: {}
+improv_serial: {}
 text_sensor:
 - platform: wifi_info
   ip_address:
     id: ip_info
     internal: true
+http_request:
+  verify_ssl: true
+  timeout: 15s
+  follow_redirects: false
 ota:
-- platform: esphome
-  password: !secret 'pocket_ota_password'
+- platform: http_request
+  id: github_ota
+  on_error:
+    then:
+    - lambda: |-
+        id(ota_failed) = true;
+        id(ota_installing) = false;
+update:
+- platform: http_request
+  id: firmware_update
+  internal: true
+  source: https://gametimesav.github.io/cyd-kids/${ota_variant}.ota.json
+  update_interval: never
 time:
 - platform: sntp
   id: net_time
   timezone: America/New_York
+  on_time_sync:
+    then:
+    - if:
+        condition:
+          lambda: 'return !id(ota_initial_check) && !id(touch_cal_active);'
+        then:
+        - lambda: 'id(ota_initial_check) = true;'
+        - script.execute: ota_check
 spi:
 - id: lcd_spi
   clk_pin: 14
@@ -119,6 +143,18 @@ light:
   initial_state:
     brightness: 80%
 globals:
+- id: ota_initial_check
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: ota_failed
+  type: bool
+  restore_value: false
+  initial_value: 'false'
+- id: ota_installing
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 - id: touch_cal_data
   type: int16_t[8]
   restore_value: true
@@ -943,6 +979,26 @@ lvgl:
         id: settings_ip
     - button:
         x: 12
+        y: 191
+        width: 216
+        height: 28
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: ota_page
+        widgets:
+        - label:
+            text: Software update
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - button:
+        x: 12
         y: 270
         width: 216
         height: 40
@@ -982,6 +1038,103 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
+  - id: ota_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 10
+        y: 9
+        width: 60
+        height: 35
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - label:
+        text: Updates
+        x: 82
+        y: 15
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+    - label:
+        text: "Version ${firmware_version}"
+        x: 12
+        y: 63
+        width: 216
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+    - label:
+        id: ota_status
+        text: Checking requires Wi-Fi
+        x: 12
+        y: 100
+        width: 216
+        text_font: montserrat_16
+        text_color: 0xA6BACD
+        long_mode: WRAP
+    - button:
+        x: 12
+        y: 162
+        width: 216
+        height: 48
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: ota_check
+        widgets:
+        - label:
+            text: Check for updates
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - button:
+        x: 12
+        y: 220
+        width: 216
+        height: 48
+        bg_color: 0x168A91
+        bg_opa: COVER
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: ota_install
+        widgets:
+        - label:
+            text: Install update
+            align: CENTER
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+    - label:
+        text: Keep USB power connected
+        x: 12
+        y: 282
+        width: 216
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
   - id: touch_cal_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -1056,6 +1209,38 @@ lvgl:
             scrollable: false
             clickable: false
 script:
+- id: ota_check
+  mode: single
+  then:
+  - if:
+      condition:
+        lambda: 'return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() && !id(touch_cal_active) && !id(ota_installing);'
+      then:
+      - lambda: 'id(ota_failed) = false;'
+      - update.check: firmware_update
+- id: ota_install
+  mode: single
+  then:
+  - if:
+      condition:
+        and:
+        - wifi.connected:
+        - update.is_available: firmware_update
+        - lambda: |-
+            if(id(ota_installing) || id(touch_cal_active) || !id(net_time).now().is_valid()) return false;
+            auto &u=id(firmware_update).update_info;
+            unsigned a,b,c,d,e,f; char extra;
+            if(sscanf(u.latest_version.c_str(),"%u.%u.%u%c",&a,&b,&c,&extra)!=3 ||
+               sscanf("${firmware_version}","%u.%u.%u%c",&d,&e,&f,&extra)!=3) return false;
+            if(!(a>d || (a==d && (b>e || (b==e && c>f))))) return false;
+            return u.firmware_url == std::string("https://gametimesav.github.io/cyd-kids/${ota_variant}.")+u.latest_version+".ota.bin";
+      then:
+      - lambda: |-
+          id(ota_failed) = false;
+          id(ota_installing) = true;
+          lv_label_set_text(id(ota_status), "Installing - keep powered");
+      - delay: 500ms
+      - update.perform: firmware_update
 - id: calc_key
   parameters:
     key: string
@@ -1191,8 +1376,22 @@ script:
       ESP_LOGW("pocket_cal","Calibration timed out; previous settings restored");
   - lvgl.page.show: lock_page
 interval:
+- interval: 6h
+  then:
+  - script.execute: ota_check
 - interval: 1s
   then:
+  - lvgl.label.update:
+      id: ota_status
+      text: !lambda |-
+        if(id(ota_installing)) return std::string("Installing - keep powered");
+        if(id(ota_failed)) return std::string("Update failed - try again");
+        if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
+        if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
+        auto &u=id(firmware_update);
+        if(u.state==update::UPDATE_STATE_AVAILABLE) return std::string("Available: ")+u.update_info.latest_version;
+        if(u.state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
+        return std::string("Tap Check for updates");
   - lvgl.label.update:
       id: lock_clock
       text: !lambda |-

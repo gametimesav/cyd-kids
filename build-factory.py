@@ -4,6 +4,8 @@ Run from any directory using Python 3.12+, ESPHome 2026.12.2.
 """
 import argparse
 import json
+import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -11,7 +13,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.2"
+
 MODELS = {"ili9341": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342"}
 class Tagged(str):
     pass
@@ -34,6 +36,9 @@ Loader.add_constructor("tag:yaml.org,2002:int",int_constructor)
 Dumper.add_representer(Lambda,lambda d,v:d.represent_scalar("!lambda",v,style="|"))
 Dumper.add_representer(Secret,lambda d,v:d.represent_scalar("!secret",v))
 Dumper.add_representer(Hex,lambda d,v:d.represent_scalar("tag:yaml.org,2002:int",v))
+VERSION = str(yaml.load((ROOT/"cyd-kids.yaml").read_text(),Loader=Loader)["substitutions"]["firmware_version"])
+if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
+    raise ValueError("Firmware version must be MAJOR.MINOR.PATCH")
 def build_config(variant, work):
     work.mkdir(parents=True,exist_ok=True)
     if variant == "probe":
@@ -46,11 +51,10 @@ def build_config(variant, work):
     cfg["esphome"]["friendly_name"]="CYD Kids"
     cfg["esphome"]["name_add_mac_suffix"]=True
     cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":VERSION}
-    # Serial-only Wi-Fi provisioning. No default access-point or OTA secrets.
-    cfg["wifi"]={"reboot_timeout":"0s"}
-    cfg["improv_serial"]={}
-    cfg.pop("captive_portal",None)
-    cfg.pop("ota",None)
+    # Every factory image pulls only its own controller's OTA manifest.
+    cfg["substitutions"]["ota_variant"]=variant
+    assert "api" not in cfg and "mqtt" not in cfg
+    assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
     if "!secret" in source:
         raise RuntimeError("Refusing to build factory firmware with secret references")
@@ -83,6 +87,18 @@ def main():
             raise RuntimeError(f"Expected one merged factory binary for {name}, got {merged}")
         shutil.copyfile(merged[0],out/(name+".factory.bin"))
         (out/(name+".json")).write_text(json.dumps(manifest(name),indent=2)+"\n")
+        if name != "probe":
+            ota=list((work/".esphome"/"build").rglob("firmware.ota.bin"))
+            if len(ota)!=1 or ota[0].stat().st_size<100000:
+                raise RuntimeError(f"Expected one OTA application image for {name}, got {ota}")
+            filename=f"{name}.{VERSION}.ota.bin"
+            shutil.copyfile(ota[0],out/filename)
+            digest=hashlib.md5((out/filename).read_bytes()).hexdigest()
+            data={"name":"CYD Kids "+name.upper(),"version":VERSION,
+                  "builds":[{"chipFamily":"ESP32","ota":{"path":"https://gametimesav.github.io/cyd-kids/"+filename,
+                    "md5":digest,"release_url":"https://github.com/gametimesav/cyd-kids/blob/main/CHANGELOG.md",
+                    "summary":"CYD Kids "+VERSION}}]}
+            (out/(name+".ota.json")).write_text(json.dumps(data,indent=2)+"\n")
     if not args.validate_only:
         shutil.copyfile(ROOT/"installer.html",out/"index.html")
         shutil.copyfile(ROOT/"installer-guide.md",out/"README.md")

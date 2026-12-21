@@ -17,7 +17,7 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / v1.0.2 · USB fix 1</small></header>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>CYD Kids</div><small>Factory installer / GitHub OTA</small></header>
 <main><div class="intro"><div><h1>Get a new board ready.</h1><p>Identify the display controller and install the matching firmware over USB.</p></div><span class="tag" id="browser-status" role="status">Checking browser…</span></div>
 <div class="layout"><div class="flow">
 <section class="step"><span class="num" aria-hidden="true">1</span><div>
@@ -42,11 +42,11 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342</li><li>USB serial via a data cable</li></ul></section>
 <section><h3>Installer files</h3><div class="ready" id="files-status" role="status">Checking firmware manifests…</div></section>
 <section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If USB stays busy, close the install dialog and other serial monitors, unplug and reconnect the board, then click Read manually. No need to reinstall the detector.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
-</aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi or OTA passwords; updates are by USB unless a personalized OTA configuration is installed.</p></main>
+</aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi credentials. After initial USB installation, use Settings → Software update on the device to install GitHub OTA updates.</p></main>
 <script>
 "use strict";
 const models={ili9341:"ILI9341",st7789:"ST7789V",ili9342:"ILI9342"};
-const available=new Set();
+const available=new Set(), versions={};
 const $=id=>document.getElementById(id);
 const consent=$("consent"), model=$("model"), status=$("detect-status"), log=$("serial-log");
 let reading=false, probeDialogOpen=false, toolReady=false, detected="", browserOK=window.isSecureContext&&"serial" in navigator;
@@ -63,7 +63,7 @@ function refresh(){
   if(model.value&&available.has(model.value)){
     $("firmware-install").setAttribute("manifest",new URL(model.value+".json",location.href).href);
     $("flash-button").textContent="Install "+models[model.value]+" firmware";
-    $("selection-note").textContent=(model.value===detected?"Detected match":"Manually selected")+" • CYD Kids v1.0.2";
+    $("selection-note").textContent=(model.value===detected?"Detected match":"Manually selected")+" • CYD Kids v"+(versions[model.value]||"");
   }else if(model.value){$("selection-note").textContent="Firmware file not available for "+models[model.value]+". Build/download the installer bundle."}
   else{$("selection-note").textContent="No firmware selected."}
 }
@@ -80,7 +80,7 @@ async function checkFiles(){
       if(!part||part.offset!==0||part.path!==name+".factory.bin")throw Error("Unexpected firmware");
       const check=await fetch(new URL(part.path,manifestUrl),{method:"HEAD",cache:"no-store"});
       if(!check.ok||Number(check.headers.get("content-length"))<100000)throw Error("Missing firmware");
-      available.add(name);return name+" — ready";
+      versions[name]=m.version;available.add(name);return name+" — ready";
     }catch{return name+" — not built";}
   }));
   $("files-status").textContent=results.join("\n");
