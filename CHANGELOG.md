@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.4
+- Redesigned the home launcher with four rounded original app icons, large touch targets and text labels.
+- Submenus, display variants, calibration, battery saver and OTA behavior unchanged.
+
 ## v1.1.3
 - Automatically install newer matching OTA releases while idle on the lock screen, with a 15-minute automatic retry delay after an attempt.
 - Battery Saver: dim after 30 seconds, auto-lock after 45 seconds, screen/backlight sleep after 60 seconds by default; touch-to-wake at selected brightness. Persistent saver toggle and 30/60/120/300-second timeout.
