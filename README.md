@@ -4,11 +4,11 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.5
+## Current version: 1.2.6
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
-Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
+Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
 ## Install or migrate
 
@@ -34,14 +34,18 @@ For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and 
 
 Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile automatically uses GPIO34 (onboard 100k/100k divider). Other firmware preserves a previously configured battery source (including GPIO35 external divider); unconfigured standard boards leave the gauge gray. There is no battery selection in Settings. For an existing device using the standard profile without a saved battery source, the verified built-in battery profile must be installed via USB to enable GPIO34. Never connect raw LiPo voltage to an ADC. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
  
+## Parents
+
+The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsuccessful attempts pause entry for 30 seconds. The parent-only page contains the existing automatic sleep controls. Leaving the page or locking/sleeping the device requires entering the PIN again. This fixed firmware PIN is a basic child-access deterrent, not a security boundary; its verifier is public and can be recovered by inspecting the firmware.
+
 ## Learning quizzes
 
-Math, Science, Spelling and Games challenges share the same answer panel. The selected answer is red when incorrect and green when correct. Next stays disabled until the correct answer is selected, and a correct question earns one coin only. Incorrect answers play a short 850 Hz beep via the GPIO26 speaker amplifier (GPIO4 active-low enable on E32R28T; standard boards may also flash their red LED). A compatible speaker must be connected to the board's speaker connector to hear it.
+Math, Science, Spelling and Games challenges share the same answer panel. The selected answer is red when incorrect and green when correct. The full-width Next button stays disabled until the correct answer is selected, and a correct question earns one coin only. Incorrect answers play a short 850 Hz beep via the GPIO26 speaker amplifier (GPIO4 active-low enable on E32R28T; standard boards may also flash their red LED). A compatible speaker must be connected to the board's speaker connector to hear it.
 
 
 ## Power saving
 
-Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In Settings → Sleep, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Settings → Sleep → Sleep now works even with automatic sleep off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
+Battery Saver is on by default. After 30 seconds of inactivity the backlight dims (20% maximum), after 45 seconds the device locks, and after 60 seconds the backlight switches off and LVGL rendering pauses. In the PIN-protected Parents app, toggle automatic dimming/screen sleep or choose 30, 60, 120 or 300 seconds; dimming starts halfway through that timeout. Choices persist across restarts. Tap and release to wake at the selected brightness; the first tap only wakes the display. Parents → Sleep now works even with automatic sleep off. Wi-Fi remains in LIGHT power-save mode and OTA checks run even during display sleep. Automatic lock and OTA remain active regardless of the Battery Saver setting. MCU light/deep sleep is not enabled: reliable touchscreen wake-up needs hardware testing first. Actual battery savings depend on the board and battery.
 
 ## Local build
 
@@ -59,7 +63,7 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 
 ## Pixel and Shop
 
-Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Story, Read and Jokes are still placeholders.
+Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Read and Jokes are still placeholders.
 
 The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Settings → Files (or Retry SD); avoid removing the card when writing.
 

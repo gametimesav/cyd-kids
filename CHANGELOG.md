@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.6
+
+- Enlarge the quiz Next button to 216 × 47 pixels, with larger text and the existing correct-answer gate.
+- Replace the Story placeholder with a locked Parents app in the bottom-left launcher slot. Games moves to the former Story slot.
+- Add masked PIN entry, clear/erase keys, and a 30-second cooldown after three incorrect attempts.
+- Remove Sleep from Settings; move its existing controls to Parents while preserving automatic sleep and OTA behavior.
+
 ## v1.2.5
 
 - Remove the Battery settings icon and source selector. Built-in battery profile enables GPIO34 automatically; other profiles preserve previously configured sources.
