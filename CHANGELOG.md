@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.12
+
+- Fix SD question reads being blocked by the 32 KiB heap gate on real CYD hardware. Lower the gate and keep the bounded worker, 4 MHz card SPI and a five-second wait limit.
+- Show the reason for built-in fallback and log the exact SD bank and record.
+- Play a rising two-note chime once per correct answer; retain the wrong-answer beep.
+
 ## v1.2.11
 
 - All GitHub checks and downloads now run only in the proven low-memory maintenance boot; remove repeated normal-mode HTTPS manifest attempts.

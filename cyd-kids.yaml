@@ -1,7 +1,7 @@
-# CYD Kids v1.2.11 | Maintenance-only OTA
+# CYD Kids v1.2.12 | SD question and audio fix
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.11
+  firmware_version: 1.2.12
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -7068,7 +7068,7 @@ lvgl:
         y: 45
         width: 153
         text_align: RIGHT
-        text_font: montserrat_14
+        text_font: montserrat_12
         text_color: 0x94D5C5
         clickable: false
     - label:
@@ -7633,7 +7633,7 @@ script:
       snprintf(b,sizeof(b),"Firmware: ${firmware_version}\nBoard: ${ota_variant}\nWi-Fi: %s\nBattery: %s\nSD: %s\nFree RAM: %u KB",
         wifi::global_wifi_component->is_connected()?"Connected":"Offline",
         id(battery_percent)>=0?(std::to_string(id(battery_percent))+"%").c_str():"Not detected",
-        cydquiz::busy()?"Reading":"Read on quiz",
+        cydquiz::busy()?"Reading":cydquiz::status_name(cydquiz::last_status),
         unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)/1024));
       lv_label_set_text(id(parent_monitor_text),b);
 - id: parent_reset
@@ -7669,6 +7669,8 @@ script:
       lv_label_set_text(id(quiz_feedback),"");
       lv_label_set_text(id(quiz_source),"Checking SD card");
       id(quiz_request)=0;
+      cydquiz::last_status=cydquiz::Status::Busy;
+      cydquiz::last_bank[0]=0;
       if(!id(ota_installing) && !id(files_session_active) && !id(ota_checking) && !id(ota_check).is_running() && !id(ota_install).is_running())
       {
         int level=id(quiz_level), kind=std::max(0,std::min(4,id(quiz_kind)));
@@ -7680,18 +7682,27 @@ script:
   - wait_until:
       condition:
         lambda: return id(quiz_request)==0 || !cydquiz::busy();
-      timeout: 2500ms
+      timeout: 5000ms
   - lambda: !lambda |-
       int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
       std::string question, opts[3];
       cydquiz::Record sd{};
       bool from_sd=cydquiz::take(id(quiz_request),sd);
+      lv_obj_set_style_text_font(id(quiz_question), &lv_font_montserrat_14, LV_PART_MAIN);
       if(from_sd){
         question=sd.question; opts[0]=sd.correct; opts[1]=sd.wrong1; opts[2]=sd.wrong2;
         // Ensure the entire prompt and all choices fit on the 240x320 panel.
         lv_label_set_text(id(quiz_question), question.c_str());
         lv_obj_update_layout(id(quiz_question));
-        if(lv_obj_get_height(id(quiz_question))>64) from_sd=false;
+        if(lv_obj_get_height(id(quiz_question))>64) {
+          lv_obj_set_style_text_font(id(quiz_question), &lv_font_montserrat_12, LV_PART_MAIN);
+          lv_obj_update_layout(id(quiz_question));
+          if(lv_obj_get_height(id(quiz_question))>64) {
+            from_sd=false;
+            cydquiz::last_status=cydquiz::Status::LongQuestion;
+            lv_obj_set_style_text_font(id(quiz_question), &lv_font_montserrat_14, LV_PART_MAIN);
+          }
+        }
       }
       if(!from_sd){
       if(kind==0){int a=1+r%9,b=1+(r>>8)%9;question=std::to_string(a)+" + "+std::to_string(b)+" = ?";correct=a+b;opts[0]=std::to_string(correct);opts[1]=std::to_string(correct+1);opts[2]=std::to_string(correct+2);}
@@ -7700,7 +7711,7 @@ script:
       else if(kind==4){const char* words[][4]={{"Which word means small?","Tiny","Huge","Tall"},{"What rhymes with cat?","Hat","Dog","Sun"},{"Which word is a color?","Blue","Tree","Dog"}};auto &a=words[r%3];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
       else {int a=2+r%7;question="Next: "+std::to_string(a)+", "+std::to_string(a+1)+", ?";opts[0]=std::to_string(a+2);opts[1]=std::to_string(a+3);opts[2]=std::to_string(a+4);}
       }
-      char source[32]; if(from_sd) { if(id(quiz_grade)==0) snprintf(source,sizeof(source),"SD card: Grade K"); else snprintf(source,sizeof(source),"SD card: Grade %d",id(quiz_grade)); } else snprintf(source,sizeof(source),"Built-in memory");
+      char source[32]; if(from_sd) { if(id(quiz_grade)==0) snprintf(source,sizeof(source),"SD card: Grade K"); else snprintf(source,sizeof(source),"SD card: Grade %d",id(quiz_grade)); } else snprintf(source,sizeof(source),"Built-in: %s",cydquiz::status_name(cydquiz::last_status));
       lv_label_set_text(id(quiz_source),source);
       id(quiz_loading)=false;
       int shift=(r>>16)%3;id(quiz_correct)=shift;
@@ -7748,18 +7759,50 @@ script:
           then:
           - lvgl.widget.enable: quiz_next
           - script.execute: pet_refresh
+          - script.execute:
+              id: quiz_beep
+              success: true
           else:
           - lvgl.widget.disable: quiz_next
-          - script.execute: quiz_wrong_beep
-- id: quiz_wrong_beep
-  mode: single
+          - script.execute:
+              id: quiz_beep
+              success: false
+- id: quiz_beep
+  mode: restart
+  parameters:
+    success: bool
   then:
+  - output.turn_off: quiz_speaker
   - output.turn_on: quiz_audio_enable
   - delay: 20ms
-  - output.set_level:
-      id: quiz_speaker
-      level: 25%
-  - delay: 180ms
+  - if:
+      condition:
+        lambda: return success;
+      then:
+      - output.ledc.set_frequency:
+          id: quiz_speaker
+          frequency: 1047Hz
+      - output.set_level:
+          id: quiz_speaker
+          level: 25%
+      - delay: 90ms
+      - output.turn_off: quiz_speaker
+      - delay: 25ms
+      - output.ledc.set_frequency:
+          id: quiz_speaker
+          frequency: 1568Hz
+      - output.set_level:
+          id: quiz_speaker
+          level: 25%
+      - delay: 130ms
+      else:
+      - output.ledc.set_frequency:
+          id: quiz_speaker
+          frequency: 850Hz
+      - output.set_level:
+          id: quiz_speaker
+          level: 25%
+      - delay: 180ms
   - output.turn_off: quiz_speaker
   - output.turn_off: quiz_audio_enable
 - id: touch_sensitivity_refresh

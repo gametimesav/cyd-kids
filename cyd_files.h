@@ -2,6 +2,8 @@
 #include "esp_http_server.h"
 #include "esp_random.h"
 #include "esp_timer.h"
+#include "esphome/core/log.h"
+#include "esp_err.h"
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -65,13 +67,16 @@ class Filesystem {
     if(card){esp_vfs_fat_sdcard_unmount("/sdcard",card);card=nullptr;++generation;}
     if(!bus_ready){
       spi_bus_config_t bus{};bus.mosi_io_num=23;bus.miso_io_num=19;bus.sclk_io_num=18;bus.quadwp_io_num=-1;bus.quadhd_io_num=-1;bus.max_transfer_sz=4096;
-      if(spi_bus_initialize(SPI3_HOST,&bus,SPI_DMA_CH_AUTO)!=ESP_OK)return FsError::FAILURE;
+      auto err=spi_bus_initialize(SPI3_HOST,&bus,SPI_DMA_CH_AUTO);
+      if(err!=ESP_OK){ESP_LOGW("cyd_sd","SPI3 init failed: %s",esp_err_to_name(err));return FsError::FAILURE;}
       bus_ready=true;
     }
-    sdmmc_host_t host=SDSPI_HOST_DEFAULT();host.slot=SPI3_HOST;host.max_freq_khz=10000;
+    sdmmc_host_t host=SDSPI_HOST_DEFAULT();host.slot=SPI3_HOST;host.max_freq_khz=4000;
     sdspi_device_config_t dev=SDSPI_DEVICE_CONFIG_DEFAULT();dev.host_id=SPI3_HOST;dev.gpio_cs=GPIO_NUM_5;
     esp_vfs_fat_mount_config_t config{};config.format_if_mount_failed=false;config.max_files=4;config.allocation_unit_size=4096;
-    if(esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&config,&card)!=ESP_OK){card=nullptr;return FsError::FAILURE;}
+    auto err=esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&config,&card);
+    if(err!=ESP_OK || !card){ESP_LOGW("cyd_sd","Mount failed: %s",esp_err_to_name(err));card=nullptr;return FsError::FAILURE;}
+    ESP_LOGI("cyd_sd","FAT card mounted at /sdcard (4 MHz SPI)");
     ++generation;return FsError::FS_ERROR_NONE;
   }
   Dir open_dir(const char *p){auto full=sdpath(p);return Dir(card?opendir(full.c_str()):nullptr,full);}
@@ -247,13 +252,23 @@ inline bool valid(const Record &r) {
       &&strcmp(r.correct,r.wrong1)&&strcmp(r.correct,r.wrong2)&&strcmp(r.wrong1,r.wrong2);
 }
 struct Request {uint32_t token=0, random=0; int kind=0,grade=2,level=2;};
-struct Result {uint32_t token=0; bool ok=false; Record record{};};
+enum class Status : uint8_t { Idle, Reading, Ready, LowRAM, NoCard, NoBank, BadBank, IO, Busy, Timeout, LongQuestion };
+struct Result {
+  uint32_t token=0;
+  bool ok=false;
+  Status status=Status::NoBank;
+  Record record{};
+  char bank[16]{};
+  long index=-1;
+};
 struct Pick {int mode=-1,grade=-1,level=-1;long index=-1;};
 inline Pick last[5]{};
-// Only the worker touches these records during I/O.
-inline bool read_group(const char *root,const Request &q,int mode,int level,Record &out) {
-  char path[96];snprintf(path,sizeof(path),"%s/PIXEL/P%02d%d%d.BIN",root,mode,q.grade,level);
-  FILE *f=fopen(path,"rb");if(!f)return false;
+// The worker alone touches the records and FAT volume during I/O.
+inline bool read_group(const char *root,const Request &q,int mode,int level,Result &out) {
+  char bank[16];snprintf(bank,sizeof(bank),"P%02d%d%d.BIN",mode,q.grade,level);
+  char path[128];snprintf(path,sizeof(path),"%s/PIXEL/%s",root,bank);
+  FILE *f=fopen(path,"rb");
+  if(!f){if(errno!=ENOENT)out.status=Status::IO;return false;}
   bool ok=false;
   if(fseek(f,0,SEEK_END)==0) {
     long size=ftell(f),count=size/256;
@@ -261,21 +276,24 @@ inline bool read_group(const char *root,const Request &q,int mode,int level,Reco
       long n=(q.random^(uint32_t(mode)*2654435761U))%count;
       auto &p=last[q.kind];
       if(count>1 && p.mode==mode && p.grade==q.grade && p.level==level && p.index==n)n=(n+1)%count;
-      for(int i=0;i<6 && i<count;i++,n=(n+1)%count) {
-        if(fseek(f,n*256,SEEK_SET)!=0 || fread(&out,sizeof(out),1,f)!=1)break;
-        if(valid(out)){p={mode,q.grade,level,n};ok=true;break;}
+      for(int i=0;i<12 && i<count;i++,n=(n+1)%count) {
+        if(fseek(f,n*256,SEEK_SET)!=0 || fread(&out.record,sizeof(out.record),1,f)!=1){out.status=Status::IO;break;}
+        if(valid(out.record)){p={mode,q.grade,level,n};ok=true;out.index=n;strcpy(out.bank,bank);out.status=Status::Ready;break;}
+        if(out.status!=Status::IO)out.status=Status::BadBank;
       }
-    }
-  }
+    } else if(size<0)out.status=Status::IO;
+    else if(out.status!=Status::IO)out.status=Status::BadBank;
+  }else out.status=Status::IO;
   fclose(f);return ok;
 }
-inline bool read_pack(const char *root,const Request &q,Record &out) {
+inline bool read_pack(const char *root,const Request &q,Result &out) {
   if(q.kind<0||q.kind>4||q.grade<0||q.grade>5||(q.level!=1&&q.level!=2&&q.level!=4))return false;
-  // Math, Spelling, Science, Games, Reading use their corresponding Pixel Pet modes.
   static const int modes[5][4]={{0,12,13,10},{1,11,-1,-1},{6,15,16,-1},{5,8,17,-1},{18,2,3,14}};
   int count=0;while(count<4&&modes[q.kind][count]>=0)++count;
   const int levels[]={q.level,2,1,4};
-  for(int l:levels) {
+  for(int li=0;li<4;++li) {
+    int l=levels[li];
+    if(li>0 && l==q.level)continue;
     for(int i=0;i<count;++i) {
       int mode=modes[q.kind][(q.random%count+i)%count];
       if(read_group(root,q,mode,l,out))return true;
@@ -289,34 +307,66 @@ inline Result result{};
 inline uint32_t next_token=0;
 inline std::atomic<uint32_t> mount_failed_at{0};
 inline std::atomic<bool> mount_failed{false};
+// Only the UI task writes these status fields.
+inline Status last_status=Status::Idle;
+inline char last_bank[16]{};
 inline bool busy(){return working.load(std::memory_order_acquire);}
+inline const char *status_name(Status s) {
+  switch(s) {
+    case Status::Reading:return "reading";
+    case Status::Ready:return "SD ready";
+    case Status::LowRAM:return "low RAM";
+    case Status::NoCard:return "no card";
+    case Status::NoBank:return "no bank";
+    case Status::BadBank:return "bad bank";
+    case Status::IO:return "read error";
+    case Status::Busy:return "busy";
+    case Status::Timeout:return "timeout";
+    case Status::LongQuestion:return "too long";
+    default:return "not tested";
+  }
+}
 inline void worker(void*) {
   const Request q=pending; Result r{};r.token=q.token;
-  if(cydfiles::sd_fs.mount()==cydfiles::OK)r.ok=read_pack("/sdcard",q,r.record);
-  else {mount_failed_at.store(uint32_t(esp_timer_get_time()/1000)); mount_failed.store(true); }
+  if(cydfiles::sd_fs.mount()==cydfiles::OK)r.ok=read_pack("/sdcard",q,r);
+  else {r.status=Status::NoCard;mount_failed_at.store(uint32_t(esp_timer_get_time()/1000));mount_failed.store(true);}
+  if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
+  else ESP_LOGW("cyd_sd","Question fallback: %s kind=%d grade=%d level=%d",status_name(r.status),q.kind,q.grade,q.level);
   result=r;
   working.store(false,std::memory_order_release);
   vTaskDelete(nullptr);
 }
 inline uint32_t request(int kind,int grade,int level,uint32_t random){
-  if(busy())return 0;
-  if(mount_failed.load() && uint32_t(uint32_t(esp_timer_get_time()/1000)-mount_failed_at.load())<30000U)return 0;
-  mount_failed.store(false);
+  last_bank[0]=0;
+  if(busy()){last_status=Status::Busy;return 0;}
+  if(mount_failed.load() && uint32_t(uint32_t(esp_timer_get_time()/1000)-mount_failed_at.load())<30000U){last_status=Status::NoCard;return 0;}
   const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
-  if(heap_caps_get_free_size(caps)<32000 || heap_caps_get_largest_free_block(caps)<12000)return 0;
+  const size_t free=heap_caps_get_free_size(caps),largest=heap_caps_get_largest_free_block(caps);
+  // 6 KiB worker plus remaining heap for filesystem, UI and Wi-Fi. The old 32 KiB
+  // gate rejected every read on real boards measured at 28 KiB with LVGL running.
+  if(free<20000 || largest<8192){
+    last_status=Status::LowRAM;ESP_LOGW("cyd_sd","Reader deferred: free=%lu largest=%lu",(unsigned long)free,(unsigned long)largest);return 0;
+  }
+  mount_failed.store(false);
   if(grade<0||grade>5)grade=2;if(level!=1&&level!=2&&level!=4)level=2;
   if(++next_token==0)++next_token;
   pending={next_token,random,kind,grade,level};
+  last_status=Status::Reading;
   working.store(true,std::memory_order_release);
   if(xTaskCreate(worker,"cyd_quiz",6144,nullptr,tskIDLE_PRIORITY+1,nullptr)!=pdPASS){
-    working.store(false,std::memory_order_release);return 0;
+    working.store(false,std::memory_order_release);last_status=Status::LowRAM;ESP_LOGW("cyd_sd","Cannot allocate SD worker");return 0;
   }
   return next_token;
 }
 inline bool take(uint32_t token,Record &out) {
-  if(!token||busy()||result.token!=token||!result.ok)return false;
-  out=result.record;result.ok=false;return true;
+  if(!token)return false;
+  if(busy()){last_status=Status::Timeout;return false;}
+  if(result.token!=token){last_status=Status::Busy;return false;}
+  last_status=result.status;
+  if(!result.ok)return false;
+  out=result.record;strcpy(last_bank,result.bank);result.ok=false;return true;
 }
+
 }
 
 
