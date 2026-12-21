@@ -33,8 +33,7 @@ jobs:
         with:
           name: cyd-image-${{ matrix.variant }}
           path: |
-            installer-dist/${{ matrix.variant }}.factory.bin
-            installer-dist/${{ matrix.variant }}.json
+            installer-dist/${{ matrix.variant }}.*
           if-no-files-found: error
   package:
     runs-on: ubuntu-latest
