@@ -1,7 +1,7 @@
-# CYD v1.1.9 | SD Files and optional storage fallback
+# CYD Kids v1.2.0 | Pixel and Shop
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.1.9
+  firmware_version: 1.2.0
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -36,6 +36,12 @@ esp32:
     advanced:
       include_builtin_idf_components:
       - esp_http_server
+      - fatfs
+      - sdmmc
+      - esp_driver_sdspi
+    sdkconfig_options:
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: '255'
 logger:
   level: INFO
 wifi:
@@ -96,17 +102,12 @@ spi:
 - id: lcd_spi
   clk_pin: 14
   mosi_pin: 13
-  interface: hardware
+  interface: spi2
 - id: touch_spi
   clk_pin: 25
   mosi_pin: 32
   miso_pin: 39
   interface: software
-- id: sd_spi_bus
-  interface: hardware
-  clk_pin: 18
-  mosi_pin: 23
-  miso_pin: 19
 display:
 - platform: mipi_spi
   id: panel
@@ -297,6 +298,22 @@ globals:
   type: bool
   restore_value: false
   initial_value: 'false'
+- id: pixel_state
+  type: int32_t[7]
+  restore_value: true
+  initial_value: '{0,2,1,0,80,80,80}'
+- id: quiz_kind
+  type: int
+  restore_value: false
+  initial_value: '0'
+- id: quiz_correct
+  type: int
+  restore_value: false
+  initial_value: '0'
+- id: quiz_answered
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 lvgl:
   rotation: 180
   resume_on_input: false
@@ -440,6 +457,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
+        - script.execute: pet_refresh
         - lvgl.page.show: pet_page
         widgets:
         - obj:
@@ -1416,8 +1434,304 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
+    - button:
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Back
+            x: 2
+            y: 8
+            width: 50
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
     - label:
         text: Pet
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: 'Coins: 0'
+        x: 5
+        y: 51
+        width: 230
+        text_font: montserrat_18
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pet_wallet
+    - button:
+        x: 8
+        y: 95
+        width: 108
+        height: 151
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: pet_refresh
+        - lvgl.page.show: pixel_page
+        widgets:
+        - obj:
+            x: 23
+            y: 26
+            width: 20
+            height: 29
+            radius: 6
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 65
+            y: 26
+            width: 20
+            height: 29
+            radius: 6
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 16
+            y: 41
+            width: 76
+            height: 58
+            radius: 23
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 29
+            y: 52
+            width: 50
+            height: 36
+            radius: 15
+            bg_color: 0xC7F9E9
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 36
+            y: 59
+            width: 8
+            height: 12
+            radius: 3
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 64
+            y: 59
+            width: 8
+            height: 12
+            radius: 3
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 49
+            y: 75
+            width: 10
+            height: 4
+            radius: 2
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 21
+            y: 83
+            width: 16
+            height: 19
+            radius: 7
+            bg_color: 0x48AC9F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 71
+            y: 83
+            width: 16
+            height: 19
+            radius: 7
+            bg_color: 0x48AC9F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - label:
+            text: Pixel
+            x: 2
+            y: 109
+            width: 104
+            text_font: montserrat_20
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 124
+        y: 95
+        width: 108
+        height: 151
+        bg_color: 0x39589F
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: pet_refresh
+        - lvgl.page.show: pixel_shop_page
+        widgets:
+        - obj:
+            x: 29
+            y: 14
+            width: 48
+            height: 38
+            radius: 18
+            bg_color: 0xEBCB93
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 35
+            y: 20
+            width: 36
+            height: 34
+            radius: 17
+            bg_color: 0x39589F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 16
+            y: 35
+            width: 74
+            height: 57
+            radius: 8
+            bg_color: 0xFFF1CB
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 26
+            y: 45
+            width: 54
+            height: 36
+            radius: 5
+            bg_color: 0xE4A84C
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 49
+            y: 51
+            width: 13
+            height: 22
+            radius: 5
+            bg_color: 0xFFF1CB
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - label:
+            text: Shop
+            x: 2
+            y: 109
+            width: 104
+            text_font: montserrat_20
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Earn coins by learning and playing.
+        x: 6
+        y: 271
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+  - id: story_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - label:
+        text: Story
         x: 10
         y: 10
         width: 220
@@ -1527,132 +1841,80 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-  - id: story_page
-    bg_color: 0x111D2D
-    bg_opa: COVER
-    pad_all: 0
-    scrollable: false
-    widgets:
-    - label:
-        text: Story
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: home_page
-        widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0x3D5877
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets: *id001
-        - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
   - id: science_page
     bg_color: 0x111D2D
     bg_opa: COVER
     pad_all: 0
     scrollable: false
     widgets:
-    - label:
-        text: Science
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
     - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
+        border_width: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0x3D5877
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets: *id001
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
+            text: Back
+            x: 2
+            y: 8
+            width: 50
             text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Science
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Earn 1 coin per correct answer
+        x: 6
+        y: 57
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 15
+        y: 113
+        width: 210
+        height: 102
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_kind)=2; id(quiz_new).execute();
+        - lvgl.page.show: pixel_quiz_page
+        widgets:
+        - label:
+            text: Start
+            x: 2
+            y: 36
+            width: 206
+            text_font: montserrat_24
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
@@ -1663,61 +1925,74 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
-    - label:
-        text: Math
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
     - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
+        border_width: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0x3D5877
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets: *id001
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
+            text: Back
+            x: 2
+            y: 8
+            width: 50
             text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Math
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Earn 1 coin per correct answer
+        x: 6
+        y: 57
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 15
+        y: 113
+        width: 210
+        height: 102
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_kind)=0; id(quiz_new).execute();
+        - lvgl.page.show: pixel_quiz_page
+        widgets:
+        - label:
+            text: Start
+            x: 2
+            y: 36
+            width: 206
+            text_font: montserrat_24
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
@@ -1793,61 +2068,74 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
-    - label:
-        text: Spelling
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
     - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
+        border_width: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0x3D5877
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets: *id001
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
+            text: Back
+            x: 2
+            y: 8
+            width: 50
             text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Spelling
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Earn 1 coin per correct answer
+        x: 6
+        y: 57
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 15
+        y: 113
+        width: 210
+        height: 102
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_kind)=1; id(quiz_new).execute();
+        - lvgl.page.show: pixel_quiz_page
+        widgets:
+        - label:
+            text: Start
+            x: 2
+            y: 36
+            width: 206
+            text_font: montserrat_24
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
@@ -1858,61 +2146,74 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
-    - label:
-        text: Games
-        x: 10
-        y: 10
-        width: 220
-        text_font: montserrat_24
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
-        text_color: 0xA6BACD
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
     - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
+        border_width: 0
         shadow_width: 0
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 15
-            bg_color: 0x3D5877
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-            widgets: *id001
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
+            text: Back
+            x: 2
+            y: 8
+            width: 50
             text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Games
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: Earn 1 coin per correct answer
+        x: 6
+        y: 57
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - button:
+        x: 15
+        y: 113
+        width: 210
+        height: 102
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_kind)=3; id(quiz_new).execute();
+        - lvgl.page.show: pixel_quiz_page
+        widgets:
+        - label:
+            text: Start
+            x: 2
+            y: 36
+            width: 206
+            text_font: montserrat_24
             text_color: 0xF5F8FC
             text_align: CENTER
             long_mode: CLIP
@@ -3196,7 +3497,7 @@ lvgl:
         scrollable: false
         on_click:
         - lambda: !lambda |-
-            cydfiles::manager.setup(&id(sd_files)); cydfiles::manager.open_root();
+            cydfiles::manager.setup(&cydfiles::sd_fs); cydfiles::manager.open_root();
         - script.execute: files_refresh
         - lvgl.page.show: files_page
         widgets:
@@ -4499,6 +4800,635 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+  - id: pixel_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: pet_page
+        widgets:
+        - label:
+            text: Back
+            x: 2
+            y: 8
+            width: 50
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Pixel
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - obj:
+        x: 12
+        y: 51
+        width: 216
+        height: 121
+        radius: 17
+        bg_color: 0x20374A
+        bg_opa: COVER
+        border_width: 0
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            x: 76
+            y: 27
+            width: 20
+            height: 29
+            radius: 6
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 118
+            y: 27
+            width: 20
+            height: 29
+            radius: 6
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 69
+            y: 42
+            width: 76
+            height: 58
+            radius: 23
+            bg_color: 0x5DC8BA
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 82
+            y: 53
+            width: 50
+            height: 36
+            radius: 15
+            bg_color: 0xC7F9E9
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 89
+            y: 60
+            width: 8
+            height: 12
+            radius: 3
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 117
+            y: 60
+            width: 8
+            height: 12
+            radius: 3
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 102
+            y: 76
+            width: 10
+            height: 4
+            radius: 2
+            bg_color: 0x142C3A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 74
+            y: 84
+            width: 16
+            height: 19
+            radius: 7
+            bg_color: 0x48AC9F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 124
+            y: 84
+            width: 16
+            height: 19
+            radius: 7
+            bg_color: 0x48AC9F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 85
+            y: 20
+            width: 46
+            height: 14
+            radius: 4
+            bg_color: 0xF5C95D
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            id: pixel_hat
+    - label:
+        text: Hi! I am Pixel.
+        x: 8
+        y: 176
+        width: 224
+        text_font: montserrat_14
+        text_color: 0xC7F9E9
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pixel_message
+    - label:
+        text: Food 80  Fun 80  Rest 80
+        x: 4
+        y: 201
+        width: 232
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pixel_stats
+    - button:
+        x: 6
+        y: 229
+        width: 73
+        height: 43
+        bg_color: 0x287B45
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_action).execute(0);
+        widgets:
+        - label:
+            text: Feed
+            x: 2
+            y: 12
+            width: 69
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 84
+        y: 229
+        width: 72
+        height: 43
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_action).execute(1);
+        widgets:
+        - label:
+            text: Play
+            x: 2
+            y: 12
+            width: 68
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 162
+        y: 229
+        width: 72
+        height: 43
+        bg_color: 0x67518E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_action).execute(2);
+        widgets:
+        - label:
+            text: Rest
+            x: 2
+            y: 12
+            width: 68
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: 'Food: 2   Toys: 1'
+        x: 4
+        y: 286
+        width: 232
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pixel_inventory
+  - id: pixel_shop_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 6
+        y: 6
+        width: 54
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: pet_page
+        widgets:
+        - label:
+            text: Back
+            x: 2
+            y: 8
+            width: 50
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Shop
+        x: 65
+        y: 10
+        width: 169
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: 'Coins: 0'
+        x: 6
+        y: 50
+        width: 228
+        text_font: montserrat_18
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: shop_wallet
+    - button:
+        x: 8
+        y: 85
+        width: 224
+        height: 49
+        bg_color: 0x287B45
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_buy).execute(0);
+        widgets:
+        - label:
+            text: Snack - 5 coins
+            x: 2
+            y: 13
+            width: 220
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 8
+        y: 143
+        width: 224
+        height: 49
+        bg_color: 0x276E7E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_buy).execute(1);
+        widgets:
+        - label:
+            text: Toy - 8 coins
+            x: 2
+            y: 13
+            width: 220
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - button:
+        x: 8
+        y: 201
+        width: 224
+        height: 49
+        bg_color: 0x67518E
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(pixel_buy).execute(2);
+        widgets:
+        - label:
+            text: Golden hat - 15 coins
+            x: 2
+            y: 14
+            width: 220
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Choose an item.
+        x: 6
+        y: 268
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: shop_status
+    - label:
+        text: 'Food: 2   Toys: 1'
+        x: 6
+        y: 289
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: shop_inventory
+  - id: pixel_quiz_page
+    bg_color: 0x111D2D
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 6
+        y: 6
+        width: 61
+        height: 34
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            text: Home
+            x: 2
+            y: 8
+            width: 57
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+    - label:
+        text: Challenge
+        x: 72
+        y: 10
+        width: 162
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+    - label:
+        text: 'Coins: 0'
+        x: 6
+        y: 49
+        width: 228
+        text_font: montserrat_14
+        text_color: 0xF5C95D
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: quiz_wallet
+    - label:
+        text: ''
+        x: 8
+        y: 78
+        width: 224
+        text_font: montserrat_18
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: quiz_question
+    - button:
+        x: 12
+        y: 122
+        width: 216
+        height: 40
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_choose).execute(0);
+        widgets:
+        - label:
+            text: ''
+            x: 2
+            y: 9
+            width: 212
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: quiz_option_0
+    - button:
+        x: 12
+        y: 168
+        width: 216
+        height: 40
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_choose).execute(1);
+        widgets:
+        - label:
+            text: ''
+            x: 2
+            y: 9
+            width: 212
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: quiz_option_1
+    - button:
+        x: 12
+        y: 214
+        width: 216
+        height: 40
+        bg_color: 0x284966
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - lambda: !lambda |-
+            id(quiz_choose).execute(2);
+        widgets:
+        - label:
+            text: ''
+            x: 2
+            y: 9
+            width: 212
+            text_font: montserrat_16
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+            id: quiz_option_2
+    - label:
+        text: ''
+        x: 6
+        y: 264
+        width: 228
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: quiz_feedback
+    - button:
+        x: 66
+        y: 285
+        width: 108
+        height: 30
+        bg_color: 0x287B45
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        on_click:
+        - script.execute: quiz_new
+        widgets:
+        - label:
+            text: Next
+            x: 2
+            y: 6
+            width: 104
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
 script:
 - id: screen_sleep
   mode: single
@@ -4771,6 +5701,61 @@ script:
   - lambda: !lambda |-
       cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); id(ota_wake_check_pending)=true; cydfiles::manager.refresh();
   - script.execute: files_return
+- id: pet_refresh
+  mode: single
+  then:
+  - lambda: !lambda |-
+      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld  Fun %ld  Rest %ld",(long)p[4],(long)p[5],(long)p[6]); lv_label_set_text(id(pixel_stats),tmp); snprintf(tmp,sizeof(tmp),"Food: %ld   Toys: %ld",(long)p[1],(long)p[2]); lv_label_set_text(id(pixel_inventory),tmp); lv_label_set_text(id(shop_inventory),tmp); if(p[3]) lv_obj_remove_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN);
+- id: pixel_action
+  mode: single
+  then:
+  - lambda: !lambda |-
+      auto &p=id(pixel_state); const char* m="Hi! I am Pixel.";
+      if(action==0){if(p[4]>=100)m="Pixel is full!";else if(p[1]>0){--p[1];p[4]=std::min<int32_t>(100,p[4]+25);m="Yummy! Thank you!";}else m="Get snacks in the Shop.";}
+      else if(action==1){if(p[5]>=100)m="Pixel is super happy!";else if(p[2]>0){--p[2];p[5]=std::min<int32_t>(100,p[5]+30);p[6]=std::max<int32_t>(0,p[6]-10);m="That was fun!";}else m="Get a toy in the Shop.";}
+      else {p[6]=std::min<int32_t>(100,p[6]+30);m="A cozy little nap!";}
+      lv_label_set_text(id(pixel_message),m);
+  - script.execute: pet_refresh
+  parameters:
+    action: int
+- id: pixel_buy
+  mode: single
+  then:
+  - lambda: !lambda |-
+      auto &p=id(pixel_state); const int prices[]={5,8,15}; const char* m="Not enough coins.";
+      if(item<0||item>2)return;
+      if(item==2&&p[3])m="You already own this hat.";
+      else if(item<2&&p[item+1]>=99)m="Inventory is full.";
+      else if(p[0]>=prices[item]){p[0]-=prices[item];if(item==2)p[3]=1;else ++p[item+1];m="Purchased!";}
+      lv_label_set_text(id(shop_status),m);
+  - script.execute: pet_refresh
+  parameters:
+    item: int
+- id: quiz_new
+  mode: single
+  then:
+  - lambda: !lambda |-
+      id(quiz_answered)=false; int kind=id(quiz_kind); unsigned r=random_uint32(); int correct=0;
+      std::string question, opts[3];
+      if(kind==0){int a=1+r%9,b=1+(r>>8)%9;question=std::to_string(a)+" + "+std::to_string(b)+" = ?";correct=a+b;opts[0]=std::to_string(correct);opts[1]=std::to_string(correct+1);opts[2]=std::to_string(correct+2);}
+      else if(kind==1){const char* q[][4]={{"Spell a pet","cat","kat","cet"},{"Spell a color","blue","bloo","blou"},{"Spell a fruit","apple","aple","appel"},{"Spell a number","three","thre","tree"}};auto &a=q[r%4];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
+      else if(kind==2){const char* q[][4]={{"Which animal flies?","Bird","Dog","Fish"},{"What gives us light?","Sun","Rock","Sand"},{"What do plants need?","Water","Candy","Shoes"},{"Which is a planet?","Earth","Cloud","Moonlight"}};auto &a=q[r%4];question=a[0];for(int i=0;i<3;i++)opts[i]=a[i+1];}
+      else {int a=2+r%7;question="Next: "+std::to_string(a)+", "+std::to_string(a+1)+", ?";opts[0]=std::to_string(a+2);opts[1]=std::to_string(a+3);opts[2]=std::to_string(a+4);}
+      int shift=(r>>16)%3;id(quiz_correct)=shift;
+      lv_label_set_text(id(quiz_question),question.c_str());
+      lv_label_set_text(id(quiz_option_0),opts[(3-shift)%3].c_str());lv_label_set_text(id(quiz_option_1),opts[(4-shift)%3].c_str());lv_label_set_text(id(quiz_option_2),opts[(5-shift)%3].c_str());
+      lv_label_set_text(id(quiz_feedback),"Choose your answer.");
+  - script.execute: pet_refresh
+- id: quiz_choose
+  mode: single
+  then:
+  - lambda: !lambda |-
+      if(id(quiz_answered))return;
+      if(answer==id(quiz_correct)){id(quiz_answered)=true; auto &p=id(pixel_state); if(p[0]<99999)++p[0]; lv_label_set_text(id(quiz_feedback),"Great job! +1 coin");}
+      else lv_label_set_text(id(quiz_feedback),"Nice try! Try again.");
+  - script.execute: pet_refresh
+  parameters:
+    answer: int
 interval:
 - interval: 30s
   then:
@@ -4923,19 +5908,15 @@ interval:
           return id(files_session_active) && (cydfiles::manager.expired() || !wifi::global_wifi_component->is_connected());
       then:
       - script.execute: files_end_upload
+- interval: 5min
+  then:
+  - if:
+      condition:
+        lambda: !lambda |-
+          return !id(screen_sleeping) && id(pixel_page)->is_showing();
+      then:
+      - lambda: !lambda |-
+          auto &p=id(pixel_state); for(int i=4;i<7;i++) p[i]=std::max<int32_t>(30,p[i]-5);
+      - script.execute: pet_refresh
 preferences:
   flash_write_interval: 5s
-storage:
-- platform: sd_spi
-  id: sd_card
-  spi_id: sd_spi_bus
-  cs_pin: 5
-  data_rate: 10MHz
-filesystem:
-- platform: fatfs
-  id: sd_files
-  storage_id: sd_card
-  format_if_mount_failed: false
-  vfs_path: /sdcard
-  max_open_files: 2
-  max_open_dirs: 1

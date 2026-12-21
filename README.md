@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.1.9
+## Current version: 1.2.0
 
 Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -41,10 +41,16 @@ Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant s
 
 The lock screen is decorative, not an authentication or parental-control mechanism. Physical OTA testing is required after the initial migration.
 
-## SD card file manager (v1.1.9)
+## SD card file manager (v1.2.0)
 
 Settings → Files opens the microSD root. Use a FAT32 card. Browse folders and select an item to open, rename, move or delete it. Delete requires confirmation and folders must be empty. Move opens a folder picker; choose the destination and tap Move here. Existing names are not overwritten.
 
 To upload, open the desired folder and tap Upload. On the same trusted Wi-Fi network, open the HTTP address displayed on the CYD and enter its temporary eight-digit code. Select files (maximum 16 MB each). Close the session on the CYD when done; it expires after five minutes. Uploads are local, unencrypted HTTP; never expose port 8080 to the internet. Firmware checks/install and screen sleep resume after the session closes.
 
 Without a readable card, all built-in apps continue to work. Files shows an error and Retry SD; insert a readable card and retry. No card is automatically formatted and user files are not stored in OTA flash partitions. Do not remove the card during a write.
+
+## Pixel and Shop
+
+Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Story, Read and Jokes are still placeholders.
+
+The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Settings → Files (or Retry SD); avoid removing the card when writing.

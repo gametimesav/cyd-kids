@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0
+
+- Large Pixel and Shop icons under Pet.
+- Virtual pet care, persistent wallet and inventory, and a starter reward loop across Math, Spelling, Science and Games.
+- Native ESP-IDF SD backend replaces unsupported storage component from the failed v1.1.9 build.
+
+
 
 ## v1.1.9
 

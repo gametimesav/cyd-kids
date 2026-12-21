@@ -1,5 +1,4 @@
 #pragma once
-#include "esphome/components/filesystem/filesystem.h"
 #include "esp_http_server.h"
 #include "esp_random.h"
 #include "esp_timer.h"
@@ -10,11 +9,78 @@
 #include <string>
 #include <algorithm>
 
+#include "driver/spi_master.h"
+#include "driver/sdspi_host.h"
+#include "esp_vfs_fat.h"
+#include "sdmmc_cmd.h"
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <dirent.h>
+#include <cerrno>
+#include <utility>
 namespace cydfiles {
-using esphome::filesystem::Filesystem;
-using esphome::filesystem::FsError;
-using esphome::filesystem::FileInfo;
-using namespace esphome::filesystem;
+enum class FsError { FS_ERROR_NONE, FS_ERROR_NOT_FOUND, FAILURE };
+struct FileInfo { uint32_t size{0}; bool is_dir{false}; };
+inline FsError result(int rc){return rc==0?FsError::FS_ERROR_NONE:(errno==ENOENT?FsError::FS_ERROR_NOT_FOUND:FsError::FAILURE);}
+inline std::string sdpath(const char *p){return std::string("/sdcard")+p;}
+enum {OPEN_WRITE=1, OPEN_CREATE=2, OPEN_EXCLUSIVE=4};
+class File {
+  int fd=-1;
+ public:
+  explicit File(int f=-1):fd(f){}
+  File(const File&)=delete;
+  File(File&&o):fd(o.fd){o.fd=-1;}
+  ~File(){close();}
+  explicit operator bool()const{return fd>=0;}
+  int write(const void*p,size_t n){return ::write(fd,p,n);}
+  FsError close(){if(fd<0)return FsError::FS_ERROR_NONE; int old=fd;fd=-1;return result(::close(old));}
+};
+class Dir {
+  DIR *dir=nullptr;std::string path;
+ public:
+  Dir(DIR*d,std::string p):dir(d),path(std::move(p)){}
+  Dir(const Dir&)=delete;
+  Dir(Dir&&o):dir(o.dir),path(std::move(o.path)){o.dir=nullptr;}
+  ~Dir(){close();}
+  explicit operator bool()const{return dir!=nullptr;}
+  void close(){if(dir){closedir(dir);dir=nullptr;}}
+  FsError read_next(FileInfo &f,char *name,size_t n){
+    if(!dir)return FsError::FAILURE;errno=0;auto *e=readdir(dir);
+    if(!e)return errno?FsError::FAILURE:FsError::FS_ERROR_NOT_FOUND;
+    if(strlen(e->d_name)>=n)return FsError::FAILURE;
+    strcpy(name,e->d_name);if(!strcmp(name,".")||!strcmp(name,".."))return FsError::FS_ERROR_NONE;struct stat st{};
+    if(::stat((path+"/"+name).c_str(),&st)!=0)return FsError::FAILURE;
+    f.is_dir=S_ISDIR(st.st_mode);f.size=uint32_t(st.st_size);return FsError::FS_ERROR_NONE;
+  }
+};
+class Filesystem {
+  sdmmc_card_t *card=nullptr;bool bus_ready=false;uint16_t generation=0;
+ public:
+  Filesystem* get_device(){return this;}
+  uint16_t get_media_generation()const{return generation;}
+  bool has_media()const{return card && sdmmc_get_status(card)==ESP_OK;}
+  FsError mount(){
+    if(card&&has_media())return FsError::FS_ERROR_NONE;
+    if(card){esp_vfs_fat_sdcard_unmount("/sdcard",card);card=nullptr;++generation;}
+    if(!bus_ready){
+      spi_bus_config_t bus{};bus.mosi_io_num=23;bus.miso_io_num=19;bus.sclk_io_num=18;bus.quadwp_io_num=-1;bus.quadhd_io_num=-1;bus.max_transfer_sz=4096;
+      if(spi_bus_initialize(SPI3_HOST,&bus,SPI_DMA_CH_AUTO)!=ESP_OK)return FsError::FAILURE;
+      bus_ready=true;
+    }
+    sdmmc_host_t host=SDSPI_HOST_DEFAULT();host.slot=SPI3_HOST;host.max_freq_khz=10000;
+    sdspi_device_config_t dev=SDSPI_DEVICE_CONFIG_DEFAULT();dev.host_id=SPI3_HOST;dev.gpio_cs=GPIO_NUM_5;
+    esp_vfs_fat_mount_config_t config{};config.format_if_mount_failed=false;config.max_files=4;config.allocation_unit_size=4096;
+    if(esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&config,&card)!=ESP_OK){card=nullptr;return FsError::FAILURE;}
+    ++generation;return FsError::FS_ERROR_NONE;
+  }
+  Dir open_dir(const char *p){auto full=sdpath(p);return Dir(card?opendir(full.c_str()):nullptr,full);}
+  FsError stat(const char*p,FileInfo&f){if(!card)return FsError::FAILURE;struct stat st{};auto rc=::stat(sdpath(p).c_str(),&st);if(!rc){f.size=uint32_t(st.st_size);f.is_dir=S_ISDIR(st.st_mode);}return result(rc);}
+  File open(const char*p,int){return File(card?::open(sdpath(p).c_str(),O_WRONLY|O_CREAT|O_EXCL,0666):-1);}
+  FsError rename(const char*a,const char*b){if(!card)return FsError::FAILURE;return result(::rename(sdpath(a).c_str(),sdpath(b).c_str()));}
+  FsError remove(const char*p){if(!card)return FsError::FAILURE;auto path=sdpath(p);struct stat st{};if(::stat(path.c_str(),&st)!=0)return result(-1);return result(S_ISDIR(st.st_mode) ? ::rmdir(path.c_str()) : ::unlink(path.c_str()));}
+};
+inline Filesystem sd_fs;
 static constexpr auto OK = FsError::FS_ERROR_NONE;
 static constexpr auto MISS = FsError::FS_ERROR_NOT_FOUND;
 static constexpr size_t PAGE_SIZE = 4;
@@ -52,11 +118,12 @@ class Manager {
   bool expired() const {return server && (!active.load() || esp_timer_get_time()>=expiry);}
   bool moving() const {return !move_source.empty();}
   void setup(Filesystem *f){fs=f;}
-  void open_root(){cwd="/";offset=0;selected.clear();move_source.clear();refresh();}
+  void open_root(){cwd="/";offset=0;selected.clear();move_source.clear();refresh(true);}
   void refresh(bool retry=false) {
     count=0;more=false; mounted=false; for(auto &r:rows)r={};
     if(!fs){msg="Storage unavailable";return;}
     if(retry)fs->mount();
+    if(!fs->has_media()){msg="No readable SD card. Insert FAT32 card; tap Retry.";return;}
     auto dir=fs->open_dir(cwd.c_str());
     if(!dir){msg="No readable SD card or folder. Insert FAT32 card; tap Retry.";return;}
     mounted=true;
