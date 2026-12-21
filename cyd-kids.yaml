@@ -1,7 +1,7 @@
-# CYD Kids v1.2.10 | Low-memory OTA recovery
+# CYD Kids v1.2.11 | Maintenance-only OTA
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.10
+  firmware_version: 1.2.11
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -23,14 +23,6 @@ esphome:
     then:
     - lambda: |-
         cydmaintenance::normal_boot();
-        id(firmware_update).add_on_state_callback([]() {
-          if (id(ota_checking) && (id(firmware_update).state == update::UPDATE_STATE_AVAILABLE ||
-              id(firmware_update).state == update::UPDATE_STATE_NO_UPDATE)) {
-            id(ota_checking)=false; id(ota_check_error)=false; id(ota_initial_check)=true;
-            id(ota_last_check_ms)=millis();
-            if(id(firmware_update).state == update::UPDATE_STATE_NO_UPDATE) id(ota_wake_priority)=false;
-          }
-        });
     - delay: 500ms
     - light.turn_on:
         id: backlight
@@ -5058,7 +5050,6 @@ lvgl:
         scrollable: false
         on_click:
         - lvgl.page.show: ota_page
-        - script.execute: ota_manual
         widgets:
         - label:
             text: "Software updates"
@@ -5228,27 +5219,15 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
-    - button:
+    - label:
+        text: "Restarts briefly to check.\nKeep the device powered."
         x: 12
-        y: 220
+        y: 225
         width: 216
-        height: 48
-        bg_color: 0x32989E
-        bg_opa: COVER
-        border_width: 0
-        radius: 10
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: ota_install
-        widgets:
-        - label:
-            clickable: false
-            text: Install update
-            align: CENTER
-            text_font: montserrat_16
-            text_color: 0xF5F8FC
+        text_font: montserrat_14
+        text_color: 0xA6BACD
+        text_align: CENTER
+        long_mode: WRAP
     - label:
         text: Auto-install when idle
         x: 12
@@ -7315,7 +7294,7 @@ script:
               id(ota_wake_check_pending)=true;
               id(ota_check_error)=false;
             }
-            ESP_LOGI("cyd_ota","Display woke; immediate update check requested");
+            ESP_LOGI("cyd_ota","Display woke; maintenance check considered");
           }
       - lvgl.resume: null
       - lvgl.widget.redraw: null
@@ -7348,15 +7327,10 @@ script:
   mode: restart
   then:
   - lambda: |-
-      if(id(ota_checking)) return;
-      if(id(ota_check_error)) {
-        id(ota_install).execute();
-        return;
-      }
+      if(id(ota_installing)) return;
       id(ota_manual_pending)=true;
-      id(ota_check_error)=false;
       id(ota_failed)=false;
-      lv_label_set_text(id(ota_status),"Checking for updates...");
+      lv_label_set_text(id(ota_status),"Checking - restart shortly");
   - script.execute: ota_check
 - id: ota_check
   mode: single
@@ -7364,51 +7338,52 @@ script:
   - if:
       condition:
         lambda: |-
-          return wifi::global_wifi_component->is_connected() && id(net_time).now().is_valid() &&
-            !id(touch_cal_active) && !id(ota_installing) && !id(files_session_active) &&
-            !cydquiz::busy() && !id(ota_checking);
+          if(id(touch_in_progress) || id(touch_cal_active) || id(ota_installing) ||
+             id(files_session_active) || id(quiz_loading) || cydquiz::busy() ||
+             !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
+          const uint32_t now=cydmaintenance::epoch_now();
+          if(id(ota_wake_check_pending) && !cydmaintenance::check_due(now,false,true)) {
+            // Recent successful check: don't keep the wake flag until its cooldown expires.
+            const auto record=cydmaintenance::read_record();
+            if(record.result==2 || record.result==3) {
+              id(ota_wake_check_pending)=false;
+              id(ota_wake_priority)=false;
+            }
+          }
+          if(id(ota_manual_pending) && !id(ota_page)->is_showing()) id(ota_manual_pending)=false;
+          const bool manual=id(ota_manual_pending) && id(ota_page)->is_showing() && !id(screen_sleeping);
+          const uint32_t idle=millis()-id(last_activity_ms);
+          const bool wake_ready=id(ota_wake_priority) && !id(screen_sleeping) &&
+            (id(lock_page)->is_showing() || id(home_page)->is_showing()) && idle>=3000UL;
+          const bool normal_idle=(id(lock_page)->is_showing() || id(screen_sleeping)) && idle>=${update_idle_ms};
+          return (manual || wake_ready || normal_idle) &&
+              cydmaintenance::check_due(cydmaintenance::epoch_now(), manual, id(ota_wake_check_pending));
       then:
-      - lambda: |-
-          id(ota_manual_pending)=false; id(ota_wake_check_pending)=false;
-          id(ota_failed)=false; id(ota_check_error)=false; id(ota_checking)=true;
-          id(ota_last_check_ms)=millis(); id(firmware_update).status_clear_error();
-          cydmaintenance::memory("Before normal manifest");
-          ESP_LOGI("cyd_ota","Checking for firmware; wake priority=%d",int(id(ota_wake_priority)));
-          lv_label_set_text(id(ota_status),"Checking for updates...");
-      - update.check: firmware_update
+      - script.execute: ota_install
 - id: ota_install
   mode: single
   then:
+  - lambda: |-
+      if(!esphome::global_preferences->sync() ||
+          !cydmaintenance::request(cydmaintenance::epoch_now(), false)) {
+        ESP_LOGW("cyd_ota","Cannot save maintenance request; keeping current firmware");
+        id(ota_failed)=true;
+        id(ota_manual_pending)=false;
+        return;
+      }
+      id(ota_failed)=false; id(ota_installing)=true;
+      id(ota_manual_pending)=false; id(ota_wake_check_pending)=false; id(ota_wake_priority)=false;
   - if:
       condition:
-        lambda: |-
-          if(!wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid() ||
-              cydquiz::busy() || id(quiz_loading) || id(ota_checking) || id(ota_installing) ||
-              id(files_session_active) || id(touch_cal_active) || id(touch_in_progress)) return false;
-          const bool available=id(firmware_update).state==update::UPDATE_STATE_AVAILABLE &&
-              cydmaintenance::newer(id(firmware_update).update_info.latest_version.c_str(), "${firmware_version}");
-          return (available || id(ota_check_error)) &&
-            cydmaintenance::allowed(cydmaintenance::epoch_now(), false, available, id(ota_check_error));
+        lambda: return id(ota_installing);
       then:
+      - script.stop: screen_sleep
+      - script.execute: screen_wake
+      - lvgl.page.show: ota_busy_page
+      - delay: 1s
       - lambda: |-
-          if(!esphome::global_preferences->sync() ||
-              !cydmaintenance::request(cydmaintenance::epoch_now(), false)) {
-            ESP_LOGW("cyd_ota","Cannot save maintenance request; keeping current firmware");
-            return;
-          }
-          id(ota_failed)=false; id(ota_installing)=true; id(ota_wake_priority)=false;
-          id(ota_attempted)=true; id(ota_last_attempt_ms)=millis();
-      - if:
-          condition:
-            lambda: return id(ota_installing);
-          then:
-          - script.stop: screen_sleep
-          - script.execute: screen_wake
-          - lvgl.page.show: ota_busy_page
-          - delay: 1s
-          - lambda: |-
-              cydmaintenance::memory("Before maintenance restart");
-              id(cyd_safe_mode).restart_in_safe_mode();
+          cydmaintenance::memory("Before maintenance restart");
+          id(cyd_safe_mode).restart_in_safe_mode();
 - id: calc_key
   parameters:
     key: string
@@ -7843,24 +7818,9 @@ interval:
   - script.execute: battery_read
 - interval: 5s
   then:
-  - if:
-      condition:
-        lambda: |-
-          if (id(ota_checking) || id(touch_cal_active) || id(ota_installing) || id(files_session_active) ||
-              cydquiz::busy() || !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
-          uint32_t elapsed=millis()-id(ota_last_check_ms);
-          if(id(ota_check_error) && !id(ota_manual_pending) && elapsed<60000UL) return false;
-          return id(ota_manual_pending) || id(ota_wake_check_pending) || !id(ota_initial_check) || elapsed>=21600000UL;
-      then:
-      - script.execute: ota_check
+  - script.execute: ota_check
 - interval: 1s
   then:
-  - lambda: |-
-      if(id(ota_checking) && (id(firmware_update).status_has_error() || uint32_t(millis()-id(ota_last_check_ms))>=45000UL)){
-        id(ota_checking)=false; id(ota_check_error)=true; id(ota_initial_check)=false;
-        id(ota_wake_check_pending)=true; id(ota_last_check_ms)=millis();
-        ESP_LOGW("cyd_ota","Update check failed or timed out; retry in 60 seconds");
-      }
   - lambda: |-
       auto t=id(net_time).now();
       if(!t.is_valid()) return;
@@ -7881,24 +7841,6 @@ interval:
           \ >= ${idle_lock_ms};"
       then:
       - lvgl.page.show: lock_page
-  - if:
-      condition:
-        lambda: |-
-          if(id(touch_in_progress) || id(touch_cal_active) || id(ota_installing) ||
-             id(ota_checking) || id(files_session_active) || id(quiz_loading) || cydquiz::busy() ||
-             !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
-          const bool available=id(firmware_update).state==update::UPDATE_STATE_AVAILABLE &&
-              cydmaintenance::newer(id(firmware_update).update_info.latest_version.c_str(), "${firmware_version}");
-          const bool fallback=id(ota_check_error);
-          if(!available && !fallback) return false;
-          const uint32_t idle=millis()-id(last_activity_ms);
-          const bool wake_ready=id(ota_wake_priority) && !id(screen_sleeping) &&
-            (id(lock_page)->is_showing() || id(home_page)->is_showing()) && idle>=3000UL;
-          const bool normal_idle=(id(lock_page)->is_showing() || id(screen_sleeping)) && idle>=${update_idle_ms};
-          return (wake_ready || normal_idle) &&
-            cydmaintenance::allowed(cydmaintenance::epoch_now(), false, available, fallback);
-      then:
-      - script.execute: ota_install
   - if:
       condition:
         lambda: "return id(battery_saver) && !id(screen_dimmed) && !id(screen_sleeping) &&\n       !id(touch_in_progress)\
@@ -7925,25 +7867,25 @@ interval:
       - lvgl.label.update:
           id: ota_status
           text: !lambda |-
-            if(id(ota_installing)) return std::string("Installing - keep powered");
-            if(id(ota_failed)) return std::string("Update failed - try again");
-            if(id(ota_checking)) return std::string("Checking for updates...");
-            if(id(ota_check_error)) return std::string("Check failed - recovery queued");
+            if(id(ota_installing)) return std::string("Checking / installing");
+            if(id(ota_failed)) return std::string("Could not save update request");
             if(!wifi::global_wifi_component->is_connected()) return std::string("Connect to Wi-Fi first");
             if(!id(net_time).now().is_valid()) return std::string("Waiting for network time");
-            if(id(ota_manual_pending)) return std::string("Waiting for SD / device");
-            if(id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Ready: ")+id(firmware_update).update_info.latest_version+" (auto when idle)";
-            if(id(firmware_update).state==update::UPDATE_STATE_NO_UPDATE) return std::string("You're up to date");
+            const auto record=cydmaintenance::read_record();
+            const auto now=cydmaintenance::epoch_now();
+            if(cydmaintenance::retry_blocked(record,now)) return std::string("Check failed - retry in 5 min");
+            if(id(ota_manual_pending)) return std::string("Waiting for device to be idle");
+            if(record.result==3) return std::string("Last update installed");
+            if(record.result==2) return std::string("Up to date at last check");
+            if(record.result==1) return std::string("Last check failed - will retry");
             return std::string("Tap Check for updates");
       - lvgl.label.update:
           id: wake_ota_status
           text: !lambda |-
-            if(id(ota_installing)) return std::string("Installing update...");
-            if(id(ota_checking)) return std::string("Checking for updates...");
-            if(id(ota_check_error)) return std::string("Recovery update queued");
+            if(id(ota_installing)) return std::string("Checking for updates...");
             if(id(ota_wake_priority) && !wifi::global_wifi_component->is_connected()) return std::string("Waiting for Wi-Fi");
-            if(id(ota_wake_priority) && id(ota_wake_check_pending)) return std::string("Update check queued");
-            if(id(ota_wake_priority) && id(firmware_update).state==update::UPDATE_STATE_AVAILABLE) return std::string("Update ready");
+            if(id(ota_wake_priority) && cydmaintenance::check_due(cydmaintenance::epoch_now(),false,true))
+              return std::string("Update check queued");
             return std::string("");
       - lvgl.label.update:
           id: lock_clock

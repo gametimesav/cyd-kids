@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.11
+
+- All GitHub checks and downloads now run only in the proven low-memory maintenance boot; remove repeated normal-mode HTTPS manifest attempts.
+- Persist successful check status, six-hour periodic checks, 15-minute wake-check interval, and five-minute retry cooldown.
+- Single manual check/install button; no unnecessary restart when opening update settings.
+
 ## v1.2.10
 
 - Reduce TLS/LVGL/Wi-Fi allocation pressure; log internal heap and largest free block.

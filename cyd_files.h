@@ -345,7 +345,6 @@ static constexpr uint32_t KEY = 0x43594D01UL;
 static constexpr uint32_t MAGIC = 0x4359444DUL;
 static constexpr uint32_t BUDGET_MS = 240000UL;
 static constexpr uint32_t RETRY_SEC = 300UL;
-static constexpr uint32_t FALLBACK_SEC = 43200UL;
 static constexpr char TAG[] = "cyd_maint";
 // Small, separately keyed preference. Existing learning and pairing keys are untouched.
 struct Record {
@@ -411,13 +410,16 @@ inline bool retry_blocked(const Record &r, uint32_t now) {
       ? r.next_allowed : r.requested+RETRY_SEC;
   return now<deadline;
 }
-inline bool allowed(uint32_t now, bool probe, bool needed, bool fallback) {
-  auto r=read_record();
+// Successful checks persist across reboots; wake checks are capped at one per
+// 15 minutes to avoid rebooting on every tap. The periodic interval is six hours.
+inline bool check_due(uint32_t now, bool manual, bool wake) {
+  if (!now) return false;
+  const auto r=read_record();
   if (retry_blocked(r,now)) return false;
-  if (needed || (probe&&!r.probe_done)) return true;
-  // If the normal manifest fetch failed, use maintenance to recover. After a successful
-  // no-update check, avoid rebooting every three minutes when that fetch keeps failing.
-  return fallback && (r.result!=2 || !r.requested || (now>=r.requested && now-r.requested>=FALLBACK_SEC));
+  if (manual || !r.requested || r.result==0 || r.result==1) return true;
+  if (now<r.requested) return false;
+  const uint32_t age=now-r.requested;
+  return age >= (wake ? 900UL : 21600UL);
 }
 inline bool request(uint32_t now, bool probe) {
   if (!now) return false;
@@ -580,6 +582,7 @@ inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const cha
   // A failed attempt waits five minutes from completion (or request if clock unavailable).
   const uint32_t finished=epoch_now();
   r.next_allowed = r.result==1 ? (finished ? finished : r.requested)+RETRY_SEC : 0U;
+  if(r.result!=1 && finished) r.requested=finished;
   if(!save_record(r)) ESP_LOGW(TAG,"Could not save result; attempt retry already persisted");
   memory("Maintenance complete");
   ESP_LOGI(TAG,"Maintenance result=%lu; rebooting",(unsigned long)r.result);

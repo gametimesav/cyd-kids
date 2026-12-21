@@ -4,22 +4,22 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.10
+## Current version: 1.2.11
 
 ILI9341 and ILI9342 factory/OTA firmware use a lighter touch threshold (150) and 15 ms polling. ST7789 retains threshold 250 and 20 ms polling. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
-## Low-memory OTA recovery
+## Maintenance-only OTA
 
-Normal HTTPS update checks use a smaller LVGL buffer and dynamic TLS allocations. Firmware installation and recovery after a failed manifest check restart temporarily without the graphics interface, verify the board-specific HTTPS manifest and the image MD5, then return to normal mode. The display may be blank during maintenance: keep USB power connected. Failed maintenance retries are limited to five minutes; successful no-update recovery checks are rate-limited. Parents → Wi-Fi / Updates → Hold to restart restarts without disconnecting the battery. A device on an older version unable to fetch OTA manifests may require one USB flash.
+All GitHub checks and downloads take place in a short recovery boot without the graphics interface. Normal operation never opens an HTTPS connection for updates. A successful check is remembered across restarts. Automatic checks occur at idle every six hours or after waking if the last check was at least 15 minutes ago; a manual check can run immediately unless a failed attempt is cooling down for five minutes. The single Check for updates button also installs a newer matching version automatically. The display may be blank during maintenance: keep USB power connected. Parents → Wi-Fi / Updates → Hold to restart restarts without disconnecting the battery.
 
 ## Install or migrate
 
 1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
 2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
-4. On the board, open **Settings → Update**. It checks after network time sync, every six hours, and after waking (rate-limited). Newer matching firmware installs automatically when the device is idle on the lock screen; manual Check for updates and Install update remain available. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
+4. On the board, open **Settings → Update**. It checks in maintenance mode after network time sync and when idle, every six hours, and after waking (15-minute rate limit). Newer matching firmware installs automatically. The Check for updates button performs both steps. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
 The device validates HTTPS certificates, uses controller-specific manifests, and checks each OTA application image's MD5. No Wi-Fi credentials or OTA passwords are committed or embedded. Wi-Fi is for time, updates and temporary local uploads; the calculator works offline.
 
@@ -32,13 +32,13 @@ Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHAN
 - [ILI9341 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341.ota.json)
 - [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
 
-For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Automatic retries are limited to once per 15 minutes after an attempted update.
+For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Failed maintenance checks retry after five minutes.
 
 ## Optional battery charge indicator
 
 Home shows time and estimated battery percentage. The E32R28T built-in battery installer profile automatically uses GPIO34 (onboard 100k/100k divider). Other firmware preserves a previously configured battery source (including GPIO35 external divider); unconfigured standard boards leave the gauge gray. There is no battery selection in Settings. For an existing device using the standard profile without a saved battery source, the verified built-in battery profile must be installed via USB to enable GPIO34. Never connect raw LiPo voltage to an ADC. A powered charger may present voltage when no cell is connected: the gauge estimates voltage, not confirmed physical presence or charging state. Green is above 25%, yellow 10–25%, red 0–9%. Samples are averaged and read every 10 seconds, excluding OTA and file sessions.
  
-When the display wakes, the device immediately requests a fresh OTA check (or queues it until Wi-Fi, time and SD access are ready). A compatible newer release installs automatically after 3 seconds of inactivity on the lock screen or launcher; active apps retain the usual idle-lock behavior. A failed manifest check retries after 60 seconds. No sleep is allowed while checking or installing.
+On wake, an eligible check runs after three seconds of inactivity on the lock screen or launcher, if Wi-Fi, clock and SD access are ready. A failed maintenance check retries after five minutes; a successful check is remembered across reboots. No sleep interrupts installation.
 
 ## Parents
 
