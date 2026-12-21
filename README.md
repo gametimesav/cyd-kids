@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.0
+## Current version: 1.2.1
 
 Colorful nine-icon launcher for Pet, Story, Science, Math, Read, Spelling, Games, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342.
 
@@ -54,3 +54,7 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Story, Read and Jokes are still placeholders.
 
 The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Settings → Files (or Retry SD); avoid removing the card when writing.
+
+### Graphics refresh (v1.2.1)
+
+Native RGB565 rendering stays compatible with all three displays. Gradient launcher artwork, shaded icons, a detailed Pixel habitat and live pet-status bars use LVGL primitives rather than large image buffers.

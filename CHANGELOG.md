@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.1
+
+- Richer gradient launcher and settings icons, revised Pixel and Shop illustrations, detailed Pixel habitat and live care meters.
+- Retain RGB565 rendering and existing 12% LVGL buffer; no changes to touch, networking, SD or OTA behavior.
+
+
 ## v1.2.0
 
 - Large Pixel and Shop icons under Pet.

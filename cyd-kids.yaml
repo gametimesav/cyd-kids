@@ -1,7 +1,7 @@
-# CYD Kids v1.2.0 | Pixel and Shop
+# CYD Kids v1.2.1 | Graphics refresh (RGB565)
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.0
+  firmware_version: 1.2.1
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -40,8 +40,8 @@ esp32:
       - sdmmc
       - esp_driver_sdspi
     sdkconfig_options:
-      CONFIG_VFS_SUPPORT_IO: 'y'
-      CONFIG_VFS_SUPPORT_DIR: 'y'
+      CONFIG_VFS_SUPPORT_IO: y
+      CONFIG_VFS_SUPPORT_DIR: y
       CONFIG_FATFS_LFN_HEAP: y
       CONFIG_FATFS_MAX_LFN: '255'
 logger:
@@ -118,6 +118,7 @@ display:
   rotation: 0
   auto_clear_enabled: false
   update_interval: never
+  color_depth: 16
 touchscreen:
 - platform: xpt2046
   id: touch_panel
@@ -327,7 +328,7 @@ lvgl:
   default_font: montserrat_14
   pages:
   - id: lock_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -357,7 +358,7 @@ lvgl:
         y: 250
         width: 216
         height: 60
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -373,10 +374,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     on_swipe_up:
     - lvgl.page.show: home_page
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: home_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -467,12 +472,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0xC15D73
+            radius: 17
+            bg_color: 0xC87084
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -528,6 +533,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x9E4C5E
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Pet
             x: 0
@@ -558,12 +568,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0xCE8B45
+            radius: 17
+            bg_color: 0xD4995B
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -645,6 +655,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0xA97239
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Story
             x: 0
@@ -675,12 +690,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x258B9F
+            radius: 17
+            bg_color: 0x3F99AB
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -762,6 +777,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x1E7282
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Science
             x: 0
@@ -792,12 +812,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x287B45
+            radius: 17
+            bg_color: 0x428B5B
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -893,6 +913,11 @@ lvgl:
                 text_align: CENTER
                 long_mode: CLIP
                 clickable: false
+            bg_grad_color: 0x216539
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Math
             x: 0
@@ -923,12 +948,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3776B6
+            radius: 17
+            bg_color: 0x4F86BF
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -1010,6 +1035,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x2D6195
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Read
             x: 0
@@ -1040,12 +1070,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x9856BA
+            radius: 17
+            bg_color: 0xA46AC2
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -1095,6 +1125,11 @@ lvgl:
                 text_align: CENTER
                 long_mode: CLIP
                 clickable: false
+            bg_grad_color: 0x7D4799
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Spelling
             x: 0
@@ -1125,12 +1160,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x7352A5
+            radius: 17
+            bg_color: 0x8467B0
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -1199,6 +1234,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x5E4387
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Games
             x: 0
@@ -1229,12 +1269,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0xD18A31
+            radius: 17
+            bg_color: 0xD7984A
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -1303,6 +1343,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0xAB7128
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Jokes
             x: 0
@@ -1333,12 +1378,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x555FA4
+            radius: 17
+            bg_color: 0x6972AF
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -1420,6 +1465,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x464E86
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Settings
             x: 0
@@ -1430,8 +1480,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: pet_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -1441,12 +1493,12 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lvgl.page.show: home_page
@@ -1461,6 +1513,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: Pet
         x: 65
@@ -1487,24 +1544,173 @@ lvgl:
         y: 95
         width: 108
         height: 151
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - script.execute: pet_refresh
         - lvgl.page.show: pixel_page
         widgets:
         - obj:
+            x: 8
+            y: 95
+            width: 92
+            height: 8
+            radius: 4
+            bg_color: 0x15283A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 15
+            y: 22
+            width: 22
+            height: 30
+            radius: 9
+            bg_color: 0x66C9B8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x429F8F
+            bg_grad_dir: VER
+        - obj:
+            x: 71
+            y: 22
+            width: 22
+            height: 30
+            radius: 9
+            bg_color: 0x66C9B8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x429F8F
+            bg_grad_dir: VER
+        - obj:
+            x: 20
+            y: 27
+            width: 12
+            height: 20
+            radius: 5
+            bg_color: 0xA9F1D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 76
+            y: 27
+            width: 12
+            height: 20
+            radius: 5
+            bg_color: 0xA9F1D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 10
+            y: 36
+            width: 88
+            height: 61
+            radius: 24
+            bg_color: 0x67D6C1
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x43AB97
+            bg_grad_dir: VER
+        - obj:
+            x: 21
+            y: 45
+            width: 66
+            height: 38
+            radius: 19
+            bg_color: 0xD4F8E7
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 30
+            y: 53
+            width: 12
+            height: 17
+            radius: 6
+            bg_color: 0x173145
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 66
+            y: 53
+            width: 12
+            height: 17
+            radius: 6
+            bg_color: 0x173145
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 32
+            y: 55
+            width: 4
+            height: 5
+            radius: 2
+            bg_color: 0xFFFFFF
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 68
+            y: 55
+            width: 4
+            height: 5
+            radius: 2
+            bg_color: 0xFFFFFF
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
             x: 23
-            y: 26
-            width: 20
-            height: 29
-            radius: 6
-            bg_color: 0x5DC8BA
+            y: 70
+            width: 12
+            height: 5
+            radius: 2
+            bg_color: 0xF2A8B2
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1512,64 +1718,12 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 65
-            y: 26
-            width: 20
-            height: 29
-            radius: 6
-            bg_color: 0x5DC8BA
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 16
-            y: 41
-            width: 76
-            height: 58
-            radius: 23
-            bg_color: 0x5DC8BA
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 29
-            y: 52
-            width: 50
-            height: 36
-            radius: 15
-            bg_color: 0xC7F9E9
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 36
-            y: 59
-            width: 8
-            height: 12
-            radius: 3
-            bg_color: 0x142C3A
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 64
-            y: 59
-            width: 8
-            height: 12
-            radius: 3
-            bg_color: 0x142C3A
+            x: 73
+            y: 70
+            width: 12
+            height: 5
+            radius: 2
+            bg_color: 0xF2A8B2
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1578,11 +1732,11 @@ lvgl:
             clickable: false
         - obj:
             x: 49
-            y: 75
+            y: 70
             width: 10
-            height: 4
+            height: 5
             radius: 2
-            bg_color: 0x142C3A
+            bg_color: 0x244655
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1591,11 +1745,41 @@ lvgl:
             clickable: false
         - obj:
             x: 21
-            y: 83
-            width: 16
-            height: 19
+            y: 84
+            width: 21
+            height: 16
             radius: 7
-            bg_color: 0x48AC9F
+            bg_color: 0x4FBCAD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x2D9385
+            bg_grad_dir: VER
+        - obj:
+            x: 66
+            y: 84
+            width: 21
+            height: 16
+            radius: 7
+            bg_color: 0x4FBCAD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x2D9385
+            bg_grad_dir: VER
+        - obj:
+            x: 23
+            y: 87
+            width: 10
+            height: 3
+            radius: 1
+            bg_color: 0xA7F3D8
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1603,12 +1787,12 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 71
-            y: 83
-            width: 16
-            height: 19
-            radius: 7
-            bg_color: 0x48AC9F
+            x: 68
+            y: 87
+            width: 10
+            height: 3
+            radius: 1
+            bg_color: 0xA7F3D8
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1625,17 +1809,22 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - button:
         x: 124
         y: 95
         width: 108
         height: 151
-        bg_color: 0x39589F
+        bg_color: 0x516CAB
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - script.execute: pet_refresh
@@ -1643,11 +1832,11 @@ lvgl:
         widgets:
         - obj:
             x: 29
-            y: 14
-            width: 48
-            height: 38
-            radius: 18
-            bg_color: 0xEBCB93
+            y: 18
+            width: 50
+            height: 42
+            radius: 19
+            bg_color: 0xF4D99D
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1655,11 +1844,11 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 35
-            y: 20
+            x: 36
+            y: 25
             width: 36
             height: 34
-            radius: 17
+            radius: 15
             bg_color: 0x39589F
             bg_opa: COVER
             border_width: 0
@@ -1668,12 +1857,27 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 16
-            y: 35
-            width: 74
-            height: 57
-            radius: 8
-            bg_color: 0xFFF1CB
+            x: 15
+            y: 40
+            width: 78
+            height: 61
+            radius: 12
+            bg_color: 0xF5CB77
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0xC8A152
+            bg_grad_dir: VER
+        - obj:
+            x: 21
+            y: 46
+            width: 65
+            height: 6
+            radius: 3
+            bg_color: 0xFFE8AA
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1681,12 +1885,40 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 26
-            y: 45
-            width: 54
-            height: 36
-            radius: 5
-            bg_color: 0xE4A84C
+            x: 40
+            y: 55
+            width: 28
+            height: 28
+            radius: 14
+            bg_color: 0xB87B30
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 43
+            y: 58
+            width: 22
+            height: 22
+            radius: 11
+            bg_color: 0xFFE28A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0xD1B664
+            bg_grad_dir: VER
+        - obj:
+            x: 52
+            y: 62
+            width: 4
+            height: 14
+            radius: 2
+            bg_color: 0xBD7A25
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1695,11 +1927,11 @@ lvgl:
             clickable: false
         - obj:
             x: 49
-            y: 51
-            width: 13
-            height: 22
-            radius: 5
-            bg_color: 0xFFF1CB
+            y: 65
+            width: 10
+            height: 3
+            radius: 1
+            bg_color: 0xBD7A25
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -1716,6 +1948,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x2F4882
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: Earn coins by learning and playing.
         x: 6
@@ -1726,8 +1963,10 @@ lvgl:
         text_align: CENTER
         long_mode: CLIP
         clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: story_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -1772,12 +2011,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3D5877
+            radius: 17
+            bg_color: 0x546C87
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets: &id001
@@ -1833,6 +2072,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x324862
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Home
             x: 0
@@ -1843,8 +2087,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: science_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -1854,7 +2100,7 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -1874,6 +2120,8 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: Science
         x: 65
@@ -1899,7 +2147,7 @@ lvgl:
         y: 113
         width: 210
         height: 102
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -1921,8 +2169,12 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: math_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -1932,7 +2184,7 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -1952,6 +2204,8 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: Math
         x: 65
@@ -1977,7 +2231,7 @@ lvgl:
         y: 113
         width: 210
         height: 102
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -1999,8 +2253,12 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: read_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2045,15 +2303,20 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3D5877
+            radius: 17
+            bg_color: 0x546C87
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets: *id001
+            bg_grad_color: 0x324862
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Home
             x: 0
@@ -2064,8 +2327,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: spelling_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2075,7 +2340,7 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -2095,6 +2360,8 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: Spelling
         x: 65
@@ -2120,7 +2387,7 @@ lvgl:
         y: 113
         width: 210
         height: 102
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -2142,8 +2409,12 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: games_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2153,7 +2424,7 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -2173,6 +2444,8 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: Games
         x: 65
@@ -2198,7 +2471,7 @@ lvgl:
         y: 113
         width: 210
         height: 102
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -2220,8 +2493,12 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: jokes_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2266,15 +2543,20 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3D5877
+            radius: 17
+            bg_color: 0x546C87
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets: *id001
+            bg_grad_color: 0x324862
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Home
             x: 0
@@ -2285,8 +2567,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: clock_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2296,7 +2580,7 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2312,6 +2596,8 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - label:
         text: Clock
         x: 80
@@ -2359,8 +2645,10 @@ lvgl:
         text_font: montserrat_14
         text_align: CENTER
         long_mode: CLIP
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: calc_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2370,7 +2658,7 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2386,6 +2674,8 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - label:
         text: Calculator
         x: 80
@@ -2422,7 +2712,7 @@ lvgl:
         y: 115
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2440,12 +2730,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 65
         y: 115
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2463,12 +2755,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 120
         y: 115
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2486,12 +2780,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 175
         y: 115
         width: 50
         height: 34
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2509,12 +2805,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - button:
         x: 10
         y: 153
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2532,12 +2830,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 65
         y: 153
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2555,12 +2855,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 120
         y: 153
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2578,12 +2880,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 175
         y: 153
         width: 50
         height: 34
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2601,12 +2905,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - button:
         x: 10
         y: 191
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2624,12 +2930,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 65
         y: 191
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2647,12 +2955,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 120
         y: 191
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2670,12 +2980,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 175
         y: 191
         width: 50
         height: 34
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2693,12 +3005,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - button:
         x: 10
         y: 229
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2716,12 +3030,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 65
         y: 229
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2739,12 +3055,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 120
         y: 229
         width: 50
         height: 34
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2762,12 +3080,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - button:
         x: 175
         y: 229
         width: 50
         height: 34
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2785,12 +3105,14 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - button:
         x: 10
         y: 270
         width: 220
         height: 40
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -2808,8 +3130,12 @@ lvgl:
             text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: settings_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -2852,12 +3178,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0xC68B32
+            radius: 17
+            bg_color: 0xCD994B
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -2978,6 +3304,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0xA27229
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Brightness
             x: 0
@@ -3008,12 +3339,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3776B6
+            radius: 17
+            bg_color: 0x4F86BF
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3069,6 +3400,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x2D6195
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Wi-Fi
             x: 0
@@ -3099,12 +3435,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x2465A5
+            radius: 17
+            bg_color: 0x3E77B0
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3160,6 +3496,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x1E5387
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Update
             x: 0
@@ -3190,12 +3531,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x287B45
+            radius: 17
+            bg_color: 0x428B5B
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3239,6 +3580,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x216539
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Battery
             x: 0
@@ -3269,12 +3615,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x67518E
+            radius: 17
+            bg_color: 0x79669C
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3304,6 +3650,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x544274
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Sleep
             x: 0
@@ -3334,12 +3685,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x168A91
+            radius: 17
+            bg_color: 0x32989E
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3384,6 +3735,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x127177
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Calibrate
             x: 0
@@ -3414,12 +3770,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x3D5877
+            radius: 17
+            bg_color: 0x546C87
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3475,6 +3831,11 @@ lvgl:
                 shadow_width: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x324862
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Home
             x: 0
@@ -3508,12 +3869,12 @@ lvgl:
             y: 2
             width: 62
             height: 62
-            radius: 15
-            bg_color: 0x286A9F
+            radius: 17
+            bg_color: 0x427CAB
             bg_opa: COVER
             border_width: 0
             pad_all: 0
-            shadow_width: 0
+            shadow_width: 4
             scrollable: false
             clickable: false
             widgets:
@@ -3539,6 +3900,11 @@ lvgl:
                 pad_all: 0
                 scrollable: false
                 clickable: false
+            bg_grad_color: 0x215782
+            bg_grad_dir: VER
+            shadow_offset_y: 2
+            shadow_color: 0x06111E
+            shadow_opa: 40%
         - label:
             text: Files
             x: 0
@@ -3549,8 +3915,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: brightness_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -3560,7 +3928,7 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -3576,6 +3944,8 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - label:
         text: Brightness
         x: 80
@@ -3610,8 +3980,10 @@ lvgl:
             brightness: !lambda |-
               return x / 100.0f;
             transition_length: 0s
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: wifi_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -3621,7 +3993,7 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x23364A
+        bg_color: 0x3D4E60
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -3637,6 +4009,8 @@ lvgl:
             text_font: montserrat_14
             text_color: 0xF5F8FC
             text_align: CENTER
+        bg_grad_color: 0x1D2C3D
+        bg_grad_dir: VER
     - label:
         text: Wi-Fi
         x: 80
@@ -3666,8 +4040,10 @@ lvgl:
         text_align: LEFT
         long_mode: CLIP
         id: settings_ip
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: power_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -3786,8 +4162,10 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: ota_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -3797,7 +4175,7 @@ lvgl:
         y: 9
         width: 60
         height: 35
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -3812,6 +4190,8 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - label:
         text: Updates
         x: 82
@@ -3840,7 +4220,7 @@ lvgl:
         y: 162
         width: 216
         height: 48
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -3855,12 +4235,14 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - button:
         x: 12
         y: 220
         width: 216
         height: 48
-        bg_color: 0x168A91
+        bg_color: 0x32989E
         bg_opa: COVER
         border_width: 0
         radius: 10
@@ -3875,6 +4257,8 @@ lvgl:
             align: CENTER
             text_font: montserrat_16
             text_color: 0xF5F8FC
+        bg_grad_color: 0x127177
+        bg_grad_dir: VER
     - label:
         text: Auto-install when idle
         x: 12
@@ -3883,6 +4267,8 @@ lvgl:
         text_font: montserrat_12
         text_color: 0xA6BACD
         text_align: CENTER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: ota_busy_page
     bg_color: 0x111D2D
     bg_opa: COVER
@@ -3987,7 +4373,7 @@ lvgl:
             scrollable: false
             clickable: false
   - id: files_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4335,8 +4721,10 @@ lvgl:
             long_mode: CLIP
             clickable: false
         id: files_cancel_move
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: files_detail_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4487,8 +4875,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: files_rename_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4580,8 +4970,10 @@ lvgl:
         textarea: files_name_input
         mode: TEXT_LOWER
         text_font: montserrat_12
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: files_delete_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4699,8 +5091,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: files_upload_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4802,8 +5196,10 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: pixel_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -4813,12 +5209,12 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lvgl.page.show: pet_page
@@ -4833,6 +5229,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: Pixel
         x: 65
@@ -4849,73 +5250,21 @@ lvgl:
         width: 216
         height: 121
         radius: 17
-        bg_color: 0x20374A
+        bg_color: 0x416483
         bg_opa: COVER
-        border_width: 0
+        border_width: 1
         pad_all: 0
         shadow_width: 0
         scrollable: false
         clickable: false
         widgets:
         - obj:
-            x: 76
-            y: 27
-            width: 20
-            height: 29
-            radius: 6
-            bg_color: 0x5DC8BA
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 118
-            y: 27
-            width: 20
-            height: 29
-            radius: 6
-            bg_color: 0x5DC8BA
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 69
-            y: 42
-            width: 76
-            height: 58
-            radius: 23
-            bg_color: 0x5DC8BA
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 82
-            y: 53
-            width: 50
-            height: 36
-            radius: 15
-            bg_color: 0xC7F9E9
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 89
-            y: 60
-            width: 8
-            height: 12
+            x: 13
+            y: 12
+            width: 22
+            height: 7
             radius: 3
-            bg_color: 0x142C3A
+            bg_color: 0x89C6CD
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -4923,12 +5272,12 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 117
-            y: 60
-            width: 8
-            height: 12
-            radius: 3
-            bg_color: 0x142C3A
+            x: 22
+            y: 8
+            width: 16
+            height: 13
+            radius: 6
+            bg_color: 0x89C6CD
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -4936,12 +5285,38 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 102
-            y: 76
-            width: 10
+            x: 169
+            y: 17
+            width: 13
+            height: 13
+            radius: 6
+            bg_color: 0xF5D77A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 188
+            y: 36
+            width: 5
+            height: 5
+            radius: 2
+            bg_color: 0xCAE9E4
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 32
+            y: 44
+            width: 4
             height: 4
             radius: 2
-            bg_color: 0x142C3A
+            bg_color: 0xCAE9E4
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -4949,12 +5324,200 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 74
-            y: 84
-            width: 16
-            height: 19
+            x: 9
+            y: 68
+            width: 22
+            height: 4
+            radius: 2
+            bg_color: 0x80BDAC
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 0
+            y: 94
+            width: 214
+            height: 27
+            radius: 11
+            bg_color: 0x22584F
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 0
+            y: 106
+            width: 214
+            height: 13
+            radius: 6
+            bg_color: 0x1B453E
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 17
+            y: 95
+            width: 22
+            height: 6
+            radius: 3
+            bg_color: 0x519B78
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 163
+            y: 94
+            width: 24
+            height: 7
+            radius: 3
+            bg_color: 0x519B78
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 53
+            y: 99
+            width: 109
+            height: 9
+            radius: 5
+            bg_color: 0x15283A
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 61
+            y: 13
+            width: 26
+            height: 35
+            radius: 11
+            bg_color: 0x66C9B8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x429F8F
+            bg_grad_dir: VER
+        - obj:
+            x: 127
+            y: 13
+            width: 26
+            height: 35
+            radius: 11
+            bg_color: 0x66C9B8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x429F8F
+            bg_grad_dir: VER
+        - obj:
+            x: 67
+            y: 19
+            width: 14
+            height: 24
+            radius: 6
+            bg_color: 0xA9F1D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 133
+            y: 19
+            width: 14
+            height: 24
+            radius: 6
+            bg_color: 0xA9F1D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 55
+            y: 29
+            width: 104
+            height: 72
+            radius: 28
+            bg_color: 0x67D6C1
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x43AB97
+            bg_grad_dir: VER
+        - obj:
+            x: 68
+            y: 40
+            width: 78
+            height: 45
+            radius: 22
+            bg_color: 0xD4F8E7
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 79
+            y: 49
+            width: 14
+            height: 20
             radius: 7
-            bg_color: 0x48AC9F
+            bg_color: 0x173145
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 121
+            y: 49
+            width: 14
+            height: 20
+            radius: 7
+            bg_color: 0x173145
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 81
+            y: 52
+            width: 5
+            height: 6
+            radius: 2
+            bg_color: 0xFFFFFF
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -4963,11 +5526,11 @@ lvgl:
             clickable: false
         - obj:
             x: 124
-            y: 84
-            width: 16
-            height: 19
-            radius: 7
-            bg_color: 0x48AC9F
+            y: 52
+            width: 5
+            height: 6
+            radius: 2
+            bg_color: 0xFFFFFF
             bg_opa: COVER
             border_width: 0
             pad_all: 0
@@ -4975,9 +5538,104 @@ lvgl:
             scrollable: false
             clickable: false
         - obj:
-            x: 85
-            y: 20
-            width: 46
+            x: 71
+            y: 70
+            width: 14
+            height: 6
+            radius: 2
+            bg_color: 0xF2A8B2
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 130
+            y: 70
+            width: 14
+            height: 6
+            radius: 2
+            bg_color: 0xF2A8B2
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 101
+            y: 70
+            width: 12
+            height: 6
+            radius: 2
+            bg_color: 0x244655
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 68
+            y: 86
+            width: 25
+            height: 19
+            radius: 8
+            bg_color: 0x4FBCAD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x2D9385
+            bg_grad_dir: VER
+        - obj:
+            x: 121
+            y: 86
+            width: 25
+            height: 19
+            radius: 8
+            bg_color: 0x4FBCAD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            bg_grad_color: 0x2D9385
+            bg_grad_dir: VER
+        - obj:
+            x: 71
+            y: 90
+            width: 12
+            height: 4
+            radius: 1
+            bg_color: 0xA7F3D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 124
+            y: 90
+            width: 12
+            height: 4
+            radius: 1
+            bg_color: 0xA7F3D8
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 80
+            y: 7
+            width: 54
             height: 14
             radius: 4
             bg_color: 0xF5C95D
@@ -4988,6 +5646,37 @@ lvgl:
             scrollable: false
             clickable: false
             id: pixel_hat
+            hidden: true
+            widgets:
+            - obj:
+                x: 3
+                y: 1
+                width: 40
+                height: 4
+                radius: 2
+                bg_color: 0xFFF0AA
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+            - obj:
+                x: 0
+                y: 8
+                width: 46
+                height: 4
+                radius: 2
+                bg_color: 0xBD7A25
+                bg_opa: COVER
+                border_width: 0
+                pad_all: 0
+                shadow_width: 0
+                scrollable: false
+                clickable: false
+        bg_grad_color: 0x183D4D
+        bg_grad_dir: VER
+        border_color: 0x527C8F
     - label:
         text: Hi! I am Pixel.
         x: 8
@@ -5000,27 +5689,133 @@ lvgl:
         clickable: false
         id: pixel_message
     - label:
-        text: Food 80  Fun 80  Rest 80
+        text: Food 80
         x: 4
-        y: 201
-        width: 232
+        y: 200
+        width: 72
         text_font: montserrat_12
-        text_color: 0xA6BACD
+        text_color: 0xF5F8FC
         text_align: CENTER
         long_mode: CLIP
         clickable: false
         id: pixel_stats
+    - label:
+        text: Fun 80
+        x: 84
+        y: 200
+        width: 72
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pixel_fun
+    - label:
+        text: Rest 80
+        x: 164
+        y: 200
+        width: 72
+        text_font: montserrat_12
+        text_color: 0xF5F8FC
+        text_align: CENTER
+        long_mode: CLIP
+        clickable: false
+        id: pixel_rest
+    - obj:
+        x: 168
+        y: 217
+        width: 64
+        height: 6
+        radius: 3
+        bg_color: 0x34495D
+        bg_opa: COVER
+        border_width: 0
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            x: 0
+            y: 0
+            width: 51
+            height: 6
+            radius: 3
+            bg_color: 0x98B9FD
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            id: pixel_rest_bar
+    - obj:
+        x: 88
+        y: 217
+        width: 64
+        height: 6
+        radius: 3
+        bg_color: 0x34495D
+        bg_opa: COVER
+        border_width: 0
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            x: 0
+            y: 0
+            width: 51
+            height: 6
+            radius: 3
+            bg_color: 0xF5C95D
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            id: pixel_fun_bar
+    - obj:
+        x: 8
+        y: 217
+        width: 64
+        height: 6
+        radius: 3
+        bg_color: 0x34495D
+        bg_opa: COVER
+        border_width: 0
+        pad_all: 0
+        shadow_width: 0
+        scrollable: false
+        clickable: false
+        widgets:
+        - obj:
+            x: 0
+            y: 0
+            width: 51
+            height: 6
+            radius: 3
+            bg_color: 0x57D6A1
+            bg_opa: COVER
+            border_width: 0
+            pad_all: 0
+            shadow_width: 0
+            scrollable: false
+            clickable: false
+            id: pixel_food_bar
     - button:
         x: 6
         y: 229
         width: 73
         height: 43
-        bg_color: 0x287B45
+        bg_color: 0x428B5B
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5036,17 +5831,22 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x216539
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - button:
         x: 84
         y: 229
         width: 72
         height: 43
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5062,17 +5862,22 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - button:
         x: 162
         y: 229
         width: 72
         height: 43
-        bg_color: 0x67518E
+        bg_color: 0x79669C
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5088,6 +5893,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x544274
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: 'Food: 2   Toys: 1'
         x: 4
@@ -5099,8 +5909,10 @@ lvgl:
         long_mode: CLIP
         clickable: false
         id: pixel_inventory
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: pixel_shop_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -5110,12 +5922,12 @@ lvgl:
         y: 6
         width: 54
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lvgl.page.show: pet_page
@@ -5130,6 +5942,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: Shop
         x: 65
@@ -5156,12 +5973,12 @@ lvgl:
         y: 85
         width: 224
         height: 49
-        bg_color: 0x287B45
+        bg_color: 0x428B5B
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5177,17 +5994,22 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x216539
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - button:
         x: 8
         y: 143
         width: 224
         height: 49
-        bg_color: 0x276E7E
+        bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5203,17 +6025,22 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x205A67
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - button:
         x: 8
         y: 201
         width: 224
         height: 49
-        bg_color: 0x67518E
+        bg_color: 0x79669C
         bg_opa: COVER
         radius: 13
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        shadow_width: 4
         scrollable: false
         on_click:
         - lambda: !lambda |-
@@ -5229,6 +6056,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x544274
+        bg_grad_dir: VER
+        shadow_offset_y: 2
+        shadow_color: 0x06111E
+        shadow_opa: 40%
     - label:
         text: Choose an item.
         x: 6
@@ -5251,8 +6083,10 @@ lvgl:
         long_mode: CLIP
         clickable: false
         id: shop_inventory
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
   - id: pixel_quiz_page
-    bg_color: 0x111D2D
+    bg_color: 0x182D43
     bg_opa: COVER
     pad_all: 0
     scrollable: false
@@ -5262,7 +6096,7 @@ lvgl:
         y: 6
         width: 61
         height: 34
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -5282,6 +6116,8 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: Challenge
         x: 72
@@ -5319,7 +6155,7 @@ lvgl:
         y: 122
         width: 216
         height: 40
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -5341,12 +6177,14 @@ lvgl:
             long_mode: CLIP
             clickable: false
             id: quiz_option_0
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - button:
         x: 12
         y: 168
         width: 216
         height: 40
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -5368,12 +6206,14 @@ lvgl:
             long_mode: CLIP
             clickable: false
             id: quiz_option_1
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - button:
         x: 12
         y: 214
         width: 216
         height: 40
-        bg_color: 0x284966
+        bg_color: 0x425F78
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -5395,6 +6235,8 @@ lvgl:
             long_mode: CLIP
             clickable: false
             id: quiz_option_2
+        bg_grad_color: 0x213C54
+        bg_grad_dir: VER
     - label:
         text: ''
         x: 6
@@ -5411,7 +6253,7 @@ lvgl:
         y: 285
         width: 108
         height: 30
-        bg_color: 0x287B45
+        bg_color: 0x428B5B
         bg_opa: COVER
         radius: 13
         pad_all: 0
@@ -5431,6 +6273,11 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
+        bg_grad_color: 0x216539
+        bg_grad_dir: VER
+    bg_grad_color: 0x0B1425
+    bg_grad_dir: VER
+  color_depth: 16
 script:
 - id: screen_sleep
   mode: single
@@ -5707,7 +6554,12 @@ script:
   mode: single
   then:
   - lambda: !lambda |-
-      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld  Fun %ld  Rest %ld",(long)p[4],(long)p[5],(long)p[6]); lv_label_set_text(id(pixel_stats),tmp); snprintf(tmp,sizeof(tmp),"Food: %ld   Toys: %ld",(long)p[1],(long)p[2]); lv_label_set_text(id(pixel_inventory),tmp); lv_label_set_text(id(shop_inventory),tmp); if(p[3]) lv_obj_remove_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN);
+      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld",(long)p[4]); lv_label_set_text(id(pixel_stats),tmp);
+      snprintf(tmp,sizeof(tmp),"Fun %ld",(long)p[5]); lv_label_set_text(id(pixel_fun),tmp);
+      snprintf(tmp,sizeof(tmp),"Rest %ld",(long)p[6]); lv_label_set_text(id(pixel_rest),tmp);
+      lv_obj_set_width(id(pixel_food_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[4]*64/100)));
+      lv_obj_set_width(id(pixel_fun_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[5]*64/100)));
+      lv_obj_set_width(id(pixel_rest_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[6]*64/100))); snprintf(tmp,sizeof(tmp),"Food: %ld   Toys: %ld",(long)p[1],(long)p[2]); lv_label_set_text(id(pixel_inventory),tmp); lv_label_set_text(id(shop_inventory),tmp); if(p[3]) lv_obj_remove_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN);
 - id: pixel_action
   mode: single
   then:
