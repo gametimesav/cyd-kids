@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.22
+
+- Move Settings off the child launcher and into the PIN-protected Parents page. Settings returns to Parents; all existing controls remain available.
+- Update web installer instructions for Parents → Settings → Files → USB SD.
+
 ## v1.2.21
 
 - Always render Pixel using the built-in artwork; remove the SD sprite reader and bitmap renderer to avoid display artifacts and reclaim RAM.

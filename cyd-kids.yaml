@@ -1,7 +1,7 @@
-# CYD Kids v1.2.21 | Built-in Pixel artwork
+# CYD Kids v1.2.22 | Settings under Parents
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.21
+  firmware_version: 1.2.22
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -47,7 +47,6 @@ esphome:
         cydart::attach(id(art_group_2), &cydart::group_2);
         cydart::attach(id(art_group_3), &cydart::group_3);
         cydart::attach(id(art_group_4), &cydart::group_4);
-        cydart::attach(id(art_group_5), &cydart::group_5);
         cydart::attach(id(art_group_6), &cydart::group_6);
         cydart::attach(id(art_group_7), &cydart::group_7);
         cydart::attach(id(art_group_8), &cydart::group_8);
@@ -1139,48 +1138,6 @@ lvgl:
             text_align: CENTER
             long_mode: CLIP
             clickable: false
-    - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
-        pad_all: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lvgl.page.show: settings_page
-        widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 17
-            bg_color: 0x6972AF
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 4
-            scrollable: false
-            clickable: false
-            id: art_group_5
-            shadow_offset_y: 2
-            shadow_color: 0x06111E
-            shadow_opa: 40%
-        - label:
-            text: Settings
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
   - id: pet_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -2245,7 +2202,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: home_page
+        - lvgl.page.show: parents_page
         widgets:
         - obj:
             x: 7
@@ -2265,7 +2222,7 @@ lvgl:
             shadow_color: 0x06111E
             shadow_opa: 40%
         - label:
-            text: Home
+            text: Parents
             x: 0
             y: 67
             width: 76
@@ -3056,6 +3013,27 @@ lvgl:
         y: 15
         text_font: montserrat_18
         text_color: 0xF5F8FC
+    - button:
+        x: 158
+        y: 9
+        width: 72
+        height: 35
+        bg_color: 0x6972AF
+        border_width: 0
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lvgl.page.show: settings_page
+        widgets:
+        - label:
+            text: "Settings"
+            width: 68
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
     - button:
         x: 12
         y: 54

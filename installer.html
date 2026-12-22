@@ -40,7 +40,7 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">4</span><div>
 <h2>Set up or update the SD card</h2>
-<p>Keep the board connected by USB. After flashing and Wi-Fi setup, close the install dialog, finish touch calibration, unlock the screen and open Settings → Files → USB SD. The installer will wait for the device to authorize the transfer. An SD card must be inserted.</p>
+<p>Keep the board connected by USB. After flashing and Wi-Fi setup, close the install dialog, finish touch calibration, unlock the screen and open Parents → Settings → Files → USB SD (on firmware 1.2.22+; older firmware: Settings → Files → USB SD). The installer will wait for the device to authorize the transfer. An SD card must be inserted.</p>
 <label class="check"><input type="checkbox" id="sd-after" checked> <span>Start SD setup after closing the firmware install dialog</span></label>
 <label class="check"><input type="checkbox" id="sd-replace" checked> <span>Replace existing official SD pack files (other files stay untouched)</span></label>
 <div class="controls"><button type="button" id="sd-start">Update SD card over USB</button><button type="button" class="secondary" id="sd-cancel" disabled>Cancel transfer</button></div>
@@ -292,7 +292,7 @@ async function startSD(samePort=null){
     reader=port.readable.getReader();writer=port.writable.getWriter();stream=makeSDReader(reader);
     const encoder=new TextEncoder();
     const send=s=>writer.write(encoder.encode(s+"\n"));
-    sdStatus.textContent="On your CYD, unlock and tap Settings → Files → USB SD. Waiting for authorization (up to 2 minutes)…";
+    sdStatus.textContent="On your CYD, unlock and tap Parents → Settings → Files → USB SD (on firmware 1.2.22+; older firmware: Settings → Files → USB SD). Waiting for authorization (up to 2 minutes)…";
     const until=Date.now()+120000;
     while(Date.now()<until){
       await send("CYD1 H");

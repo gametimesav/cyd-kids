@@ -4,11 +4,11 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.21
+## Current version: 1.2.22
 
-All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
+All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
-Colorful nine-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents, Jokes and Settings. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
+Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
 ## Maintenance-only OTA
 
@@ -79,7 +79,7 @@ The lock screen is decorative, not an authentication or parental-control mechani
 
 ## SD card file manager (v1.2.0)
 
-Settings → Files opens the microSD root. Use a FAT32 card. Browse folders and select an item to open, rename, move or delete it. Delete requires confirmation and folders must be empty. Move opens a folder picker; choose the destination and tap Move here. Existing names are not overwritten.
+Parents → Settings → Files opens the microSD root. Use a FAT32 card. Browse folders and select an item to open, rename, move or delete it. Delete requires confirmation and folders must be empty. Move opens a folder picker; choose the destination and tap Move here. Existing names are not overwritten.
 
 To create a folder, open the parent folder, tap New folder, enter a name and tap Create folder. The new folder opens automatically. Existing files and folders are never overwritten. Retry SD appears when the card is unavailable.
 
@@ -91,7 +91,7 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 
 Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Jokes is still a placeholder.
 
-The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Settings → Files (or Retry SD); avoid removing the card when writing.
+The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Parents → Settings → Files (or Retry SD); avoid removing the card when writing.
 
 ### Graphics refresh (v1.2.1)
 
@@ -103,7 +103,7 @@ Unused Clock and Calculator pages have been removed, and decorative artwork is d
 
 ### USB SD provisioning (v1.2.19)
 
-The web installer can transfer the official SD pack over USB after firmware installation (or independently). After Improv Wi-Fi setup, close the flash dialog, unlock the device, open Settings → Files and tap USB SD. This temporarily hands UART0 from Improv to the bounded SD protocol. The installer waits for that consent, then copies the current official pack from GitHub. Replace existing official files is selected by default; uncheck it to skip existing files. Other paths are not touched. Each transferred file is CRC-checked and read back from SD before replacement; a temporary backup protects the previous file during the swap and is recovered on the next attempt if interrupted. Cancel or timeout restores Improv, sleep and OTA. USB serial at 115200 is intentionally conservative and a full pack can take several minutes. No Wi-Fi connection on the device is required for USB provisioning.
+The web installer can transfer the official SD pack over USB after firmware installation (or independently). After Improv Wi-Fi setup, close the flash dialog, unlock the device, open Parents → Settings → Files and tap USB SD. This temporarily hands UART0 from Improv to the bounded SD protocol. The installer waits for that consent, then copies the current official pack from GitHub. Replace existing official files is selected by default; uncheck it to skip existing files. Other paths are not touched. Each transferred file is CRC-checked and read back from SD before replacement; a temporary backup protects the previous file during the swap and is recovered on the next attempt if interrupted. Cancel or timeout restores Improv, sleep and OTA. USB serial at 115200 is intentionally conservative and a full pack can take several minutes. No Wi-Fi connection on the device is required for USB provisioning.
 
 ### Built-in Pixel artwork (v1.2.21)
 
