@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.15
+
+- Replace single Games quiz launcher with four colorful game choices.
+- Add Memory Match, Color Hunt and timed Star Catch with large tiles, feedback sounds and once-per-round Pixel coins. Retain SD-powered Quiz.
+- Reuse one compact game board and fixed-size game state; no network or SD assets needed for arcade rounds.
+- Preserve touch settings, grade/difficulty, saved progress and automatic OTA.
+
 ## v1.2.14
 
 - Default touch pressure to Medium (200) across all four firmware profiles; preserve existing poll intervals and calibration.

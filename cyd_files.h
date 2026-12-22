@@ -640,3 +640,70 @@ inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const cha
   esphome::App.safe_reboot();
 }
 } // namespace cydmaintenance
+
+// Small, offline arcade state machine. No heap allocations, SD or network calls.
+namespace cydgames {
+enum Mode { MEMORY=0, COLORS=1, STARS=2 };
+enum Feedback { READY, PICK, MATCH, MISS, NICE, WRONG, FINISHED, TIME_UP };
+struct Update { bool changed=false; int reward=0; int sound=0; };
+struct Game {
+  int mode=MEMORY, feedback=READY, score=0, first=-1, second=-1, target=0;
+  bool done=false;
+  uint8_t board[6]={0,1,2,0,1,2}, matched=0;
+  uint32_t flip_at=0, start_at=0, move_at=0;
+  int seconds=25;
+  uint32_t rng=1;
+  uint32_t next() { rng ^= rng<<13; rng ^= rng>>17; rng ^= rng<<5; return rng; }
+  void shuffle() {
+    for(int i=5;i>0;--i) { int j=next()%(i+1); auto a=board[i]; board[i]=board[j]; board[j]=a; }
+  }
+  int another(int previous) { return (previous+1+next()%5)%6; }
+  void start(int m,uint32_t now,uint32_t seed) {
+    *this=Game{}; mode=m>=MEMORY&&m<=STARS?m:MEMORY; rng=seed?seed:1;
+    start_at=move_at=now;
+    for(int i=0;i<6;++i) board[i]=mode==MEMORY?i%3:i;
+    shuffle(); target=next()%6;
+  }
+  Update finish(int reward,int f=FINISHED) {
+    if(done) return {};
+    done=true; feedback=f; return {true,reward,reward?1:0};
+  }
+  Update tick(uint32_t now,bool touching=false) {
+    if(done) return {};
+    if(mode==MEMORY && second>=0 && uint32_t(now-flip_at)>=900) {
+      first=second=-1; feedback=READY; return {true,0,0};
+    }
+    if(mode!=STARS) return {};
+    int remaining=25-int(std::min<uint32_t>(25,uint32_t(now-start_at)/1000));
+    if(!remaining){seconds=0;return finish(score>=3?1:0,TIME_UP);}
+    bool changed=remaining!=seconds; seconds=remaining;
+    if(!touching && uint32_t(now-move_at)>=2000) {
+      target=another(target); move_at=now; changed=true;
+    }
+    return {changed,0,0};
+  }
+  Update tap(int i,uint32_t now) {
+    if(done||i<0||i>=6)return {};
+    if(mode==MEMORY) {
+      if(second>=0||i==first||(matched&(1<<i)))return {};
+      if(first<0){first=i;feedback=PICK;return {true,0,0};}
+      if(board[first]==board[i]){
+        matched|=(1<<first)|(1<<i); first=-1; ++score;
+        if(score==3)return finish(3);
+        feedback=MATCH;return {true,0,1};
+      }
+      second=i;flip_at=now;feedback=MISS;return {true,0,-1};
+    }
+    if(mode==COLORS) {
+      if(board[i]!=target){feedback=WRONG;return {true,0,-1};}
+      if(++score>=5)return finish(2);
+      target=another(target);shuffle();feedback=NICE;return {true,0,1};
+    }
+    if(uint32_t(now-start_at)>=25000)return tick(now,true);
+    if(i!=target){feedback=WRONG;return {true,0,0};}
+    if(++score>=6)return finish(2);
+    target=another(target);move_at=now;feedback=NICE;return {true,0,1};
+  }
+};
+static Game arcade;
+} // namespace cydgames
