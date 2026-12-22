@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.18
+## Current version: 1.2.19
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -100,3 +100,7 @@ Native RGB565 rendering stays compatible with all three displays. Gradient launc
 ### v1.2.17 compact artwork
 
 Unused Clock and Calculator pages have been removed, and decorative artwork is drawn from compact flash-resident shape tables instead of persistent widgets. Pixel can load optional 12×12 palette artwork from `/PIXEL/GFX/PIXEL.PIX` on the existing SD card; copy the repository’s `PIXEL.PIX` there (create GFX if needed). No card, malformed sprite, or insufficient heap uses built-in art. The title identifies the source. The card is not modified. Parents → Wi-Fi / Device shows live internal free heap, minimum free heap since boot, and largest contiguous block.
+
+### USB SD provisioning (v1.2.19)
+
+The web installer can transfer the official SD pack over USB after firmware installation (or independently). After Improv Wi-Fi setup, close the flash dialog, unlock the device, open Settings → Files and tap USB SD. This temporarily hands UART0 from Improv to the bounded SD protocol. The installer waits for that consent, then copies the current official pack from GitHub. Replace existing official files is selected by default; uncheck it to skip existing files. Other paths are not touched. Each transferred file is CRC-checked and read back from SD before replacement; a temporary backup protects the previous file during the swap and is recovered on the next attempt if interrupted. Cancel or timeout restores Improv, sleep and OTA. USB serial at 115200 is intentionally conservative and a full pack can take several minutes. No Wi-Fi connection on the device is required for USB provisioning.

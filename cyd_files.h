@@ -1002,3 +1002,137 @@ inline constexpr Shape shapes_12[]={
 };
 inline constexpr Group group_12={shapes_12,sizeof(shapes_12)/sizeof(Shape),false};
 }
+
+// Physical consent: Improv owns UART0 normally. Only the Files USB session
+// suspends its loop, and every completion, cancel or inactivity restores it.
+#include "esphome/components/improv_serial/improv_serial_component.h"
+#include "esphome/components/logger/logger.h"
+namespace cydusb {
+inline bool active=false, handshaken=false;
+inline uint32_t last=0, expected=0, received=0, want_crc=0, running_crc=0xffffffff;
+inline uint16_t generation=0;
+inline FILE *file=nullptr;
+inline char line[128]{}, target[80]{}, temp[100]{}, backup[100]{};
+inline uint8_t chunk[96]{};
+inline size_t line_len=0, remaining=0, chunk_len=0;
+inline bool overflow=false;
+inline unsigned installed=0, skipped=0;
+inline uint32_t crc(uint32_t c,const uint8_t *p,size_t n){
+  while(n--){c^=*p++;for(int i=0;i<8;++i)c=(c>>1)^((c&1)?0xedb88320u:0u);}return c;
+}
+inline void reply(const char *s){
+  char out[80];int n=snprintf(out,sizeof(out),"\nCYDSD1 %s\n",s);
+  if(n>0&&size_t(n)<sizeof(out))esphome::logger::global_logger->console_write(reinterpret_cast<const uint8_t*>(out),n);
+}
+inline void discard(){
+  if(file){fclose(file);file=nullptr;}
+  if(temp[0])unlink(temp);
+  target[0]=temp[0]=backup[0]=0;remaining=chunk_len=0;
+}
+inline bool exists(const char *p){struct stat s{};return ::stat(p,&s)==0;}
+inline bool regular(const char *p){struct stat s{};return ::stat(p,&s)==0&&S_ISREG(s.st_mode);}
+inline bool ensure_dir(const char *p){struct stat s{};if(::stat(p,&s)==0)return S_ISDIR(s.st_mode);return ::mkdir(p,0777)==0;}
+inline bool name_ok(const char *s){
+  if(!strcmp(s,"PIXEL.PIX")||!strcmp(s,"PACKINFO.JSON"))return true;
+  return strlen(s)==9&&s[0]=='P'&&s[1]>='0'&&s[1]<='1'&&s[2]>='0'&&s[2]<='9'&&
+    (s[1]=='0'||s[2]<='8')&&s[3]>='0'&&s[3]<='5'&&(s[4]=='1'||s[4]=='2'||s[4]=='4')&&!strcmp(s+5,".BIN");
+}
+inline bool card_ok(){return cydfiles::sd_fs.get_media_generation()==generation&&cydfiles::sd_fs.has_media();}
+inline bool begin(uint32_t now){
+  if(active||!esphome::improv_serial::global_improv_serial_component||!cydfiles::sd_fs.has_media())return false;
+  generation=cydfiles::sd_fs.get_media_generation();
+  active=true;handshaken=false;last=now;line_len=remaining=chunk_len=0;overflow=false;installed=skipped=0;
+  esphome::improv_serial::global_improv_serial_component->disable_loop();
+  return true;
+}
+inline void stop(){
+  if(!active)return;
+  discard();active=false;handshaken=false;line_len=0;
+  esphome::improv_serial::global_improv_serial_component->enable_loop();
+}
+inline void fail(const char *s){discard();reply(s);}
+inline void open_file(const char *name,unsigned size,unsigned checksum,unsigned replace){
+  if(file||!name_ok(name)||!size||size>2000000u||replace>1||(!strcmp(name,"PIXEL.PIX")?size>180:(!strcmp(name,"PACKINFO.JSON")?size>4096:size%256!=0))){
+    reply("ERR invalid-file");return;
+  }
+  if(!card_ok()){reply("ERR no-card");return;}
+  const char *dir="/sdcard/PIXEL";
+  if(!strcmp(name,"PACKINFO.JSON"))dir="/sdcard";
+  else if(!ensure_dir(dir)){reply("ERR mkdir");return;}
+  if(!strcmp(name,"PIXEL.PIX")){dir="/sdcard/PIXEL/GFX";if(!ensure_dir(dir)){reply("ERR mkdir");return;}}
+  snprintf(target,sizeof(target),"%s/%s",dir,name);
+  snprintf(temp,sizeof(temp),"%s/.cyd-upload-%s.part",dir,name);
+  snprintf(backup,sizeof(backup),"%s/.cyd-upload-%s.old",dir,name);
+  // Recover a prior interrupted swap before touching the destination.
+  if(exists(backup)){
+    if(!regular(backup)){fail("ERR backup-conflict");return;}
+    if(!exists(target)){if(::rename(backup,target)!=0){fail("ERR recover");return;}}
+    else if(!regular(target)||unlink(backup)!=0){fail("ERR recover");return;}
+  }
+  if(exists(target)){
+    if(!regular(target)){fail("ERR target-not-file");return;}
+    if(!replace){++skipped;discard();reply("SKIP");return;}
+  }
+  if(exists(temp)&&(!regular(temp)||unlink(temp)!=0)){target[0]=temp[0]=backup[0]=0;reply("ERR temp-conflict");return;}
+  int fd=::open(temp,O_WRONLY|O_CREAT|O_EXCL,0666);
+  if(fd<0){target[0]=temp[0]=backup[0]=0;reply("ERR create");return;}
+  file=fdopen(fd,"wb");if(!file){::close(fd);fail("ERR create");return;}
+  expected=size;received=0;want_crc=checksum;running_crc=0xffffffffu;
+  reply("FILE");
+}
+inline void finish_file(){
+  if(!file||received!=expected||(running_crc^0xffffffffu)!=want_crc||!card_ok()){fail("ERR transfer-checksum");return;}
+  int flush=fflush(file);int sync=flush? -1:fsync(fileno(file));int close=fclose(file);file=nullptr;
+  if(flush||sync||close){fail("ERR write");return;}
+  FILE *check=fopen(temp,"rb");if(!check){fail("ERR verify-open");return;}
+  uint8_t b[512];uint32_t c=0xffffffffu,n=0;size_t k;
+  while((k=fread(b,1,sizeof(b),check))){c=crc(c,b,k);n+=k;}
+  bool ok=!ferror(check)&&n==expected&&(c^0xffffffffu)==want_crc;fclose(check);
+  if(!ok||!card_ok()){fail("ERR verify");return;}
+  bool had=exists(target);
+  if(had&&(!regular(target)||::rename(target,backup)!=0)){fail("ERR backup");return;}
+  if(::rename(temp,target)!=0){
+    if(had)::rename(backup,target);
+    fail("ERR replace");return;
+  }
+  if(had&&unlink(backup)!=0){/* recover on the next transfer */}
+  discard();++installed;reply("VERIFIED");
+}
+inline void command(char *s){
+  if(!strcmp(s,"CYD1 H")){if(!card_ok()){reply("ERR no-card");return;}handshaken=true;reply("READY");return;}
+  if(!handshaken)return;
+  if(!strcmp(s,"CYD1 X")){reply("CANCELLED");stop();return;}
+  if(!strcmp(s,"CYD1 Z")){if(file){fail("ERR unfinished");return;}reply("DONE");stop();return;}
+  if(!strcmp(s,"CYD1 E")){finish_file();return;}
+  char name[24];unsigned size,checksum,replace;int consumed=0;
+  if(sscanf(s,"CYD1 F %23s %u %x %u%n",name,&size,&checksum,&replace,&consumed)==4&&s[consumed]==0){open_file(name,size,checksum,replace);return;}
+  if(sscanf(s,"CYD1 D %u%n",&size,&consumed)==1&&s[consumed]==0){
+    if(!file||size==0||size>sizeof(chunk)||size>expected-received){fail("ERR data-size");return;}
+    remaining=size;chunk_len=0;return;
+  }
+  reply("ERR command");
+}
+inline void poll(uint32_t now){
+  if(!active)return;
+  if(uint32_t(now-last)>90000u){reply("ERR timeout");stop();return;}
+  uint8_t c;unsigned budget=128;
+  while(active&&budget--&&esphome::logger::global_logger->console_read(c)){
+    last=now;
+    if(remaining){
+      chunk[chunk_len++]=c;
+      if(--remaining==0){
+        if(fwrite(chunk,1,chunk_len,file)!=chunk_len){fail("ERR write");continue;}
+        running_crc=crc(running_crc,chunk,chunk_len);received+=chunk_len;reply("ACK");
+      }
+      continue;
+    }
+    if(c=='\r')continue;
+    if(c=='\n'){
+      line[line_len]=0;if(!overflow&&line_len)command(line);
+      line_len=0;overflow=false;continue;
+    }
+    if(c<32||c>126||line_len>=sizeof(line)-1){overflow=true;continue;}
+    if(!overflow)line[line_len++]=char(c);
+  }
+}
+}

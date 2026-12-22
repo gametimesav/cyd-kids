@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.19
+
+- USB SD provisioning in the web installer, including after factory flash and as a standalone operation. Physical USB SD consent in Settings → Files preserves normal Improv ownership.
+- Transfer official content from the GitHub SD-Card package using small bounded chunks, CRC and SD readback verification. Replace matching official files by default; optional skip-existing mode. Unrelated files are untouched.
+
 ## v1.2.18
 
 - Add New folder in Settings → Files with the existing on-screen keyboard. Automatically enter the newly created directory, reject invalid or duplicate names, and retain Retry SD when unavailable.

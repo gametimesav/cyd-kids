@@ -1,7 +1,7 @@
-# CYD Kids v1.2.18 | SD folder creation
+# CYD Kids v1.2.19 | USB SD provisioning
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.18
+  firmware_version: 1.2.19
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -3843,12 +3843,52 @@ lvgl:
         text: Files
         x: 66
         y: 10
-        width: 168
+        width: 90
         text_font: montserrat_20
         text_color: 0xF5F8FC
         text_align: CENTER
         long_mode: CLIP
         clickable: false
+    - button:
+        x: 160
+        y: 5
+        width: 74
+        height: 34
+        bg_color: 0x287B45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        id: files_usb_btn
+        on_click:
+        - if:
+            condition:
+              lambda: return !id(ota_installing) && !id(ota_checking) && !id(files_session_active) && !cydquiz::busy() && !cydfiles::manager.moving() && cydusb::begin(millis());
+            then:
+            - lambda: |-
+                id(files_session_active)=true;
+                lv_label_set_text(id(files_upload_title),"USB SD setup");
+                lv_label_set_text(id(files_upload_prompt),"Use CYD Kids web installer");
+                lv_label_set_text(id(files_url),"Keep USB connected");
+                lv_label_set_text(id(files_upload_code_label),"SD pack transfer");
+                lv_label_set_text(id(files_pin),"Ready");
+                lv_label_set_text(id(files_dest),"Official files only");
+                lv_label_set_text(id(files_upload_expiry),"90s inactivity timeout");
+            - lvgl.page.show: files_upload_page
+            else:
+            - lambda: |-
+                cydfiles::manager.msg="SD or USB busy; try again";
+            - script.execute: files_refresh
+        widgets:
+        - label:
+            text: USB SD
+            width: 70
+            align: CENTER
+            text_align: CENTER
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            clickable: false
     - label:
         text: /
         x: 6
@@ -4583,6 +4623,7 @@ lvgl:
     scrollable: false
     widgets:
     - label:
+        id: files_upload_title
         text: Wi-Fi upload
         x: 6
         y: 12
@@ -4593,6 +4634,7 @@ lvgl:
         long_mode: CLIP
         clickable: false
     - label:
+        id: files_upload_prompt
         text: 'On the same Wi-Fi, open:'
         x: 6
         y: 52
@@ -4614,6 +4656,7 @@ lvgl:
         clickable: false
         id: files_url
     - label:
+        id: files_upload_code_label
         text: Upload code
         x: 6
         y: 113
@@ -4647,6 +4690,7 @@ lvgl:
         height: 44
         id: files_dest
     - label:
+        id: files_upload_expiry
         text: Closes after 5 minutes
         x: 6
         y: 235
@@ -5715,6 +5759,7 @@ script:
       if (fm.mounted && fm.moving()) lv_obj_remove_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);
       if (fm.moving()) lv_obj_remove_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN);
       
+      if(fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_usb_btn),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_usb_btn),LV_OBJ_FLAG_HIDDEN);
       if(fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_new_folder),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_new_folder),LV_OBJ_FLAG_HIDDEN);
 - id: files_return
   mode: single
@@ -5731,13 +5776,17 @@ script:
   mode: single
   then:
   - lambda: !lambda |-
+      lv_label_set_text(id(files_upload_title),"Wi-Fi upload");
+      lv_label_set_text(id(files_upload_prompt),"On the same Wi-Fi, open:");
+      lv_label_set_text(id(files_upload_code_label),"Upload code");
+      lv_label_set_text(id(files_upload_expiry),"Closes after 5 minutes");
       auto &fm = cydfiles::manager; lv_label_set_text(id(files_url),(std::string("http://")+id(ip_info).state+":8080").c_str()); lv_label_set_text(id(files_pin),fm.pin.c_str()); lv_label_set_text(id(files_dest),(std::string("Folder: ")+fm.upload_dir).c_str());
   - lvgl.page.show: files_upload_page
 - id: files_end_upload
   mode: single
   then:
   - lambda: !lambda |-
-      cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); cydfiles::manager.refresh();
+      cydusb::stop(); cydfiles::manager.stop_upload(); id(files_session_active)=false; id(last_activity_ms)=millis(); cydfiles::manager.refresh();
   - script.execute: files_return
 - id: pet_refresh
   mode: single
@@ -6034,6 +6083,20 @@ script:
         id(battery_percent) = int(p[i-1]+(volts-v[i-1])*(p[i]-p[i-1])/(v[i]-v[i-1])+0.5f); break;
       }
 interval:
+- interval: 5ms
+  then:
+  - lambda: |-
+      if(!cydusb::active)return;
+      cydusb::poll(millis());
+      if(!cydusb::active){id(files_end_upload).execute();return;}
+- interval: 1s
+  then:
+  - lambda: |-
+      if(!cydusb::active)return;
+      char b[32];
+      snprintf(b,sizeof(b),"%u saved / %u skipped",cydusb::installed,cydusb::skipped);
+      lv_label_set_text(id(files_dest),b);
+      lv_label_set_text(id(files_pin),cydusb::handshaken?"USB active":"Ready");
 - interval: 250ms
   then:
   - lambda: |-
@@ -6218,7 +6281,7 @@ interval:
   - if:
       condition:
         lambda: !lambda |-
-          return id(files_session_active) && (cydfiles::manager.expired() || !wifi::global_wifi_component->is_connected());
+          return id(files_session_active) && !cydusb::active && (cydfiles::manager.expired() || !wifi::global_wifi_component->is_connected());
       then:
       - script.execute: files_end_upload
 - interval: 5min
