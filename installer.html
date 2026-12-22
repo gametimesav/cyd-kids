@@ -43,9 +43,10 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <p>Keep the board connected by USB. After flashing and Wi-Fi setup, close the install dialog, finish touch calibration, unlock the screen and open Settings → Files → USB SD. The installer will wait for the device to authorize the transfer. An SD card must be inserted.</p>
 <label class="check"><input type="checkbox" id="sd-after" checked> <span>Start SD setup after closing the firmware install dialog</span></label>
 <label class="check"><input type="checkbox" id="sd-replace" checked> <span>Replace existing official SD pack files (other files stay untouched)</span></label>
+<label class="check"><input type="checkbox" id="sd-art-only"> <span>Pixel artwork only (quick refresh; leaves questions unchanged)</span></label>
 <div class="controls"><button type="button" id="sd-start">Update SD card over USB</button><button type="button" class="secondary" id="sd-cancel" disabled>Cancel transfer</button></div>
 <p><progress id="sd-progress" value="0" max="100" style="width:100%"></progress></p>
-<p class="muted" id="sd-status" role="status" aria-live="polite">Firmware 1.2.19 or newer required. Full transfers can take several minutes; keep the USB connection powered.</p>
+<p class="muted" id="sd-status" role="status" aria-live="polite">Firmware 1.2.20 or newer required for new Pixel art. Full transfers can take several minutes; keep the USB connection powered.</p>
 <p class="muted"><a href="https://github.com/gametimesav/cyd-kids/tree/main/SD-Card">View or download SD card content on GitHub</a>.</p>
 </div></section>
 </div><aside class="side">
@@ -70,6 +71,7 @@ function refresh(){
   $("sd-start").disabled=!(browserOK&&!reading&&!probeDialogOpen&&!firmwareDialogOpen&&!sdRunning);
   $("sd-cancel").disabled=!sdRunning;
   $("sd-replace").disabled=sdRunning;
+  $("sd-art-only").disabled=sdRunning;
   $("sd-after").disabled=sdRunning||firmwareDialogOpen;
   $("probe-button").disabled=!(ready&&toolReady&&available.has("probe"));
   $("probe-install").hidden=!(toolReady&&available.has("probe"));
@@ -206,7 +208,7 @@ $("read-button").addEventListener("click",()=>readDisplay());
 $("light-test").addEventListener("click",()=>{if(baseline&&lastPort)readDisplay(lastPort,true);});
 // SD pack is intentionally sourced from the same public GitHub repository.
 // Browser holds the compressed pack; ESP32 receives at most 96 bytes per frame.
-const packURL="https://raw.githubusercontent.com/gametimesav/cyd-kids/main/SD-Card/CYD-Kids-SD-Card.zip";
+const packURL="https://raw.githubusercontent.com/gametimesav/cyd-kids/main/SD-Card/CYD-Kids-SD-Card-v2.zip";
 const sdStatus=$("sd-status"), sdProgress=$("sd-progress");
 function crc32(bytes){
   let c=0xffffffff;
@@ -271,7 +273,7 @@ function makeSDReader(reader){
 async function startSD(samePort=null){
   if(sdRunning||reading||probeDialogOpen||firmwareDialogOpen||!browserOK)return;
   sdRunning=true;sdCancelled=false;refresh();sdProgress.value=0;
-  const overwrite=$("sd-replace").checked;
+  const overwrite=$("sd-replace").checked, artOnly=$("sd-art-only").checked;
   let port,reader,writer,stream,opened=false,done=false,handshake=false;
   try{
     // User clicks standalone button to grant access, or the exact flash port is reused.
@@ -280,6 +282,7 @@ async function startSD(samePort=null){
     const response=await fetch(packURL,{cache:"no-store"});
     if(!response.ok)throw Error("SD card pack not available; use the GitHub download.");
     const pack=await unpackSD(await response.arrayBuffer());
+    if(artOnly){pack.files=pack.files.filter(f=>f.name==="PIXEL.PIX");pack.total=pack.files.reduce((n,f)=>n+f.bytes.length,0);}
     if(sdCancelled)throw Error("Transfer cancelled");
     const deadline=Date.now()+20000;
     while(!opened){
@@ -296,7 +299,7 @@ async function startSD(samePort=null){
       await send("CYD1 H");
       if(await stream.wait(["READY"],1000,true)){handshake=true;break;}
     }
-    if(!handshake)throw Error("USB SD was not enabled. Insert a card, firmware 1.2.19+, and tap USB SD on the device. Then retry.");
+    if(!handshake)throw Error("USB SD was not enabled. Insert a card, firmware 1.2.20+, and tap USB SD on the device. Then retry.");
     let transferred=0,verified=0,skipped=0;
     for(const f of pack.files){
       if(sdCancelled)throw Error("Transfer cancelled");

@@ -1,7 +1,7 @@
-# CYD Kids v1.2.19 | USB SD provisioning
+# CYD Kids v1.2.20 | Improved SD Pixel artwork
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.19
+  firmware_version: 1.2.20
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -6100,8 +6100,12 @@ interval:
 - interval: 250ms
   then:
   - lambda: |-
-      if(!id(pixel_page)->is_showing() || id(screen_sleeping)) {
-        cydart::attempted=false; cydart::ready=false; cydart::token=0; return;
+      if(!id(pixel_page)->is_showing() || id(screen_sleeping) || id(ota_installing) || id(ota_checking)) {
+        if(cydart::ready && id(pixel_page)->is_showing()) {
+          lv_label_set_text(id(pixel_title),"Pixel (built-in)");
+          lv_obj_invalidate(id(pixel_scene));
+        }
+        cydart::attempted=false; cydart::release(); cydart::token=0; cydquiz::discard_sprite(); return;
       }
       if(!cydart::attempted && !cydquiz::busy() && !id(files_session_active) && !id(ota_installing) && !id(ota_checking) && !id(quiz_loading)) {
         cydart::attempted=true;

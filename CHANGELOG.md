@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.20
+
+- Replace the 12×12 SD sprite with an original 48×48 RGB565 mascot, rendered at 96×96 with its habitat intact.
+- Allocate artwork only while viewing Pixel; release for sleep, page exit or OTA. Fall back to the built-in pet when the SD art is unavailable.
+- Add an artwork-only USB refresh and a v2 SD archive; keep all question banks and the legacy archive unchanged.
+
 ## v1.2.19
 
 - USB SD provisioning in the web installer, including after factory flash and as a standalone operation. Physical USB SD consent in Settings → Files preserves normal Improv ownership.
