@@ -11,8 +11,6 @@ A quick guide for getting your child's CYD Kids device ready to play and learn. 
 
 The default PIN is publicly documented and is a basic child-access deterrent, not an account password or strong security lock.
 
-> If your device is already running CYD Kids, you do not need to flash it again just to connect to Wi-Fi.
-
 ## 2. Connect to your home Wi-Fi
 
 **Parents → Settings → Wi-Fi**
@@ -76,15 +74,10 @@ During an update, the screen may temporarily go blank and the device may restart
 | Scan timed out | Wait a moment, tap Scan again and keep the screen awake. |
 | Screen went dark | Tap and release to wake it. Go back to Parents and enter the PIN again if needed. |
 | Low memory message | Go back, close the Wi-Fi page, and retry. If necessary, use the parent menu's Wi-Fi / Device → Hold to restart. |
-| Wi-Fi picker does not appear | Check that firmware 1.2.24 or newer is installed. Earlier versions can be configured through USB Improv in the web installer. |
+| Wi-Fi picker does not appear | Check that firmware 1.2.24 or newer is installed. If the Wi-Fi picker is still missing, contact the person who supplied the device. |
 | Clock is incorrect or updates do not arrive | Confirm Wi-Fi and internet access; give the device time to synchronize and reach its next idle update check. |
 | No SD card | Keep playing offline with built-in learning content, or ask an adult to install the official question pack. |
 
-## For a new or unflashed board
-
-Use the [CYD Kids web installer](https://gametimesav.github.io/cyd-kids/) on a computer with desktop Chrome or Edge and a USB data cable. Select only the correct board/display profile. Factory installation may erase existing settings. After flashing, follow the on-screen instructions and set up Wi-Fi using this guide or the installer’s USB Improv dialog.
-
-For technical details, SD-card setup, or recovery help, see the [project README](README.md) and [installer guide](installer-guide.md).
 
 ---
 
