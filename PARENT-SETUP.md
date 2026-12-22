@@ -7,9 +7,9 @@ A quick guide for getting your child's CYD Kids device ready to play and learn. 
 1. Connect the device to USB power using a compatible cable.
 2. If touch calibration appears, tap the center of each target as instructed. Use a fingertip or a suitable resistive touchscreen stylus; do not press hard.
 3. Tap and release the screen to wake it if the display is dark. Tap the lock screen to open the home screen.
-4. Tap **Parents** in the bottom-left corner of the home screen and enter the four-digit parent PIN supplied with your device. After three incorrect attempts, wait 30 seconds before trying again.
+4. Tap **Parents** in the bottom-left corner of the home screen and enter the default four-digit parent PIN: **2468**. After three incorrect attempts, wait 30 seconds before trying again.
 
-Keep the PIN with the adult responsible for the device. It is a basic child-access deterrent, not an account or strong security lock.
+The default PIN is publicly documented and is a basic child-access deterrent, not an account password or strong security lock.
 
 > If your device is already running CYD Kids, you do not need to flash it again just to connect to Wi-Fi.
 
