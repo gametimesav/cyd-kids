@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.17
+
+- Remove unreachable Clock and Calculator pages. Render decorative shapes directly from flash, retaining functional widgets.
+- Optional bounded 12×12 Pixel sprite from the SD card, sharing the existing SD worker; built-in fallback and source label.
+- Live free, minimum and largest contiguous internal heap in Parents device monitor.
+
 ## v1.2.16
 
 - Fix arcade-related low-RAM fallback by removing both permanently allocated arcade layouts. Build only the active menu or game board, then free its widgets before quiz I/O or leaving Games.

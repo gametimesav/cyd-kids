@@ -327,11 +327,28 @@ inline const char *status_name(Status s) {
     default:return "not tested";
   }
 }
+inline bool read_sprite(Record &record) {
+  FILE *f=fopen("/sdcard/PIXEL/GFX/PIXEL.PIX","rb");
+  if(!f)return false;
+  auto *pixels=reinterpret_cast<uint8_t*>(&record);
+  unsigned n=0, col=0, rows=0, bytes=0; bool valid=true;
+  int c;
+  while((c=fgetc(f))!=EOF) {
+    if(++bytes>180){valid=false;break;}
+    if(c=='\r')continue;
+    if(c=='\n') { if(col!=12){valid=false;break;} col=0; ++rows; continue; }
+    if(c<'0'||c>'7'||col>=12||n>=144){valid=false;break;}
+    pixels[n++]=uint8_t(c-'0'); ++col;
+  }
+  valid=valid&&!ferror(f)&&n==144&&((rows==12&&col==0)||(rows==11&&col==12));
+  fclose(f);return valid;
+}
 inline void worker(void*) {
   const Request q=pending; Result r{};r.token=q.token;
-  if(cydfiles::sd_fs.mount()==cydfiles::OK)r.ok=read_pack("/sdcard",q,r);
+  if(cydfiles::sd_fs.mount()==cydfiles::OK) { if(q.kind==5) r.ok=read_sprite(r.record); else r.ok=read_pack("/sdcard",q,r); }
   else {r.status=Status::NoCard;mount_failed_at.store(uint32_t(esp_timer_get_time()/1000));mount_failed.store(true);}
-  if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
+  if(q.kind==5) ESP_LOGI("cyd_sd","Pixel artwork: %s",r.ok?"SD":"built-in");
+  else if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
   else ESP_LOGW("cyd_sd","Question fallback: %s kind=%d grade=%d level=%d",status_name(r.status),q.kind,q.grade,q.level);
   result=r;
   working.store(false,std::memory_order_release);
@@ -358,6 +375,16 @@ inline uint32_t request(int kind,int grade,int level,uint32_t random){
     working.store(false,std::memory_order_release);last_status=Status::LowRAM;ESP_LOGW("cyd_sd","Cannot allocate SD worker");return 0;
   }
   return next_token;
+}
+inline uint32_t request_sprite() {
+  if(busy())return 0;
+  Status old=last_status; char bank[sizeof(last_bank)]; memcpy(bank,last_bank,sizeof(bank));
+  uint32_t token=request(5,0,2,0);
+  last_status=old;memcpy(last_bank,bank,sizeof(bank));return token;
+}
+inline bool take_sprite(uint32_t token,uint8_t *pixels) {
+  if(!token||busy()||result.token!=token||!result.ok)return false;
+  memcpy(pixels,&result.record,144);result.ok=false;return true;
 }
 inline bool take(uint32_t token,Record &out) {
   if(!token)return false;
@@ -795,3 +822,165 @@ inline void View::click(lv_event_t *e) {
     view.command=int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))-1;
 }
 } // namespace cydgames
+
+
+// Immutable artwork lives in flash; decorative shapes do not allocate LVGL objects.
+namespace cydart {
+struct Shape { int16_t x,y,w,h,r; uint32_t color; };
+struct Group { const Shape *shapes; size_t count; bool pixel; };
+inline bool attempted=false,ready=false;
+inline uint32_t token=0;
+inline uint8_t pixels[144]{};
+inline void rect(lv_layer_t *layer,const lv_area_t &origin,const Shape &s) {
+  lv_draw_rect_dsc_t d; lv_draw_rect_dsc_init(&d);
+  d.bg_color=lv_color_hex(s.color); d.bg_opa=LV_OPA_COVER; d.radius=s.r;
+  lv_area_t a={origin.x1+s.x,origin.y1+s.y,origin.x1+s.x+s.w-1,origin.y1+s.y+s.h-1};
+  lv_draw_rect(layer,&d,&a);
+}
+inline void draw(lv_event_t *e) {
+  auto *obj=lv_event_get_target_obj(e); auto *layer=lv_event_get_layer(e);
+  auto *g=static_cast<const Group*>(lv_event_get_user_data(e));
+  if(!obj||!layer||!g)return;
+  lv_area_t origin; lv_obj_get_content_coords(obj,&origin);
+  if(g->pixel&&ready) {
+    static constexpr uint32_t palette[]={0,0x173145,0x66C9B8,0xA7F3D8,0xFFFFFF,0xF2A8B2,0xF5D77A,0x519B78};
+    for(int y=0;y<12;y++)for(int x=0;x<12;) {
+      int c=pixels[y*12+x],end=x+1;
+      while(end<12&&pixels[y*12+end]==c)++end;
+      if(c)rect(layer,origin,Shape{int16_t(66+x*7),int16_t(21+y*7),int16_t((end-x)*7),7,0,palette[c]});
+      x=end;
+    }
+  } else for(size_t i=0;i<g->count;i++)rect(layer,origin,g->shapes[i]);
+}
+inline void attach(lv_obj_t *obj,const Group *g) {
+  lv_obj_add_event_cb(obj,draw,LV_EVENT_DRAW_MAIN_END,const_cast<Group*>(g));
+}
+inline constexpr Shape shapes_0[]={
+  {15,15,11,15,5,0xF5F8FC},
+  {27,10,10,17,5,0xF5F8FC},
+  {39,15,11,15,5,0xF5F8FC},
+  {15,31,34,23,12,0xF5F8FC},
+};
+inline constexpr Group group_0={shapes_0,sizeof(shapes_0)/sizeof(Shape),false};
+inline constexpr Shape shapes_1[]={
+  {6,19,50,27,12,0xF5F8FC},
+  {13,29,15,4,2,0x493C79},
+  {18,24,4,15,2,0x493C79},
+  {38,24,7,7,3,0xD55D77},
+  {45,32,7,7,3,0x493C79},
+};
+inline constexpr Group group_1={shapes_1,sizeof(shapes_1)/sizeof(Shape),false};
+inline constexpr Shape shapes_2[]={
+  {25,8,12,23,3,0xF5F8FC},
+  {22,8,18,5,2,0xF5F8FC},
+  {13,25,36,28,13,0xF5F8FC},
+  {18,36,26,12,6,0x45C0CA},
+  {24,29,5,5,2,0x45C0CA},
+  {34,24,4,4,2,0x45C0CA},
+};
+inline constexpr Group group_2={shapes_2,sizeof(shapes_2)/sizeof(Shape),false};
+inline constexpr Shape shapes_3[]={
+  {9,15,21,34,4,0xF5F8FC},
+  {32,15,21,34,4,0xF5F8FC},
+  {13,22,13,3,1,0x287B45},
+  {13,30,13,3,1,0x287B45},
+  {36,22,13,3,1,0x287B45},
+  {36,30,13,3,1,0x287B45},
+};
+inline constexpr Group group_3={shapes_3,sizeof(shapes_3)/sizeof(Shape),false};
+inline constexpr Shape shapes_4[]={
+  {9,9,44,44,22,0xFFE58A},
+  {21,21,5,6,3,0x754721},
+  {36,21,5,6,3,0x754721},
+  {20,34,22,9,4,0x754721},
+  {23,34,16,3,1,0xF5F8FC},
+};
+inline constexpr Group group_4={shapes_4,sizeof(shapes_4)/sizeof(Shape),false};
+inline constexpr Shape shapes_5[]={
+  {13,16,37,3,1,0xD5DAFA},
+  {18,13,10,10,5,0xF5F8FC},
+  {13,30,37,3,1,0xD5DAFA},
+  {35,27,10,10,5,0xF5F8FC},
+  {13,44,37,3,1,0xD5DAFA},
+  {22,41,10,10,5,0xF5F8FC},
+};
+inline constexpr Group group_5={shapes_5,sizeof(shapes_5)/sizeof(Shape),false};
+inline constexpr Shape shapes_6[]={
+  {15,24,32,25,3,0xF5F8FC},
+  {20,17,22,10,3,0xF5F8FC},
+  {25,12,12,8,3,0xF5F8FC},
+  {27,34,8,15,2,0x23364A},
+};
+inline constexpr Group group_6={shapes_6,sizeof(shapes_6)/sizeof(Shape),false};
+inline constexpr Shape shapes_7[]={
+  {20,20,22,22,11,0xF5F8FC},
+  {29,7,4,8,2,0xF5F8FC},
+  {29,47,4,8,2,0xF5F8FC},
+  {7,29,8,4,2,0xF5F8FC},
+  {47,29,8,4,2,0xF5F8FC},
+  {13,13,6,6,2,0xF5F8FC},
+  {43,13,6,6,2,0xF5F8FC},
+  {13,43,6,6,2,0xF5F8FC},
+  {43,43,6,6,2,0xF5F8FC},
+};
+inline constexpr Group group_7={shapes_7,sizeof(shapes_7)/sizeof(Shape),false};
+inline constexpr Shape shapes_8[]={
+  {10,13,42,5,2,0xF5F8FC},
+  {17,24,28,5,2,0xF5F8FC},
+  {24,35,14,5,2,0xF5F8FC},
+  {28,46,6,6,3,0xF5F8FC},
+};
+inline constexpr Group group_8={shapes_8,sizeof(shapes_8)/sizeof(Shape),false};
+inline constexpr Shape shapes_9[]={
+  {15,24,32,25,3,0xF5F8FC},
+  {20,17,22,10,3,0xF5F8FC},
+  {25,12,12,8,3,0xF5F8FC},
+  {27,34,8,15,2,0x23364A},
+};
+inline constexpr Group group_9={shapes_9,sizeof(shapes_9)/sizeof(Shape),false};
+inline constexpr Shape shapes_10[]={
+  {11,17,40,4,2,0xF5F8FC},
+  {11,29,40,4,2,0xF5F8FC},
+  {11,41,40,4,2,0xF5F8FC},
+  {18,13,11,11,5,0xE1D5FF},
+  {34,25,11,11,5,0xE1D5FF},
+  {23,37,11,11,5,0xE1D5FF},
+};
+inline constexpr Group group_10={shapes_10,sizeof(shapes_10)/sizeof(Shape),false};
+inline constexpr Shape shapes_11[]={
+  {13,12,22,7,3,0x89C6CD},
+  {22,8,16,13,6,0x89C6CD},
+  {169,17,13,13,6,0xF5D77A},
+  {188,36,5,5,2,0xCAE9E4},
+  {32,44,4,4,2,0xCAE9E4},
+  {9,68,22,4,2,0x80BDAC},
+  {0,94,214,27,11,0x22584F},
+  {0,106,214,13,6,0x1B453E},
+  {17,95,22,6,3,0x519B78},
+  {163,94,24,7,3,0x519B78},
+  {53,99,109,9,5,0x15283A},
+  {61,13,26,35,11,0x66C9B8},
+  {127,13,26,35,11,0x66C9B8},
+  {67,19,14,24,6,0xA9F1D8},
+  {133,19,14,24,6,0xA9F1D8},
+  {55,29,104,72,28,0x67D6C1},
+  {68,40,78,45,22,0xD4F8E7},
+  {79,49,14,20,7,0x173145},
+  {121,49,14,20,7,0x173145},
+  {81,52,5,6,2,0xFFFFFF},
+  {124,52,5,6,2,0xFFFFFF},
+  {71,70,14,6,2,0xF2A8B2},
+  {130,70,14,6,2,0xF2A8B2},
+  {101,70,12,6,2,0x244655},
+  {68,86,25,19,8,0x4FBCAD},
+  {121,86,25,19,8,0x4FBCAD},
+  {71,90,12,4,1,0xA7F3D8},
+  {124,90,12,4,1,0xA7F3D8},
+};
+inline constexpr Group group_11={shapes_11,sizeof(shapes_11)/sizeof(Shape),true};
+inline constexpr Shape shapes_12[]={
+  {3,1,40,4,2,0xFFF0AA},
+  {0,8,46,4,2,0xBD7A25},
+};
+inline constexpr Group group_12={shapes_12,sizeof(shapes_12)/sizeof(Shape),false};
+}

@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.16
+## Current version: 1.2.17
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -94,3 +94,7 @@ The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavaila
 ### Graphics refresh (v1.2.1)
 
 Native RGB565 rendering stays compatible with all three displays. Gradient launcher artwork, shaded icons, a detailed Pixel habitat and live pet-status bars use LVGL primitives rather than large image buffers.
+
+### v1.2.17 compact artwork
+
+Unused Clock and Calculator pages have been removed, and decorative artwork is drawn from compact flash-resident shape tables instead of persistent widgets. Pixel can load optional 12×12 palette artwork from `/PIXEL/GFX/PIXEL.PIX` on the existing SD card; copy the repository’s `PIXEL.PIX` there (create GFX if needed). No card, malformed sprite, or insufficient heap uses built-in art. The title identifies the source. The card is not modified. Parents → Wi-Fi / Device shows live internal free heap, minimum free heap since boot, and largest contiguous block.
