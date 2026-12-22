@@ -1,7 +1,7 @@
-# CYD Kids v1.2.23 | Wi-Fi connection reminders
+# CYD Kids v1.2.24 | On-device Wi-Fi network picker
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.23
+  firmware_version: 1.2.24
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -2443,25 +2443,14 @@ lvgl:
         text_align: LEFT
         long_mode: CLIP
     - label:
-        text: Wi-Fi offline
-        x: 12
-        y: 90
-        width: 220
-        text_color: 0xF5F8FC
-        text_font: montserrat_16
-        text_align: LEFT
-        long_mode: CLIP
-        id: settings_net
-    - label:
-        text: 'IP: --'
-        x: 12
-        y: 117
-        width: 220
-        text_color: 0xA6BACD
+        text: Preparing Wi-Fi settings...
+        x: 6
+        y: 100
+        width: 228
+        text_align: CENTER
         text_font: montserrat_14
-        text_align: LEFT
-        long_mode: CLIP
-        id: settings_ip
+        text_color: 0xA6BACD
+        id: wifi_loading
   - id: touch_sensitivity_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5583,7 +5572,7 @@ script:
       condition:
         lambda: |-
           if(id(touch_in_progress) || id(touch_cal_active) || id(ota_installing) ||
-             id(files_session_active) || id(quiz_loading) || cydquiz::busy() ||
+             id(files_session_active) || id(quiz_loading) || cydquiz::busy() || cydwifi::picker.connecting() ||
              !wifi::global_wifi_component->is_connected() || !id(net_time).now().is_valid()) return false;
           if(id(ota_failed) && uint32_t(millis()-id(ota_save_retry_ms))<300000UL) return false;
           const uint32_t idle=millis()-id(last_activity_ms);
@@ -6096,6 +6085,20 @@ interval:
       if(view.menu)return;
       const auto e=(cmd>=0 && cmd<6)?arcade.tap(cmd,millis()):arcade.tick(millis(),id(touch_in_progress));
       if(e.changed) id(arcade_event).execute(e.reward,e.sound);
+- interval: 100ms
+  then:
+  - lambda: |-
+      auto &p=cydwifi::picker;
+      if(!id(wifi_page)->is_showing() || id(screen_sleeping) || id(ota_installing) || id(ota_checking) || id(files_session_active)) {
+        if(p.root) p.close();
+        return;
+      }
+      if(!p.root && (heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<18000 ||
+                     heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)<4096)) {
+        lv_label_set_text(id(wifi_loading),"Low memory - go back and retry");
+        return;
+      }
+      p.tick(lv_screen_active(),millis(),id(ip_info).state.c_str());
 - interval: 1s
   then:
   - lambda: |-
@@ -6220,14 +6223,6 @@ interval:
             lv_obj_set_width(id(battery_fill), std::max(1, (25*p+50)/100));
             lv_obj_remove_flag(id(battery_fill), LV_OBJ_FLAG_HIDDEN);
           }
-      - lvgl.label.update:
-          id: settings_net
-          text: !lambda |-
-            return wifi::global_wifi_component->is_connected() ? std::string("Wi-Fi online") : std::string("Wi-Fi offline");
-      - lvgl.label.update:
-          id: settings_ip
-          text: !lambda |-
-            return std::string("IP: ") + (wifi::global_wifi_component->is_connected() ? id(ip_info).state : std::string("--"));
       - lambda: !lambda |-
           if(id(parents_pin_page)->is_showing() && id(parents_pin_failures)>=3 && uint32_t(millis()-id(parents_pin_lock_start))>=30000UL) {
             id(parents_pin_failures)=0;

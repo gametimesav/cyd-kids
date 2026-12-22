@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.24
+
+- Add a PIN-protected on-device Wi-Fi scanner, signal strength, paginated network list, masked password keyboard and connection feedback under Parents → Settings → Wi-Fi.
+- Save only a successful connection; restore prior credentials on failure, cancellation or leaving the screen. Keep USB provisioning, the three-hour reminder and maintenance OTA.
+
 ## v1.2.23
 
 - Add a Wi-Fi reminder one minute after boot and every three hours thereafter. If disconnected, show a dismissible popup on the awake launcher without interrupting games, sleep, calibration or updates.

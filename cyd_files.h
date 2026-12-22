@@ -1012,6 +1012,220 @@ struct Reminder {
 inline Reminder reminder{};
 } // namespace cydwifi
 
+// A small, transient Wi-Fi picker. ESPHome owns the radio and persistence;
+// the scan-completion handler only signals the main loop (never accesses LVGL).
+#include "esp_event.h"
+#include "esp_wifi.h"
+namespace cydwifi {
+struct Picker {
+  struct Network { char ssid[33]{}; int8_t rssi=-127; bool secured=true; };
+  std::array<Network,16> networks{};
+  int count=0, offset=0, selected=-1, command=0;
+  enum Mode { LIST, SCAN, PASSWORD, CONNECTING } mode=LIST;
+  lv_obj_t *root=nullptr,*status=nullptr,*input=nullptr,*connection=nullptr;
+  char ip[48]{};
+  uint32_t started=0, event_seen=0;
+  std::atomic<bool> scan_done{false};
+  std::atomic<bool> scan_ok{false};
+  esp_event_handler_instance_t scan_handler=nullptr;
+  char requested[33]{}, secret[65]{};
+  static auto *wifi(){return esphome::wifi::global_wifi_component;}
+  static void scan_event(void *arg,esp_event_base_t,int32_t,void *data){
+    auto *p=static_cast<Picker*>(arg);
+    auto *e=static_cast<wifi_event_sta_scan_done_t*>(data);
+    p->scan_ok.store(e && e->status==0);
+    p->scan_done.store(true);
+  }
+  void end_scan(){
+    if(scan_handler){esp_event_handler_instance_unregister(WIFI_EVENT,WIFI_EVENT_SCAN_DONE,scan_handler);scan_handler=nullptr;}
+    wifi()->set_keep_scan_results(false);
+  }
+  void erase_secret(){volatile char *p=secret;for(size_t i=0;i<sizeof(secret);++i)p[i]=0;}
+  void clear_ui(){
+    if(input)lv_textarea_set_text(input,"");
+    if(root)lv_obj_delete(root);
+    root=nullptr;status=nullptr;input=nullptr;connection=nullptr;command=0;
+  }
+  void rollback(){
+    // The new password hasn't been saved. Reload the previous flash credentials.
+    wifi()->disable();wifi()->clear_sta();wifi()->enable();
+    erase_secret();requested[0]=0;
+  }
+  void close(){
+    if(mode==SCAN)end_scan();
+    if(mode==CONNECTING)rollback();
+    clear_ui();mode=LIST;count=0;offset=0;selected=-1;erase_secret();
+  }
+  void base(lv_obj_t *screen){
+    clear_ui();
+    root=Reminder::box(screen,0,48,240,272,0x182D43,0);
+  }
+  lv_obj_t *label(const char *s,int x,int y,int w,const lv_font_t *font=&lv_font_montserrat_14,uint32_t c=0xF5F8FC){
+    return cydgames::View::label(root,s,x,y,w,font,c);
+  }
+  void button(const char *s,int x,int y,int w,int h,int action,uint32_t c=0x315B80){
+    auto *b=Reminder::box(root,x,y,w,h,c,8);
+    cydgames::View::label(b,s,3,(h-16)/2,w-6,&lv_font_montserrat_14);
+    lv_obj_add_event_cb(b,[](lv_event_t *e){picker_command(int(intptr_t(lv_event_get_user_data(e))));},
+                        LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(action)));
+  }
+  static void picker_command(int value);
+  void list(lv_obj_t *screen,const char *message=nullptr){
+    mode=LIST;base(screen);
+    char ssid[esphome::wifi::SSID_BUFFER_SIZE],line[65];
+    auto *w=wifi();
+    if(w->is_connected())snprintf(line,sizeof(line),"Connected: %s",w->wifi_ssid_to(ssid));
+    else snprintf(line,sizeof(line),"Wi-Fi offline");
+    connection=label(line,6,3,228,&lv_font_montserrat_14,w->is_connected()?0x6DDA99:0xF5C95D);
+    status=label(message?message:(w->is_connected() && ip[0]?ip:(count?"Select a network":"Scan for nearby networks")),6,25,228,&lv_font_montserrat_12);
+    button("Scan",6,47,228,34,1);
+    for(int i=0;i<4 && offset+i<count;++i){
+      auto &n=networks[offset+i]; int y=87+i*37;
+      auto *b=Reminder::box(root,6,y,228,34,0x294862,7);
+      auto *name=cydgames::View::label(b,n.ssid,7,4,155,&lv_font_montserrat_14);
+      lv_obj_set_style_text_align(name,LV_TEXT_ALIGN_LEFT,LV_PART_MAIN);
+      char sig[22];snprintf(sig,sizeof(sig),"%s %s",n.secured?"Lock":"Open",n.rssi>=-60?"+++":n.rssi>=-75?"++":"+");
+      cydgames::View::label(b,sig,160,8,65,&lv_font_montserrat_12,0xC1D7ED);
+      lv_obj_add_event_cb(b,[](lv_event_t *e){picker_command(int(intptr_t(lv_event_get_user_data(e))));},
+                          LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(100+offset+i)));
+    }
+    if(offset>0)button("Previous",6,237,108,31,2);
+    if(offset+4<count)button("More",126,237,108,31,3);
+  }
+  void scan(lv_obj_t *screen,uint32_t now){
+    count=0;offset=0;selected=-1;mode=SCAN;base(screen);
+    label("Searching for networks...",6,25,228,&lv_font_montserrat_16);
+    label("2.4 GHz Wi-Fi",6,57,228);
+    button("Cancel",6,100,228,36,4);
+    scan_done.store(false);scan_ok.store(false);event_seen=0;started=now;
+    if(esp_event_handler_instance_register(WIFI_EVENT,WIFI_EVENT_SCAN_DONE,scan_event,this,&scan_handler)!=ESP_OK){
+      list(screen,"Wi-Fi scan unavailable");return;
+    }
+    wifi()->set_keep_scan_results(true);
+    wifi()->start_scanning();
+  }
+  void collect(){
+    count=0;offset=0;
+    for(const auto &r:wifi()->get_scan_result()){
+      const auto ssid=r.get_ssid();
+      if(ssid.empty() || r.get_is_hidden())continue;
+      int found=-1;
+      for(int i=0;i<count;++i)if(!strcmp(networks[i].ssid,ssid.c_str())){found=i;break;}
+      if(found<0){
+        if(count<int(networks.size()))found=count++;
+        else{
+          auto it=std::min_element(networks.begin(),networks.end(),[](const Network&a,const Network&b){return a.rssi<b.rssi;});
+          if(it->rssi>=r.get_rssi())continue;
+          found=int(it-networks.begin());
+        }
+      }else if(networks[found].rssi>=r.get_rssi())continue;
+      auto &n=networks[found];snprintf(n.ssid,sizeof(n.ssid),"%s",ssid.c_str());
+      n.rssi=r.get_rssi();n.secured=r.get_with_auth();
+    }
+    std::sort(networks.begin(),networks.begin()+count,[](const Network&a,const Network&b){return a.rssi>b.rssi;});
+  }
+  void password(lv_obj_t *screen,int index){
+    selected=index;mode=PASSWORD;base(screen);
+    label(networks[index].ssid,6,2,228,&lv_font_montserrat_16);
+    if(networks[index].secured){
+      input=lv_textarea_create(root);
+      lv_obj_set_pos(input,6,26);lv_obj_set_size(input,228,36);
+      lv_obj_set_style_text_font(input,&lv_font_montserrat_14,LV_PART_MAIN);
+      lv_textarea_set_one_line(input,true);lv_textarea_set_max_length(input,64);
+      lv_textarea_set_password_mode(input,true);lv_textarea_set_password_show_time(input,0);
+      lv_textarea_set_placeholder_text(input,"Wi-Fi password");
+      auto *kb=lv_keyboard_create(root);
+      lv_obj_set_align(kb,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(kb,0,112);lv_obj_set_size(kb,240,160);
+      lv_obj_set_style_text_font(kb,&lv_font_montserrat_12,LV_PART_ITEMS);
+      lv_keyboard_set_textarea(kb,input);lv_keyboard_set_mode(kb,LV_KEYBOARD_MODE_TEXT_LOWER);
+      status=label("8-63 characters or 64 hex",6,66,228,&lv_font_montserrat_12);
+    }else status=label("Open network - no password",6,37,228);
+    button("Cancel",6,83,108,29,4);
+    button("Connect",126,83,108,29,5,0x287B45);
+  }
+  bool valid_password(const char *s,bool secured){
+    const auto n=strlen(s);
+    if(!secured)return n==0;
+    if(n>=8 && n<=63)return true;
+    if(n!=64)return false;
+    for(size_t i=0;i<n;++i)if(!strchr("0123456789abcdefABCDEF",s[i]))return false;
+    return true;
+  }
+  void connect(lv_obj_t *screen,uint32_t now){
+    if(selected<0||selected>=count)return;
+    const char *pass=input?lv_textarea_get_text(input):"";
+    if(!valid_password(pass,networks[selected].secured)){lv_label_set_text(status,"Enter a valid Wi-Fi password");return;}
+    snprintf(requested,sizeof(requested),"%s",networks[selected].ssid);
+    char current[esphome::wifi::SSID_BUFFER_SIZE];
+    if(wifi()->is_connected() && !strcmp(wifi()->wifi_ssid_to(current),requested)){
+      list(screen,"Already connected");return;
+    }
+    snprintf(secret,sizeof(secret),"%s",pass);
+    mode=CONNECTING;base(screen);started=now;
+    label("Connecting...",6,22,228,&lv_font_montserrat_18);
+    label(requested,6,53,228);
+    label("Previous network kept until success",6,79,228,&lv_font_montserrat_12);
+    button("Cancel",6,112,228,38,4);
+    // Match Improv's temporary connection workflow. Only save after matching
+    // SSID and DHCP success; do not change the stored network on failure.
+    esphome::wifi::WiFiAP sta;
+    sta.set_ssid(requested);sta.set_password(secret);
+    wifi()->set_sta(sta);wifi()->start_connecting(sta);
+  }
+  bool connecting()const{return mode==CONNECTING;}
+  void tick(lv_obj_t *screen,uint32_t now,const char *ip_value){
+    snprintf(ip,sizeof(ip),"IP: %s",ip_value);
+    if(!root){list(screen);return;}
+    const int action=command;command=0;
+    if(mode==LIST && connection){
+      char ssid[esphome::wifi::SSID_BUFFER_SIZE],line[65];
+      const bool online=wifi()->is_connected();
+      if(online)snprintf(line,sizeof(line),"Connected: %s",wifi()->wifi_ssid_to(ssid));
+      else snprintf(line,sizeof(line),"Wi-Fi offline");
+      if(strcmp(lv_label_get_text(connection),line)){
+        lv_label_set_text(connection,line);
+        lv_obj_set_style_text_color(connection,lv_color_hex(online?0x6DDA99:0xF5C95D),LV_PART_MAIN);
+        lv_label_set_text(status,online?ip:"Scan for nearby networks");
+      }
+    }
+    if(action==4){
+      if(mode==SCAN)end_scan();
+      if(mode==CONNECTING)rollback();
+      list(screen,"Cancelled");return;
+    }
+    if(mode==SCAN){
+      if(scan_done.load() && !event_seen)event_seen=now;
+      // Native driver callback queues the ESPHome event; give its main loop
+      // time to populate the retained scan results before reading them.
+      if(event_seen && uint32_t(now-event_seen)>=400){
+        if(scan_ok.load())collect();
+        end_scan();list(screen,count?"Select a network":"No networks found; scan again");return;
+      }
+      if(uint32_t(now-started)>=15000){end_scan();list(screen,"Scan timed out; try again");}
+      return;
+    }
+    if(mode==CONNECTING){
+      char ssid[esphome::wifi::SSID_BUFFER_SIZE];
+      if(wifi()->is_connected() && !strcmp(wifi()->wifi_ssid_to(ssid),requested)){
+        wifi()->save_wifi_sta(requested,secret);erase_secret();requested[0]=0;
+        list(screen,"Connected and saved");return;
+      }
+      if(uint32_t(now-started)>=30000 || wifi()->get_connect_attempts()>3){
+        rollback();list(screen,"Connection failed; try again");
+      }
+      return;
+    }
+    if(mode==PASSWORD){if(action==5)connect(screen,now);return;}
+    if(action==1){scan(screen,now);return;}
+    if(action==2){offset=std::max(0,offset-4);list(screen);return;}
+    if(action==3){offset+=4;list(screen);return;}
+    if(action>=100 && action<100+count){password(screen,action-100);return;}
+  }
+};
+inline Picker picker{};
+inline void Picker::picker_command(int value){picker.command=value;}
+} // namespace cydwifi
+
 // Physical consent: Improv owns UART0 normally. Only the Files USB session
 // suspends its loop, and every completion, cancel or inactivity restores it.
 #include "esphome/components/improv_serial/improv_serial_component.h"
