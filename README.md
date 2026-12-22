@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.22
+## Current version: 1.2.23
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -108,3 +108,7 @@ The web installer can transfer the official SD pack over USB after firmware inst
 ### Built-in Pixel artwork (v1.2.21)
 
 No artwork upload is needed. The installer skips the legacy sprite and transfers question banks and pack metadata only; unrelated files remain untouched.
+
+### Wi-Fi reminders (v1.2.23)
+
+The first check runs one minute after boot, then every three hours using uptime rather than network time. If Wi-Fi is disconnected, a dismissible reminder appears on the next awake launcher visit. Later dismisses it until the next scheduled check; Parents opens the existing PIN screen. Reconnection clears the reminder. Learning, games, sleep and automatic OTA remain unchanged.

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.23
+
+- Add a Wi-Fi reminder one minute after boot and every three hours thereafter. If disconnected, show a dismissible popup on the awake launcher without interrupting games, sleep, calibration or updates.
+- The Parents shortcut preserves PIN protection; reconnecting dismisses the alert automatically. Allocate reminder widgets only while displayed.
+
 ## v1.2.22
 
 - Move Settings off the child launcher and into the PIN-protected Parents page. Settings returns to Parents; all existing controls remain available.

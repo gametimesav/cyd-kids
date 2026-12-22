@@ -965,6 +965,53 @@ inline constexpr Shape shapes_12[]={
 inline constexpr Group group_12={shapes_12,sizeof(shapes_12)/sizeof(Shape),false};
 }
 
+// Offline reminder is a transient launcher modal; no permanent LVGL widgets.
+namespace cydwifi {
+struct Reminder {
+  static constexpr uint32_t first_delay=60000UL, period=3UL*60UL*60UL*1000UL;
+  bool started=false,pending=false;
+  uint32_t last_check=0;
+  int command=0;
+  lv_obj_t *root=nullptr;
+  void check(uint32_t now,bool connected) {
+    if(connected)pending=false;
+    if((!started && now>=first_delay)||(started && uint32_t(now-last_check)>=period)){
+      started=true;last_check=now;pending=!connected;
+    }
+  }
+  void dismiss(){pending=false;command=0;}
+  void close(){if(root){lv_obj_delete(root);root=nullptr;}}
+  static lv_obj_t *box(lv_obj_t *parent,int x,int y,int w,int h,uint32_t color,int radius,lv_opa_t opa=LV_OPA_COVER) {
+    auto *o=lv_obj_create(parent);
+    lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);
+    lv_obj_set_style_bg_color(o,lv_color_hex(color),LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(o,opa,LV_PART_MAIN);
+    lv_obj_set_style_radius(o,radius,LV_PART_MAIN);
+    lv_obj_set_style_pad_all(o,0,LV_PART_MAIN);
+    lv_obj_set_style_border_width(o,0,LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(o,0,LV_PART_MAIN);
+    lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(o,LV_OBJ_FLAG_CLICKABLE);
+    return o;
+  }
+  void show(lv_obj_t *screen) {
+    if(root)return;
+    root=box(screen,0,0,240,320,0x08111C,0,LV_OPA_70);
+    auto *panel=box(root,12,80,216,160,0x243E58,15);
+    cydgames::View::label(panel,"Wi-Fi not connected",8,13,200,&lv_font_montserrat_18);
+    auto *body=cydgames::View::label(panel,"Ask a parent to connect to Wi-Fi.\nYou can keep playing offline.",10,48,196,&lv_font_montserrat_14,0xE0EAF4);
+    lv_label_set_long_mode(body,LV_LABEL_LONG_WRAP);
+    auto *later=box(panel,10,112,92,38,0x50677D,9);
+    auto *parents=box(panel,114,112,92,38,0x397DAE,9);
+    cydgames::View::label(later,"Later",2,10,88);
+    cydgames::View::label(parents,"Parents",2,10,88);
+    lv_obj_add_event_cb(later,[](lv_event_t *e){static_cast<Reminder*>(lv_event_get_user_data(e))->command=1;},LV_EVENT_CLICKED,this);
+    lv_obj_add_event_cb(parents,[](lv_event_t *e){static_cast<Reminder*>(lv_event_get_user_data(e))->command=2;},LV_EVENT_CLICKED,this);
+  }
+};
+inline Reminder reminder{};
+} // namespace cydwifi
+
 // Physical consent: Improv owns UART0 normally. Only the Files USB session
 // suspends its loop, and every completion, cancel or inactivity restores it.
 #include "esphome/components/improv_serial/improv_serial_component.h"

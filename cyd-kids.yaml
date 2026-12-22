@@ -1,7 +1,7 @@
-# CYD Kids v1.2.22 | Settings under Parents
+# CYD Kids v1.2.23 | Wi-Fi connection reminders
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.22
+  firmware_version: 1.2.23
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -6096,6 +6096,28 @@ interval:
       if(view.menu)return;
       const auto e=(cmd>=0 && cmd<6)?arcade.tap(cmd,millis()):arcade.tick(millis(),id(touch_in_progress));
       if(e.changed) id(arcade_event).execute(e.reward,e.sound);
+- interval: 1s
+  then:
+  - lambda: |-
+      using namespace cydwifi;
+      reminder.check(millis(),wifi::global_wifi_component->is_connected());
+      if(reminder.command) {
+        const int command=reminder.command;
+        reminder.dismiss();
+        reminder.close();
+        if(command==2 && id(home_page)->is_showing() && !id(screen_sleeping) && !id(ota_installing))
+          id(parents_open).execute();
+        return;
+      }
+      const bool safe_home=id(home_page)->is_showing() && !id(screen_sleeping) &&
+        !id(touch_cal_active) && !id(ota_installing) && !id(ota_checking) &&
+        !id(files_session_active) && !id(quiz_loading) && !cydquiz::busy();
+      // Never wake or interrupt an app, and don't allocate UI during a press.
+      if(id(touch_in_progress) && safe_home) return;
+      if(!safe_home || !reminder.pending){reminder.close();return;}
+      if(!reminder.root && heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=16000 &&
+          heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>=4096)
+        reminder.show(lv_screen_active());
 - interval: 10s
   then:
   - script.execute: battery_read
