@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.21
+
+- Always render Pixel using the built-in artwork; remove the SD sprite reader and bitmap renderer to avoid display artifacts and reclaim RAM.
+- Stop transferring Pixel sprite files from the web installer. Existing files are left untouched; SD learning content and file management remain available.
+
 ## v1.2.20
 
 - Replace the 12×12 SD sprite with an original 48×48 RGB565 mascot, rendered at 96×96 with its habitat intact.

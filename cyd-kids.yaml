@@ -1,7 +1,7 @@
-# CYD Kids v1.2.20 | Improved SD Pixel artwork
+# CYD Kids v1.2.21 | Built-in Pixel artwork
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.20
+  firmware_version: 1.2.21
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -6097,28 +6097,6 @@ interval:
       snprintf(b,sizeof(b),"%u saved / %u skipped",cydusb::installed,cydusb::skipped);
       lv_label_set_text(id(files_dest),b);
       lv_label_set_text(id(files_pin),cydusb::handshaken?"USB active":"Ready");
-- interval: 250ms
-  then:
-  - lambda: |-
-      if(!id(pixel_page)->is_showing() || id(screen_sleeping) || id(ota_installing) || id(ota_checking)) {
-        if(cydart::ready && id(pixel_page)->is_showing()) {
-          lv_label_set_text(id(pixel_title),"Pixel (built-in)");
-          lv_obj_invalidate(id(pixel_scene));
-        }
-        cydart::attempted=false; cydart::release(); cydart::token=0; cydquiz::discard_sprite(); return;
-      }
-      if(!cydart::attempted && !cydquiz::busy() && !id(files_session_active) && !id(ota_installing) && !id(ota_checking) && !id(quiz_loading)) {
-        cydart::attempted=true;
-        lv_label_set_text(id(pixel_title),"Pixel (built-in)");
-        lv_obj_invalidate(id(pixel_scene));
-        cydart::token=cydquiz::request_sprite();
-      }
-      if(cydart::token && !cydquiz::busy()) {
-        cydart::ready=cydquiz::take_sprite(cydart::token,cydart::pixels);
-        cydart::token=0;
-        lv_label_set_text(id(pixel_title),cydart::ready?"Pixel (SD)":"Pixel (built-in)");
-        lv_obj_invalidate(id(pixel_scene));
-      }
 - interval: 2s
   then:
   - lambda: |-

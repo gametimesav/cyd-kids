@@ -277,7 +277,6 @@ struct Result {
   bool ok=false;
   Status status=Status::NoBank;
   Record record{};
-  uint8_t *sprite=nullptr;
   char bank[16]{};
   long index=-1;
 };
@@ -331,9 +330,6 @@ inline std::atomic<bool> mount_failed{false};
 inline Status last_status=Status::Idle;
 inline char last_bank[16]{};
 inline bool busy(){return working.load(std::memory_order_acquire);}
-inline void discard_sprite(){
-  if(!busy()&&result.sprite){heap_caps_free(result.sprite);result.sprite=nullptr;result.ok=false;}
-}
 inline const char *status_name(Status s) {
   switch(s) {
     case Status::Reading:return "reading";
@@ -349,31 +345,11 @@ inline const char *status_name(Status s) {
     default:return "not tested";
   }
 }
-// PX48: 4-byte magic, then 48 x 48 native little-endian RGB565 pixels.
-inline bool read_sprite(Result &r) {
-  FILE *f=fopen("/sdcard/PIXEL/GFX/PIXEL.PIX","rb");
-  if(!f)return false;
-  char magic[4];
-  constexpr size_t bytes=48*48*2;
-  const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
-  if(fread(magic,1,4,f)!=4||memcmp(magic,"PX48",4)||
-      heap_caps_get_free_size(caps)<bytes+11000||
-      heap_caps_get_largest_free_block(caps)<bytes+64){
-    fclose(f);return false;
-  }
-  auto *p=static_cast<uint8_t*>(heap_caps_aligned_alloc(32,bytes,caps));
-  if(!p){fclose(f);return false;}
-  bool valid=fread(p,1,bytes,f)==bytes&&fgetc(f)==EOF&&!ferror(f);
-  fclose(f);
-  if(!valid){heap_caps_free(p);return false;}
-  r.sprite=p;return true;
-}
 inline void worker(void*) {
   const Request q=pending; Result r{};r.token=q.token;
-  if(cydfiles::sd_fs.mount()==cydfiles::OK) { if(q.kind==5) r.ok=read_sprite(r); else r.ok=read_pack("/sdcard",q,r); }
+  if(cydfiles::sd_fs.mount()==cydfiles::OK) { r.ok=read_pack("/sdcard",q,r); }
   else {r.status=Status::NoCard;mount_failed_at.store(uint32_t(esp_timer_get_time()/1000));mount_failed.store(true);}
-  if(q.kind==5) ESP_LOGI("cyd_sd","Pixel artwork: %s",r.ok?"SD":"built-in");
-  else if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
+  if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
   else ESP_LOGW("cyd_sd","Question fallback: %s kind=%d grade=%d level=%d",status_name(r.status),q.kind,q.grade,q.level);
   result=r;
   working.store(false,std::memory_order_release);
@@ -382,7 +358,6 @@ inline void worker(void*) {
 inline uint32_t request(int kind,int grade,int level,uint32_t random){
   last_bank[0]=0;
   if(busy()){last_status=Status::Busy;return 0;}
-  discard_sprite();
   if(mount_failed.load() && uint32_t(uint32_t(esp_timer_get_time()/1000)-mount_failed_at.load())<30000U){last_status=Status::NoCard;return 0;}
   const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
   const size_t free=heap_caps_get_free_size(caps),largest=heap_caps_get_largest_free_block(caps);
@@ -401,16 +376,6 @@ inline uint32_t request(int kind,int grade,int level,uint32_t random){
     working.store(false,std::memory_order_release);last_status=Status::LowRAM;ESP_LOGW("cyd_sd","Cannot allocate SD worker");return 0;
   }
   return next_token;
-}
-inline uint32_t request_sprite() {
-  if(busy())return 0;
-  Status old=last_status; char bank[sizeof(last_bank)]; memcpy(bank,last_bank,sizeof(bank));
-  uint32_t token=request(5,0,2,0);
-  last_status=old;memcpy(last_bank,bank,sizeof(bank));return token;
-}
-inline bool take_sprite(uint32_t token,uint8_t *&pixels) {
-  if(!token||busy()||result.token!=token||!result.ok||!result.sprite)return false;
-  pixels=result.sprite;result.sprite=nullptr;result.ok=false;return true;
 }
 inline bool take(uint32_t token,Record &out) {
   if(!token)return false;
@@ -854,14 +819,6 @@ inline void View::click(lv_event_t *e) {
 namespace cydart {
 struct Shape { int16_t x,y,w,h,r; uint32_t color; };
 struct Group { const Shape *shapes; size_t count; bool pixel; };
-inline bool attempted=false,ready=false;
-inline uint32_t token=0;
-inline uint8_t *pixels=nullptr;
-inline lv_image_dsc_t bitmap{};
-inline void release(){
-  ready=false;
-  if(pixels){lv_draw_wait_for_finish();heap_caps_free(pixels);pixels=nullptr;bitmap.data=nullptr;}
-}
 inline void rect(lv_layer_t *layer,const lv_area_t &origin,const Shape &s) {
   lv_draw_rect_dsc_t d; lv_draw_rect_dsc_init(&d);
   d.bg_color=lv_color_hex(s.color); d.bg_opa=LV_OPA_COVER; d.radius=s.r;
@@ -873,18 +830,7 @@ inline void draw(lv_event_t *e) {
   auto *g=static_cast<const Group*>(lv_event_get_user_data(e));
   if(!obj||!layer||!g)return;
   lv_area_t origin; lv_obj_get_content_coords(obj,&origin);
-  if(g->pixel&&ready&&pixels) {
-    // Preserve the habitat and draw the entire mascot as one bitmap.
-    for(size_t i=0;i<11&&i<g->count;i++)rect(layer,origin,g->shapes[i]);
-    bitmap.header.magic=LV_IMAGE_HEADER_MAGIC;
-    bitmap.header.cf=LV_COLOR_FORMAT_RGB565;
-    bitmap.header.w=48;bitmap.header.h=48;bitmap.header.stride=96;
-    bitmap.data_size=48*48*2;bitmap.data=pixels;
-    lv_draw_image_dsc_t d;lv_draw_image_dsc_init(&d);
-    d.src=&bitmap;d.scale_x=d.scale_y=512;d.antialias=1;
-    lv_area_t a={origin.x1+59,origin.y1+12,origin.x1+106,origin.y1+59};
-    lv_draw_image(layer,&d,&a);
-  } else for(size_t i=0;i<g->count;i++)rect(layer,origin,g->shapes[i]);
+  for(size_t i=0;i<g->count;i++)rect(layer,origin,g->shapes[i]);
 }
 inline void attach(lv_obj_t *obj,const Group *g) {
   lv_obj_add_event_cb(obj,draw,LV_EVENT_DRAW_MAIN_END,const_cast<Group*>(g));
