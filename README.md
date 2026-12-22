@@ -1,6 +1,10 @@
 # CYD Kids
 
-[Web installer](https://gametimesav.github.io/cyd-kids/)
+[Web installer](https://gametimesav.github.io/cyd-kids/) · [Parent Setup Guide](PARENT-SETUP.md)
+
+**Setting up a child’s device?** Scan this QR code with a phone camera to open the parent guide, including Wi-Fi setup.
+
+[<img src="parent-setup-qr.png" alt="QR code linking to the Parent Setup Guide" width="180">](PARENT-SETUP.md)
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
@@ -12,7 +16,16 @@ Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Pare
 
 ## Connect to Wi-Fi on the device
 
-Open Parents, enter the PIN, then Settings → Wi-Fi → Scan. Select a nearby 2.4 GHz network, enter its password using the on-screen keyboard, and tap Connect. Open networks have no password. The device saves a new network only after connecting; a failed or cancelled connection restores the previously saved credentials. The three-hour offline reminder and USB Improv setup remain available.
+Firmware **1.2.24** adds a PIN-protected Wi-Fi network picker; no computer or Home Assistant is needed for normal Wi-Fi setup once the device is running the firmware.
+
+1. Open **Parents**, enter the parent PIN, then tap **Settings → Wi-Fi**.
+2. Tap **Scan** and wait for nearby 2.4 GHz networks to appear. The list shows signal strength and whether each network is locked or open; use More or Previous to page through results.
+3. Select a network, enter its case-sensitive password with the masked on-screen keyboard (open networks need no password), and tap **Connect**.
+4. Keep the screen awake until **Connected and saved** appears. The page displays connection status and may show the local IP address.
+
+The device saves a new network only after connecting; failed or cancelled attempts restore the previously saved credentials. Repeat these steps to switch networks. If a scan times out, tap Scan again. The picker supports nearby visible 2.4 GHz personal Wi-Fi networks; 5 GHz-only networks, enterprise authentication and browser-based sign-in portals are not supported by this setup flow.
+
+The three-hour offline reminder remains dismissible; its Parents button opens the existing PIN screen. Local learning and games work offline, and USB Improv setup remains available as a fallback. See the [Parent Setup Guide](PARENT-SETUP.md) for plain-language instructions, recommended settings and troubleshooting.
 
 ## Maintenance-only OTA
 
@@ -21,7 +34,7 @@ All GitHub checks and downloads take place in a short recovery boot without the 
 ## Install or migrate
 
 1. Open the web installer using desktop Chrome or Edge. Select your verified display controller (or run detection on blank boards).
-2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again through the installation dialog using Improv Serial if needed.
+2. Install the matching firmware via USB **once** to bootstrap OTA. Factory flashing can erase settings; provision Wi-Fi again on the device via Parents → Settings → Wi-Fi (v1.2.24+) or through the installation dialog using Improv Serial if needed.
 3. Follow the calibration targets if prompted. No ESPHome dashboard or Home Assistant is required.
 4. Automatic maintenance checks run after power-on once Wi-Fi and network time are ready, then every six hours when idle. Newer matching firmware installs automatically. Parents → Wi-Fi / Device shows status. The Settings header displays the running firmware version. USB manifests and binaries have versioned filenames to prevent older cached downloads. Keep power connected until it restarts.
 
