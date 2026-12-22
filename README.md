@@ -4,7 +4,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.15
+## Current version: 1.2.16
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -57,6 +57,8 @@ Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.B
 Flat color fills reduce visible RGB565 gradient banding, and a conservative 10 MHz LCD SPI clock targets possible signal artifacts while keeping 16-bit colors and the established display rotation/touch calibration. Physical-panel testing is needed to verify line removal.
 
 ## Games arcade
+
+v1.2.16 allocates the game menu and board on demand in one reusable screen and deletes all dynamic widgets when leaving it, before starting a quiz, or when sleep/lock takes over. The SD reader retains its existing 20,000-byte/8 KiB safety gate. Serial logs show reclaimed memory; actual free heap depends on the board.
 
 Four large game choices: Memory Match (three pairs, 3 coins), Color Hunt (five correct color matches, 2 coins), Star Catch (six stars in 25 seconds, 2 coins; three to five stars earn 1 coin), and Quiz (existing grade-aware SD questions, 1 coin per answer). Games use a shared six-tile board, work offline, and provide friendly feedback without deducting coins. Finished rounds pay once; Restart begins a new round, and leaving the game abandons the unfinished round. No additional SD assets are required. The timed game stops when the screen locks or sleeps.
 

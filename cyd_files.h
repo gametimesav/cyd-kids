@@ -707,3 +707,91 @@ struct Game {
 };
 static Game arcade;
 } // namespace cydgames
+
+// Arcade widgets are allocated only on demand, then freed before SD reads.
+#include "lvgl.h"
+namespace cydgames {
+struct View {
+  lv_obj_t *root=nullptr, *title=nullptr, *prompt=nullptr, *score=nullptr,
+      *feedback=nullptr, *again=nullptr;
+  lv_obj_t *cells[6]{}, *labels[6]{};
+  bool menu=false;
+  int command=-1;
+  static void click(lv_event_t *e);
+  void clear() {
+    if(!root)return;
+    auto *old=root;
+    *this=View{};
+    lv_obj_clean(old);
+    ESP_LOGI("cyd_arcade","Widgets freed: free=%lu largest=%lu",
+      (unsigned long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT),
+      (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
+  }
+  void begin(lv_obj_t *parent, bool is_menu) {clear();root=parent;menu=is_menu;}
+  static lv_obj_t *label(lv_obj_t *parent,const char *word,int x,int y,int w,
+      const lv_font_t *font=&lv_font_montserrat_14,uint32_t color=0xF5F8FC) {
+    auto *o=lv_label_create(parent);
+    lv_obj_set_pos(o,x,y);lv_obj_set_width(o,w);
+    lv_obj_set_style_text_font(o,font,LV_PART_MAIN);
+    lv_obj_set_style_text_color(o,lv_color_hex(color),LV_PART_MAIN);
+    lv_obj_set_style_text_align(o,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);
+    lv_label_set_long_mode(o,LV_LABEL_LONG_CLIP);
+    lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
+    lv_label_set_text(o,word);
+    return o;
+  }
+  static lv_obj_t *button(lv_obj_t *parent,int x,int y,int w,int h,uint32_t color,int action) {
+    auto *o=lv_obj_create(parent);
+    lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);
+    lv_obj_set_style_bg_color(o,lv_color_hex(color),LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(o,LV_OPA_COVER,LV_PART_MAIN);
+    lv_obj_set_style_radius(o,12,LV_PART_MAIN);
+    lv_obj_set_style_pad_all(o,0,LV_PART_MAIN);
+    lv_obj_set_style_border_width(o,0,LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(o,0,LV_PART_MAIN);
+    lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(o,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(o,click,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(action+1)));
+    return o;
+  }
+  void back(int action) {
+    auto *b=button(root,6,6,54,34,0x425F78,action);
+    label(b,"Back",2,8,50,&lv_font_montserrat_12);
+  }
+  void show_menu(lv_obj_t *parent,int32_t coins) {
+    begin(parent,true);back(100);
+    label(root,"Games",64,10,168,&lv_font_montserrat_20);
+    label(root,"Earn coins for Pixel!",6,47,228,&lv_font_montserrat_14,0xF5C95D);
+    const char *icons[]={"A A","R G B","*","?"};
+    const char *names[]={"Memory","Color Hunt","Star Catch","Quiz"};
+    const char *subs[]={"Find pairs","Find colors","Tap the star","SD questions"};
+    const uint32_t colors[]={0x7756A7,0x23796B,0x9D6628,0x366DA0};
+    for(int i=0;i<4;++i){
+      auto *b=button(root,8+(i%2)*114,74+(i/2)*112,110,104,colors[i],101+i);
+      label(b,icons[i],2,9,106,&lv_font_montserrat_24);
+      label(b,names[i],2,49,106);label(b,subs[i],2,74,106,&lv_font_montserrat_12);
+    }
+    char tmp[32];snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)coins);
+    label(root,tmp,8,303,224,&lv_font_montserrat_12,0xF5C95D);
+  }
+  void show_game(lv_obj_t *parent) {
+    begin(parent,false);back(105);
+    title=label(root,"Memory Match",64,10,170,&lv_font_montserrat_18);
+    prompt=label(root,"Find the pairs",8,50,224);
+    score=label(root,"",8,73,224,&lv_font_montserrat_14,0xF5C95D);
+    for(int i=0;i<6;++i){
+      cells[i]=button(root,8+i%3*76,96+i/3*76,70,68,0x425F78,i);
+      labels[i]=label(cells[i],"?",0,24,70,&lv_font_montserrat_18);
+    }
+    feedback=label(root,"Tap to play",6,249,228);
+    auto *b=button(root,8,276,224,36,0x38668A,106);
+    again=label(b,"Restart",2,8,220);
+  }
+};
+static View view;
+inline void View::click(lv_event_t *e) {
+  // Event callbacks never delete or rebuild widgets. Main-loop tick handles commands.
+  if(view.root && view.command<0)
+    view.command=int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))-1;
+}
+} // namespace cydgames

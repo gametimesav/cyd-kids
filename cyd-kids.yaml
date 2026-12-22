@@ -1,7 +1,7 @@
-# CYD Kids v1.2.15 | Interactive Arcade
+# CYD Kids v1.2.16 | On-demand arcade memory
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.15
+  firmware_version: 1.2.16
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -720,8 +720,7 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - script.execute: pet_refresh
-        - lvgl.page.show: games_page
+        - script.execute: arcade_menu
         widgets:
         - obj:
             x: 7
@@ -2364,554 +2363,19 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
-    - button:
-        x: 6
-        y: 6
-        width: 54
-        height: 34
-        bg_color: 0x425F78
+    - obj:
+        id: arcade_root
+        x: 0
+        y: 0
+        width: 240
+        height: 320
+        bg_color: 0x182D43
         bg_opa: COVER
-        radius: 12
         pad_all: 0
         border_width: 0
-        shadow_width: 0
+        radius: 0
         scrollable: false
-        on_click:
-        - lvgl.page.show: home_page
-        widgets:
-        - label:
-            text: "Back"
-            x: 2
-            y: 8
-            width: 50
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - label:
-        text: "Games"
-        x: 64
-        y: 10
-        width: 168
-        text_font: montserrat_20
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
         clickable: false
-    - label:
-        text: "Earn coins for Pixel!"
-        x: 6
-        y: 47
-        width: 228
-        text_font: montserrat_14
-        text_color: 0xF5C95D
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - button:
-        x: 8
-        y: 74
-        width: 110
-        height: 104
-        bg_color: 0x7756A7
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_start, kind: 0}
-        widgets:
-        - obj:
-            x: 27
-            y: 10
-            width: 23
-            height: 31
-            bg_color: 0xE5CFFD
-            bg_opa: COVER
-            radius: 5
-            pad_all: 0
-            border_width: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 58
-            y: 10
-            width: 23
-            height: 31
-            bg_color: 0xE5CFFD
-            bg_opa: COVER
-            radius: 5
-            pad_all: 0
-            border_width: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - label:
-            text: "Memory"
-            x: 2
-            y: 49
-            width: 106
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "Find pairs"
-            x: 2
-            y: 74
-            width: 106
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        x: 122
-        y: 74
-        width: 110
-        height: 104
-        bg_color: 0x23796B
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_start, kind: 1}
-        widgets:
-        - obj:
-            x: 14
-            y: 14
-            width: 24
-            height: 24
-            bg_color: 0xEE7882
-            bg_opa: COVER
-            radius: 12
-            pad_all: 0
-            border_width: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 43
-            y: 14
-            width: 24
-            height: 24
-            bg_color: 0x75C2FF
-            bg_opa: COVER
-            radius: 12
-            pad_all: 0
-            border_width: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - obj:
-            x: 72
-            y: 14
-            width: 24
-            height: 24
-            bg_color: 0x79E6AD
-            bg_opa: COVER
-            radius: 12
-            pad_all: 0
-            border_width: 0
-            shadow_width: 0
-            scrollable: false
-            clickable: false
-        - label:
-            text: "Color Hunt"
-            x: 2
-            y: 49
-            width: 106
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "Find colors"
-            x: 2
-            y: 74
-            width: 106
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        x: 8
-        y: 186
-        width: 110
-        height: 104
-        bg_color: 0x9D6628
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_start, kind: 2}
-        widgets:
-        - label:
-            text: "*"
-            x: 2
-            y: 9
-            width: 106
-            text_font: montserrat_24
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "Star Catch"
-            x: 2
-            y: 49
-            width: 106
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "Tap the star"
-            x: 2
-            y: 74
-            width: 106
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        x: 122
-        y: 186
-        width: 110
-        height: 104
-        bg_color: 0x366DA0
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - lambda: id(quiz_kind)=3; id(quiz_new).execute();
-        - lvgl.page.show: pixel_quiz_page
-        widgets:
-        - label:
-            text: "?"
-            x: 2
-            y: 9
-            width: 106
-            text_font: montserrat_24
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "Quiz"
-            x: 2
-            y: 49
-            width: 106
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-        - label:
-            text: "SD questions"
-            x: 2
-            y: 74
-            width: 106
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - label:
-        id: arcade_menu_wallet
-        text: "Coins: 0"
-        x: 8
-        y: 303
-        width: 224
-        text_font: montserrat_12
-        text_color: 0xF5C95D
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-  - id: arcade_page
-    bg_color: 0x182D43
-    bg_opa: COVER
-    pad_all: 0
-    scrollable: false
-    widgets:
-    - button:
-        x: 6
-        y: 6
-        width: 54
-        height: 34
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: pet_refresh
-        - lvgl.page.show: games_page
-        widgets:
-        - label:
-            text: "Back"
-            x: 2
-            y: 8
-            width: 50
-            text_font: montserrat_12
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - label:
-        id: arcade_title
-        text: "Memory Match"
-        x: 64
-        y: 10
-        width: 170
-        text_font: montserrat_18
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        id: arcade_prompt
-        text: "Find the pairs"
-        x: 8
-        y: 50
-        width: 224
-        text_font: montserrat_14
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - label:
-        id: arcade_score
-        text: ""
-        x: 8
-        y: 73
-        width: 224
-        text_font: montserrat_14
-        text_color: 0xF5C95D
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - button:
-        id: arcade_cell_0
-        x: 8
-        y: 96
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 0}
-        widgets:
-        - label:
-            id: arcade_label_0
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        id: arcade_cell_1
-        x: 84
-        y: 96
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 1}
-        widgets:
-        - label:
-            id: arcade_label_1
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        id: arcade_cell_2
-        x: 160
-        y: 96
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 2}
-        widgets:
-        - label:
-            id: arcade_label_2
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        id: arcade_cell_3
-        x: 8
-        y: 172
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 3}
-        widgets:
-        - label:
-            id: arcade_label_3
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        id: arcade_cell_4
-        x: 84
-        y: 172
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 4}
-        widgets:
-        - label:
-            id: arcade_label_4
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - button:
-        id: arcade_cell_5
-        x: 160
-        y: 172
-        width: 70
-        height: 68
-        bg_color: 0x425F78
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute: {id: arcade_tap, cell: 5}
-        widgets:
-        - label:
-            id: arcade_label_5
-            text: "?"
-            x: 0
-            y: 24
-            width: 70
-            text_font: montserrat_18
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
-    - label:
-        id: arcade_feedback
-        text: "Tap to play"
-        x: 6
-        y: 249
-        width: 228
-        text_font: montserrat_14
-        text_color: 0xF5F8FC
-        text_align: CENTER
-        long_mode: CLIP
-        clickable: false
-    - button:
-        x: 8
-        y: 276
-        width: 224
-        height: 36
-        bg_color: 0x38668A
-        bg_opa: COVER
-        radius: 12
-        pad_all: 0
-        border_width: 0
-        shadow_width: 0
-        scrollable: false
-        on_click:
-        - script.execute:
-            id: arcade_start
-            kind: !lambda return cydgames::arcade.mode;
-        widgets:
-        - label:
-            id: arcade_again_label
-            text: "Restart"
-            x: 2
-            y: 8
-            width: 220
-            text_font: montserrat_14
-            text_color: 0xF5F8FC
-            text_align: CENTER
-            long_mode: CLIP
-            clickable: false
   - id: jokes_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -7315,8 +6779,7 @@ lvgl:
             condition:
               lambda: return id(quiz_kind)==3;
             then:
-            - script.execute: pet_refresh
-            - lvgl.page.show: games_page
+            - script.execute: arcade_menu
             else:
             - lvgl.page.show: home_page
         widgets:
@@ -7499,6 +6962,35 @@ lvgl:
             clickable: false
   color_depth: 16
 script:
+- id: arcade_menu
+  mode: single
+  then:
+  - wait_until:
+      condition:
+        lambda: return !cydquiz::busy() && !id(quiz_loading);
+      timeout: 5000ms
+  - if:
+      condition:
+        lambda: |-
+          return !id(screen_sleeping) && !id(ota_installing) &&
+            !cydquiz::busy() && !id(quiz_loading) &&
+            (id(home_page)->is_showing() || id(games_page)->is_showing() || id(pixel_quiz_page)->is_showing());
+      then:
+      - lambda: cydgames::view.show_menu(id(arcade_root),id(pixel_state)[0]);
+      - lvgl.page.show: games_page
+- id: arcade_home
+  mode: single
+  then:
+  - lambda: cydgames::view.clear();
+  - lvgl.page.show: home_page
+- id: arcade_quiz
+  mode: single
+  then:
+  - lambda: |-
+      cydgames::view.clear();
+      id(quiz_kind)=3;
+  - lvgl.page.show: pixel_quiz_page
+  - script.execute: quiz_new
 - id: arcade_start
   mode: single
   parameters:
@@ -7506,17 +6998,8 @@ script:
   then:
   - lambda: |-
       cydgames::arcade.start(kind,millis(),random_uint32());
+      cydgames::view.show_game(id(arcade_root));
   - script.execute: arcade_render
-  - lvgl.page.show: arcade_page
-- id: arcade_tap
-  mode: single
-  parameters:
-    cell: int
-  then:
-  - lambda: |-
-      if(!id(arcade_page)->is_showing() || id(screen_sleeping) || id(ota_installing)) return;
-      const auto e=cydgames::arcade.tap(cell,millis());
-      if(e.changed) id(arcade_event).execute(e.reward,e.sound);
 - id: arcade_event
   mode: single
   parameters:
@@ -7536,30 +7019,29 @@ script:
   - lambda: |-
       using namespace cydgames;
       const auto &g=arcade;
+      if(!view.root || view.menu || !view.title) return;
       const char *names[]={"RED","BLUE","GREEN","PINK","GOLD","TEAL"};
       const uint32_t colors[]={0xA62A3B,0x285BBD,0x23804D,0xB23E8B,0x926018,0x147C84};
       const char *symbols[]={"SUN","MOON","TREE"};
       const uint32_t pairs[]={0x986322,0x5951A8,0x237C52};
-      lv_obj_t *cells[]={id(arcade_cell_0), id(arcade_cell_1), id(arcade_cell_2), id(arcade_cell_3), id(arcade_cell_4), id(arcade_cell_5)};
-      lv_obj_t *labels[]={id(arcade_label_0), id(arcade_label_1), id(arcade_label_2), id(arcade_label_3), id(arcade_label_4), id(arcade_label_5)};
       char score[40],prompt[36],status[36];
       if(g.mode==MEMORY){
-        lv_label_set_text(id(arcade_title),"Memory Match");
+        lv_label_set_text(view.title,"Memory Match");
         snprintf(prompt,sizeof(prompt),"Find the matching pairs");
         snprintf(score,sizeof(score),"Pairs: %d / 3",g.score);
       } else if(g.mode==COLORS){
-        lv_label_set_text(id(arcade_title),"Color Hunt");
+        lv_label_set_text(view.title,"Color Hunt");
         snprintf(prompt,sizeof(prompt),"Find %s!",names[g.target]);
         snprintf(score,sizeof(score),"Found: %d / 5",g.score);
       } else {
-        lv_label_set_text(id(arcade_title),"Star Catch");
+        lv_label_set_text(view.title,"Star Catch");
         snprintf(prompt,sizeof(prompt),"Catch the moving star!");
         snprintf(score,sizeof(score),"Stars: %d / 6   %ds",g.score,g.seconds);
       }
-      lv_label_set_text(id(arcade_prompt),prompt);
-      lv_obj_set_style_bg_color(id(arcade_prompt),lv_color_hex(g.mode==COLORS?colors[g.target]:0x182D43),LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(id(arcade_prompt),g.mode==COLORS?LV_OPA_COVER:LV_OPA_TRANSP,LV_PART_MAIN);
-      lv_label_set_text(id(arcade_score),score);
+      lv_label_set_text(view.prompt,prompt);
+      lv_obj_set_style_bg_color(view.prompt,lv_color_hex(g.mode==COLORS?colors[g.target]:0x182D43),LV_PART_MAIN);
+      lv_obj_set_style_bg_opa(view.prompt,g.mode==COLORS?LV_OPA_COVER:LV_OPA_TRANSP,LV_PART_MAIN);
+      lv_label_set_text(view.score,score);
       for(int i=0;i<6;++i){
         uint32_t color=0x425F78; const char *word="-";
         if(g.mode==MEMORY){
@@ -7570,9 +7052,9 @@ script:
         } else if(g.mode==COLORS){
           word=names[g.board[i]];color=colors[g.board[i]];
         } else if(i==g.target&&!g.done){word="* STAR";color=0xA66C20;}
-        lv_obj_set_style_bg_color(cells[i],lv_color_hex(color),LV_PART_MAIN);
-        lv_label_set_text(labels[i],word);
-        lv_obj_set_style_text_font(labels[i],g.mode==MEMORY && word[0]=='?' ? &lv_font_montserrat_18 : &lv_font_montserrat_14,LV_PART_MAIN);
+        lv_obj_set_style_bg_color(view.cells[i],lv_color_hex(color),LV_PART_MAIN);
+        lv_label_set_text(view.labels[i],word);
+        lv_obj_set_style_text_font(view.labels[i],g.mode==MEMORY && word[0]=='?' ? &lv_font_montserrat_18 : &lv_font_montserrat_14,LV_PART_MAIN);
       }
       const char *msg="Tap a tile";
       uint32_t tint=0xF5F8FC;
@@ -7584,9 +7066,9 @@ script:
       } else if(g.feedback==PICK)msg="Find its match";
       else if(g.feedback==MATCH||g.feedback==NICE){msg="Great job!";tint=0x70E89A;}
       else if(g.feedback==MISS||g.feedback==WRONG){msg="Try again!";tint=0xFFD49A;}
-      lv_label_set_text(id(arcade_feedback),msg);
-      lv_obj_set_style_text_color(id(arcade_feedback),lv_color_hex(tint),LV_PART_MAIN);
-      lv_label_set_text(id(arcade_again_label),g.done?"Play again":"Restart");
+      lv_label_set_text(view.feedback,msg);
+      lv_obj_set_style_text_color(view.feedback,lv_color_hex(tint),LV_PART_MAIN);
+      lv_label_set_text(view.again,g.done?"Play again":"Restart");
 - id: parents_open
   mode: single
   then:
@@ -7907,7 +7389,7 @@ script:
   mode: single
   then:
   - lambda: !lambda |-
-      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); lv_label_set_text(id(arcade_menu_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld",(long)p[4]); lv_label_set_text(id(pixel_stats),tmp);
+      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld",(long)p[4]); lv_label_set_text(id(pixel_stats),tmp);
       snprintf(tmp,sizeof(tmp),"Fun %ld",(long)p[5]); lv_label_set_text(id(pixel_fun),tmp);
       snprintf(tmp,sizeof(tmp),"Rest %ld",(long)p[6]); lv_label_set_text(id(pixel_rest),tmp);
       lv_obj_set_width(id(pixel_food_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[4]*64/100)));
@@ -7997,6 +7479,7 @@ script:
   mode: restart
   then:
   - lambda: !lambda |-
+      cydgames::view.clear();
       id(quiz_answered)=false; id(quiz_loading)=true; id(quiz_misses)=0;
       lv_obj_t *buttons[] = {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2)};
       for (auto *button : buttons) {
@@ -8198,8 +7681,19 @@ interval:
 - interval: 100ms
   then:
   - lambda: |-
-      if(!id(arcade_page)->is_showing() || id(screen_sleeping) || id(ota_installing)) return;
-      const auto e=cydgames::arcade.tick(millis(),id(touch_in_progress));
+      using namespace cydgames;
+      if(!id(games_page)->is_showing() || id(screen_sleeping) || id(ota_installing)) {
+        view.clear();return;
+      }
+      if(!view.root)return;
+      const int cmd=view.command; view.command=-1;
+      if(cmd==100 && view.menu){id(arcade_home).execute();return;}
+      if(cmd>=101 && cmd<=103 && view.menu){id(arcade_start).execute(cmd-101);return;}
+      if(cmd==104 && view.menu){id(arcade_quiz).execute();return;}
+      if(cmd==105 && !view.menu){id(arcade_menu).execute();return;}
+      if(cmd==106 && !view.menu){id(arcade_start).execute(arcade.mode);return;}
+      if(view.menu)return;
+      const auto e=(cmd>=0 && cmd<6)?arcade.tap(cmd,millis()):arcade.tick(millis(),id(touch_in_progress));
       if(e.changed) id(arcade_event).execute(e.reward,e.sound);
 - interval: 10s
   then:
