@@ -57,6 +57,17 @@ def build_config(variant, work):
     cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
     if variant in ("ili9341", "ili9342", "ili9341-battery"):
         cfg["substitutions"]["touch_poll_interval"]="15ms"
+        # ILI profiles only: pull GPIO27 low using a normally-open momentary switch.
+        cfg.setdefault("binary_sensor", []).append({
+            "platform": "gpio", "id": "physical_home_button", "internal": True,
+            "pin": {"number": "GPIO27", "mode": {"input": True, "pullup": True}, "inverted": True},
+            "filters": [{"delayed_on": "35ms"}, {"delayed_off": "35ms"}],
+            "trigger_on_initial_state": False,
+            "on_press": [{"script.execute": "physical_home"}],
+        })
+    else:
+        # ST7789 does not configure GPIO27 or install the Home action.
+        cfg["script"] = [entry for entry in cfg["script"] if entry.get("id") != "physical_home"]
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)

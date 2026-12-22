@@ -11,6 +11,8 @@ A quick guide for getting your child's CYD Kids device ready to play and learn. 
 
 The default PIN is publicly documented and is a basic child-access deterrent, not an account password or strong security lock.
 
+If your Pixel has a physical Home button, press it once to wake the display and return to the home screen. It does not restart the device or erase progress. The button is temporarily disabled during updates, touch calibration or file uploads.
+
 ## 2. Connect to your home Wi-Fi
 
 **Parents → Settings → Wi-Fi**

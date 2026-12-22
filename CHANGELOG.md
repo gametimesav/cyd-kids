@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.25
+
+- ILI9341, ILI9341-battery and ILI9342 factory/OTA profiles gain a physical Home button on GPIO27, using an active-low input with pull-up and debounce. One press wakes the display and returns to the child launcher; parent PIN authorization is not retained. Calibration, firmware updates and active uploads are protected. ST7789 does not configure the button.
+
 ## v1.2.24
 
 - Add a PIN-protected on-device Wi-Fi scanner, signal strength, paginated network list, masked password keyboard and connection feedback under Parents → Settings → Wi-Fi.

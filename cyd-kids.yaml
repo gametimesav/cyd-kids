@@ -1,7 +1,7 @@
-# CYD Kids v1.2.24 | On-device Wi-Fi network picker
+# CYD Kids v1.2.25 | ILI physical Home button
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.24
+  firmware_version: 1.2.25
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -5521,6 +5521,27 @@ script:
       - script.execute: quiz_grade_refresh
       - script.execute: parent_refresh
       - lvgl.page.show: parents_page
+- id: physical_home
+  mode: single
+  then:
+  - if:
+      condition:
+        lambda: |-
+          // Do not interrupt firmware writes, calibration, or active SD upload sessions.
+          return !id(ota_installing) && !id(ota_checking) && !id(touch_cal_active) &&
+                 !id(files_session_active) && !id(touch_in_progress);
+      then:
+      - script.stop: screen_sleep
+      - script.stop: touch_unlock
+      - lambda: |-
+          id(last_activity_ms)=millis();
+          id(scheduled_sleep)=false;
+          id(parents_pin_granted)=false;
+          id(parents_pin_len)=0;
+          id(parents_pin_value)=0;
+          if(cydwifi::reminder.root) {cydwifi::reminder.dismiss();cydwifi::reminder.close();}
+      - script.execute: screen_wake
+      - lvgl.page.show: home_page
 - id: screen_sleep
   mode: single
   then:
