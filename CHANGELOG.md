@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.18
+
+- Add New folder in Settings → Files with the existing on-screen keyboard. Automatically enter the newly created directory, reject invalid or duplicate names, and retain Retry SD when unavailable.
+
 ## v1.2.17
 
 - Remove unreachable Clock and Calculator pages. Render decorative shapes directly from flash, retaining functional widgets.

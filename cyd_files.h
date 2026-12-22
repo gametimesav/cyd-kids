@@ -83,6 +83,7 @@ class Filesystem {
   Dir open_dir(const char *p){auto full=sdpath(p);return Dir(card?opendir(full.c_str()):nullptr,full);}
   FsError stat(const char*p,FileInfo&f){if(!card)return FsError::FAILURE;struct stat st{};auto rc=::stat(sdpath(p).c_str(),&st);if(!rc){f.size=uint32_t(st.st_size);f.is_dir=S_ISDIR(st.st_mode);}return result(rc);}
   File open(const char*p,int){return File(card?::open(sdpath(p).c_str(),O_WRONLY|O_CREAT|O_EXCL,0666):-1);}
+  FsError mkdir(const char*p){if(!card)return FsError::FAILURE;return result(::mkdir(sdpath(p).c_str(),0777));}
   FsError rename(const char*a,const char*b){if(!card)return FsError::FAILURE;return result(::rename(sdpath(a).c_str(),sdpath(b).c_str()));}
   FsError remove(const char*p){if(!card)return FsError::FAILURE;auto path=sdpath(p);struct stat st{};if(::stat(path.c_str(),&st)!=0)return result(-1);return result(S_ISDIR(st.st_mode) ? ::rmdir(path.c_str()) : ::unlink(path.c_str()));}
 };
@@ -112,7 +113,7 @@ class Manager {
   Filesystem *fs=nullptr;
   std::array<Entry,PAGE_SIZE> rows;
   std::string cwd="/", selected, move_source, msg="Insert a FAT32 SD card";
-  bool chosen_dir=false, more=false, mounted=false;
+  bool chosen_dir=false, more=false, mounted=false, creating_folder=false;
   unsigned offset=0, count=0;
   uint16_t selection_generation=0, upload_generation=0;
   httpd_handle_t server=nullptr;
@@ -124,7 +125,7 @@ class Manager {
   bool expired() const {return server && (!active.load() || esp_timer_get_time()>=expiry);}
   bool moving() const {return !move_source.empty();}
   void setup(Filesystem *f){fs=f;}
-  void open_root(){cwd="/";offset=0;selected.clear();move_source.clear();refresh(true);}
+  void open_root(){creating_folder=false;cwd="/";offset=0;selected.clear();move_source.clear();refresh(true);}
   void refresh(bool retry=false) {
     count=0;more=false; mounted=false; for(auto &r:rows)r={};
     if(!fs){msg="Storage unavailable";return;}
@@ -158,6 +159,23 @@ class Manager {
   }
   bool same_card() const { return fs && fs->get_device()->has_media() && fs->get_device()->get_media_generation()==selection_generation; }
   void enter(){if(!same_card()){msg="Card changed; reopen Files";return;}if(chosen_dir&&!selected.empty()){cwd=selected;offset=0;selected.clear();refresh();}}
+  bool begin_folder(){
+    if(!mounted||moving()||server||!fs||!fs->has_media()){msg="SD unavailable or busy";return false;}
+    selection_generation=fs->get_media_generation();
+    creating_folder=true;return true;
+  }
+  bool create_folder(const std::string &name){
+    if(!creating_folder||moving()||server||!mounted||!same_card()){msg="SD changed or busy";return false;}
+    if(!valid_name(name)){msg="Invalid folder name";return false;}
+    const std::string dst=join(cwd,name);
+    if(dst.size()>255){msg="Path too long";return false;}
+    FileInfo info;
+    if(fs->stat(dst.c_str(),info)!=MISS){msg="Name exists or SD unavailable";return false;}
+    if(fs->mkdir(dst.c_str())!=OK){msg="Cannot create folder";return false;}
+    creating_folder=false;selected.clear();cwd=dst;offset=0;refresh();
+    if(mounted)msg="Folder created";
+    return true;
+  }
   bool rename_to(std::string name){
     if(!same_card()){msg="Card changed; reopen Files";return false;}
     if(selected.empty()||!valid_name(name)){msg="Invalid file name";return false;}

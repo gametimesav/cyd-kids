@@ -1,7 +1,7 @@
-# CYD Kids v1.2.17 | Compact artwork and SD sprites
+# CYD Kids v1.2.18 | SD folder creation
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.17
+  firmware_version: 1.2.18
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -4081,6 +4081,42 @@ lvgl:
             clickable: false
         id: files_retry
     - button:
+        x: 6
+        y: 278
+        width: 109
+        height: 35
+        bg_color: 0x287B45
+        radius: 8
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        hidden: true
+        on_click:
+        - if:
+            condition:
+              lambda: return !cydquiz::busy() && !id(ota_installing) && !id(ota_checking) && cydfiles::manager.begin_folder();
+            then:
+            - lambda: |-
+                lv_textarea_set_text(id(files_name_input),"");
+                lv_label_set_text(id(files_name_title),"New folder");
+                lv_label_set_text(id(files_name_save),"Create folder");
+                lv_label_set_text(id(files_rename_status),"Enter folder name");
+            - lvgl.page.show: files_rename_page
+            else:
+            - script.execute: files_refresh
+        widgets:
+        - label:
+            text: New folder
+            align: CENTER
+            width: 105
+            text_font: montserrat_12
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
+        id: files_new_folder
+    - button:
         x: 121
         y: 278
         width: 113
@@ -4247,7 +4283,11 @@ lvgl:
         scrollable: false
         on_click:
         - lambda: !lambda |-
-            lv_textarea_set_text(id(files_name_input),cydfiles::base(cydfiles::manager.selected).c_str()); lv_label_set_text(id(files_rename_status),"Enter a new name");
+            cydfiles::manager.creating_folder=false;
+            lv_textarea_set_text(id(files_name_input),cydfiles::base(cydfiles::manager.selected).c_str());
+            lv_label_set_text(id(files_name_title),"Rename");
+            lv_label_set_text(id(files_name_save),"Save name");
+            lv_label_set_text(id(files_rename_status),"Enter a new name");
         - lvgl.page.show: files_rename_page
         widgets:
         - label:
@@ -4327,7 +4367,14 @@ lvgl:
         shadow_width: 0
         scrollable: false
         on_click:
-        - lvgl.page.show: files_detail_page
+        - if:
+            condition:
+              lambda: return cydfiles::manager.creating_folder;
+            then:
+            - lambda: cydfiles::manager.creating_folder=false;
+            - script.execute: files_return
+            else:
+            - lvgl.page.show: files_detail_page
         widgets:
         - label:
             text: Back
@@ -4339,6 +4386,7 @@ lvgl:
             long_mode: CLIP
             clickable: false
     - label:
+        id: files_name_title
         text: Rename
         x: 66
         y: 10
@@ -4382,9 +4430,16 @@ lvgl:
         scrollable: false
         on_click:
         - lambda: !lambda |-
-            auto &fm = cydfiles::manager; if (fm.rename_to(lv_textarea_get_text(id(files_name_input)))) id(files_return).execute(); else lv_label_set_text(id(files_rename_status),fm.msg.c_str());
+            auto &fm = cydfiles::manager;
+            if(cydquiz::busy() || id(ota_installing) || id(ota_checking) || id(files_session_active)) {
+              lv_label_set_text(id(files_rename_status),"Storage busy; try again"); return;
+            }
+            const char *name=lv_textarea_get_text(id(files_name_input));
+            bool ok=fm.creating_folder?fm.create_folder(name):fm.rename_to(name);
+            if(ok) id(files_return).execute(); else lv_label_set_text(id(files_rename_status),fm.msg.c_str());
         widgets:
         - label:
+            id: files_name_save
             text: Save name
             align: CENTER
             width: 224
@@ -5640,26 +5695,27 @@ script:
 - id: files_refresh
   mode: single
   then:
-  - lambda: !lambda "auto &fm = cydfiles::manager; \nlv_label_set_text(id(files_path),fm.cwd.c_str());\nlv_label_set_text(id(files_status),fm.msg.c_str());\n\
-      if (fm.mounted && fm.count>0) lv_obj_remove_flag(id(files_row_0), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_0),\
-      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.count>0) { auto t=std::string(fm.rows[0].dir ? \"[Folder] \" : \"\") + fm.rows[0].name;\
-      \ lv_label_set_text(id(files_row_text_0),t.c_str()); }\nif (fm.mounted && fm.count>1) lv_obj_remove_flag(id(files_row_1),\
-      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_1), LV_OBJ_FLAG_HIDDEN);\nif (fm.count>1) { auto\
-      \ t=std::string(fm.rows[1].dir ? \"[Folder] \" : \"\") + fm.rows[1].name; lv_label_set_text(id(files_row_text_1),t.c_str());\
-      \ }\nif (fm.mounted && fm.count>2) lv_obj_remove_flag(id(files_row_2), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_2),\
-      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.count>2) { auto t=std::string(fm.rows[2].dir ? \"[Folder] \" : \"\") + fm.rows[2].name;\
-      \ lv_label_set_text(id(files_row_text_2),t.c_str()); }\nif (fm.mounted && fm.count>3) lv_obj_remove_flag(id(files_row_3),\
-      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_3), LV_OBJ_FLAG_HIDDEN);\nif (fm.count>3) { auto\
-      \ t=std::string(fm.rows[3].dir ? \"[Folder] \" : \"\") + fm.rows[3].name; lv_label_set_text(id(files_row_text_3),t.c_str());\
-      \ }\nif (fm.mounted && fm.offset>0) lv_obj_remove_flag(id(files_prev), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_prev),\
-      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.more) lv_obj_remove_flag(id(files_next), LV_OBJ_FLAG_HIDDEN);\
-      \ else lv_obj_add_flag(id(files_next), LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.cwd!=\"/\") lv_obj_remove_flag(id(files_up),\
-      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_up), LV_OBJ_FLAG_HIDDEN);\nif (!fm.moving()) lv_obj_remove_flag(id(files_retry),\
-      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && !fm.moving())\
-      \ lv_obj_remove_flag(id(files_upload_btn), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_upload_btn),\
-      \ LV_OBJ_FLAG_HIDDEN);\nif (fm.mounted && fm.moving()) lv_obj_remove_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);\
-      \ else lv_obj_add_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);\nif (fm.moving()) lv_obj_remove_flag(id(files_cancel_move),\
-      \ LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN);\n"
+  - lambda: |-
+      auto &fm = cydfiles::manager; 
+      lv_label_set_text(id(files_path),fm.cwd.c_str());
+      lv_label_set_text(id(files_status),fm.msg.c_str());
+      if (fm.mounted && fm.count>0) lv_obj_remove_flag(id(files_row_0), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_0), LV_OBJ_FLAG_HIDDEN);
+      if (fm.count>0) { auto t=std::string(fm.rows[0].dir ? "[Folder] " : "") + fm.rows[0].name; lv_label_set_text(id(files_row_text_0),t.c_str()); }
+      if (fm.mounted && fm.count>1) lv_obj_remove_flag(id(files_row_1), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_1), LV_OBJ_FLAG_HIDDEN);
+      if (fm.count>1) { auto t=std::string(fm.rows[1].dir ? "[Folder] " : "") + fm.rows[1].name; lv_label_set_text(id(files_row_text_1),t.c_str()); }
+      if (fm.mounted && fm.count>2) lv_obj_remove_flag(id(files_row_2), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_2), LV_OBJ_FLAG_HIDDEN);
+      if (fm.count>2) { auto t=std::string(fm.rows[2].dir ? "[Folder] " : "") + fm.rows[2].name; lv_label_set_text(id(files_row_text_2),t.c_str()); }
+      if (fm.mounted && fm.count>3) lv_obj_remove_flag(id(files_row_3), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_row_3), LV_OBJ_FLAG_HIDDEN);
+      if (fm.count>3) { auto t=std::string(fm.rows[3].dir ? "[Folder] " : "") + fm.rows[3].name; lv_label_set_text(id(files_row_text_3),t.c_str()); }
+      if (fm.mounted && fm.offset>0) lv_obj_remove_flag(id(files_prev), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_prev), LV_OBJ_FLAG_HIDDEN);
+      if (fm.mounted && fm.more) lv_obj_remove_flag(id(files_next), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_next), LV_OBJ_FLAG_HIDDEN);
+      if (fm.mounted && fm.cwd!="/") lv_obj_remove_flag(id(files_up), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_up), LV_OBJ_FLAG_HIDDEN);
+      if (!fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN);
+      if (fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_upload_btn), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_upload_btn), LV_OBJ_FLAG_HIDDEN);
+      if (fm.mounted && fm.moving()) lv_obj_remove_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_move_here), LV_OBJ_FLAG_HIDDEN);
+      if (fm.moving()) lv_obj_remove_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_cancel_move), LV_OBJ_FLAG_HIDDEN);
+      
+      if(fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_new_folder),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(files_new_folder),LV_OBJ_FLAG_HIDDEN);
 - id: files_return
   mode: single
   then:
