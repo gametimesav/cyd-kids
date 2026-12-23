@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'cyd-kids.yaml'
+      - 'cyd_files.h'
       - 'display-probe.yaml'
       - 'display_probe.h'
       - 'build-factory.py'
