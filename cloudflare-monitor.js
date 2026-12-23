@@ -38,8 +38,17 @@ async function admin(request, env) {
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const schema=`CREATE TABLE IF NOT EXISTS devices (
   token_hash TEXT PRIMARY KEY, state TEXT NOT NULL CHECK(state IN ('pending','approved','revoked')),
-  created_at INTEGER NOT NULL, last_seen INTEGER, firmware TEXT, board TEXT
+  created_at INTEGER NOT NULL, last_seen INTEGER, firmware TEXT, board TEXT, label TEXT
 )`;
+// Preserve existing D1 devices and their registration state.
+async function ensureSchema(db) {
+  await db.prepare(schema).run();
+  const hasLabel=async()=> (await db.prepare("PRAGMA table_info(devices)").all()).results.some(c=>c.name==="label");
+  if(!await hasLabel()){
+    try { await db.prepare("ALTER TABLE devices ADD COLUMN label TEXT").run(); }
+    catch(e){ if(!await hasLabel())throw e; }
+  }
+}
 function iso(value) {
   return value==null?"—":new Date(value).toISOString().replace("T"," ").slice(0,16)+" UTC";
 }
@@ -58,15 +67,16 @@ function page(rows, now, formToken) {
     const action=r.state==="pending"?
       '<button name="action" value="approve">Approve</button><button class="quiet" name="action" value="revoke">Reject</button>':
       r.state==="approved"?'<button class="quiet" name="action" value="revoke">Revoke</button>':'';
-    return `<tr><td><b>CYD-${esc(r.token_hash.slice(0,12).toUpperCase())}</b><small>Added ${esc(iso(r.created_at))}</small></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}">${action}</form></td></tr>`;
+    const code="CYD-"+r.token_hash.slice(0,12).toUpperCase();
+    return `<tr><td><b>${esc(r.label||code)}</b><small>${r.label?esc(code)+" · ":""}Added ${esc(iso(r.created_at))}</small><form class="rename" action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}"><input name="label" aria-label="Device name for ${esc(code)}" placeholder="Device name" maxlength="40" value="${esc(r.label||"")}"><button class="quiet" name="action" value="rename">Save</button></form></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}">${action}</form></td></tr>`;
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CYD Kids · Device monitor</title>
   <style>
-  *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:36px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{display:flex;gap:13px;align-items:center}.logo{background:#19396d;color:white;font-weight:800;letter-spacing:-1px;border-radius:14px;padding:13px;font-size:22px}h1{font-size:25px;margin:0}p{margin:4px 0;color:#56647a}a,button{font:inherit;font-weight:600;background:#244d91;color:white;text-decoration:none;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}a:hover,button:hover{background:#183a70}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.stat,.panel{background:white;border:1px solid #e0e5ef;border-radius:12px;box-shadow:0 3px 9px #132c4c08}.stat{padding:20px}.stat span{color:#56647a}.stat strong{display:block;font-size:32px;margin-top:7px}.good{color:#13734b}.late{color:#ac4918}.pending{color:#86610c}.revoked{color:#5f6673}.panel{overflow:hidden}.panel-head{padding:20px}.panel h2{font-size:19px;margin:0 0 7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{border-top:1px solid #e8ebf2;padding:15px 16px}th{font-size:12px;color:#58677b;background:#fafbfe}td small{display:block;color:#657389;margin-top:4px;font-size:11px}.pill{border-radius:24px;padding:5px 10px;font-size:12px;font-weight:650;background:#f0f2f5}.pill.good{background:#e4f6ed}.pill.late{background:#fff0e5}.pill.pending{background:#fff6da}form{display:flex;gap:6px}.quiet{background:#eef1f5;color:#34465d}.quiet:hover{background:#e0e5ed}.empty{padding:52px 20px;text-align:center;color:#657389}footer{margin:20px 0;color:#56647a;font-size:13px;line-height:1.6}@media(max-width:650px){main{padding:22px 15px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:15px}h1{font-size:21px}}
+  *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:36px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{display:flex;gap:13px;align-items:center}.logo{background:#19396d;color:white;font-weight:800;letter-spacing:-1px;border-radius:14px;padding:13px;font-size:22px}h1{font-size:25px;margin:0}p{margin:4px 0;color:#56647a}a,button{font:inherit;font-weight:600;background:#244d91;color:white;text-decoration:none;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}a:hover,button:hover{background:#183a70}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.stat,.panel{background:white;border:1px solid #e0e5ef;border-radius:12px;box-shadow:0 3px 9px #132c4c08}.stat{padding:20px}.stat span{color:#56647a}.stat strong{display:block;font-size:32px;margin-top:7px}.good{color:#13734b}.late{color:#ac4918}.pending{color:#86610c}.revoked{color:#5f6673}.panel{overflow:hidden}.panel-head{padding:20px}.panel h2{font-size:19px;margin:0 0 7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{border-top:1px solid #e8ebf2;padding:15px 16px}th{font-size:12px;color:#58677b;background:#fafbfe}td small{display:block;color:#657389;margin-top:4px;font-size:11px}.pill{border-radius:24px;padding:5px 10px;font-size:12px;font-weight:650;background:#f0f2f5}.pill.good{background:#e4f6ed}.pill.late{background:#fff0e5}.pill.pending{background:#fff6da}form{display:flex;gap:6px}.rename{margin-top:8px}.rename input[name=label]{font:inherit;color:#17243b;border:1px solid #cbd5e3;border-radius:8px;padding:8px;width:155px;min-width:0}.rename button{padding:8px 10px}td b{white-space:normal;overflow-wrap:anywhere;display:block;max-width:240px}.quiet{background:#eef1f5;color:#34465d}.quiet:hover{background:#e0e5ed}.empty{padding:52px 20px;text-align:center;color:#657389}footer{margin:20px 0;color:#56647a;font-size:13px;line-height:1.6}@media(max-width:650px){main{padding:22px 15px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:15px}h1{font-size:21px}}
   </style><main><header><div class="brand"><div class="logo">CK</div><div><h1>CYD Kids Device Monitor</h1><p>Private device check-ins</p></div></div><a href="/">Refresh</a></header>
-  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 24 hours · Overdue after 25 hours since last report</p><p>Approve only a device code shown on a CYD you are setting up.</p></div>
-  ${rows.length?'<div class="scroll"><table><thead><tr><th>DEVICE CODE</th><th>STATUS</th><th>FIRMWARE</th><th>BOARD</th><th>LAST REPORT</th><th>ACTIONS</th></tr></thead><tbody>'+tr+'</tbody></table></div>':'<div class="empty"><b>No devices registered yet</b><p>After the CYD firmware is configured, enable monitoring in Parents and approve its device code here.</p></div>'}</section>
-  <footer>Page refreshed ${esc(iso(now))}. This dashboard stores a hashed installation token, firmware, board type, registration and check-in times. No child names, learning activity, location, Wi-Fi credentials or MAC addresses are collected by this application. Overdue means no recent report, not necessarily a device fault.</footer></main></html>`;
+  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 24 hours · Overdue after 25 hours since last report</p><p>Approve only a code shown on a CYD you are setting up. Use neutral device names, not child names; leave blank and save to restore the code.</p></div>
+  ${rows.length?'<div class="scroll"><table><thead><tr><th>DEVICE NAME / CODE</th><th>STATUS</th><th>FIRMWARE</th><th>BOARD</th><th>LAST REPORT</th><th>ACTIONS</th></tr></thead><tbody>'+tr+'</tbody></table></div>':'<div class="empty"><b>No devices registered yet</b><p>Connect the CYD to Wi-Fi. New devices request enrollment automatically; approve the matching code here.</p></div>'}</section>
+  <footer>Page refreshed ${esc(iso(now))}. This dashboard stores a hashed installation token, firmware, board type, registration and check-in times. Optional administrator-provided device labels are stored here only. Devices do not send child names, learning activity, location, Wi-Fi credentials or MAC addresses. Overdue means no recent report, not necessarily a device fault.</footer></main></html>`;
 }
 async function handle(request, env) {
   const url=new URL(request.url), path=url.pathname, now=Date.now();
@@ -109,7 +119,7 @@ async function handle(request, env) {
   if(path!=="/"&&path!=="/admin/device")return reply("Not found",404);
   if(!await admin(request,env))return reply("Authentication required",401,{"WWW-Authenticate":'Basic realm="CYD Kids monitor", charset="UTF-8"'});
   // First authenticated visit creates the empty database table.
-  await env.DB.prepare(schema).run();
+  await ensureSchema(env.DB);
   if(path==="/admin/device"){
     if(request.method!=="POST")return reply("Method not allowed",405);
     const origin=request.headers.get("Origin");
@@ -120,13 +130,18 @@ async function handle(request, env) {
     if(typeof proof!=="string"||!/^([a-f0-9]{64})$/.test(proof)||
        (!equal(proof,await csrf(env,url.origin,window))&&!equal(proof,await csrf(env,url.origin,window-1))))
       return reply("Form expired or invalid. Refresh the dashboard and try again.",403);
-    if(typeof id!=="string"||!/^([a-f0-9]{64})$/.test(id)||!["approve","revoke"].includes(action))return reply("Invalid action",400);
+    if(typeof id!=="string"||!/^([a-f0-9]{64})$/.test(id)||!["approve","revoke","rename"].includes(action))return reply("Invalid action",400);
     if(action==="approve")await env.DB.prepare("UPDATE devices SET state='approved' WHERE token_hash=? AND state='pending'").bind(id).run();
-    else await env.DB.prepare("UPDATE devices SET state='revoked' WHERE token_hash=? AND state!='revoked'").bind(id).run();
+    else if(action==="revoke")await env.DB.prepare("UPDATE devices SET state='revoked' WHERE token_hash=? AND state!='revoked'").bind(id).run();
+    else {
+      const raw=form.get("label");
+      if(typeof raw!=="string"||raw.length>40||/[\u0000-\u001f\u007f]/.test(raw))return reply("Invalid device name (40 characters maximum).",400);
+      await env.DB.prepare("UPDATE devices SET label=? WHERE token_hash=?").bind(raw.trim()||null,id).run();
+    }
     return new Response(null,{status:303,headers:{...headers,Location:"/"}});
   }
   if(request.method!=="GET")return reply("Method not allowed",405);
-  const {results}=await env.DB.prepare("SELECT token_hash,state,created_at,last_seen,firmware,board FROM devices ORDER BY CASE state WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, COALESCE(last_seen,created_at) DESC").all();
+  const {results}=await env.DB.prepare("SELECT token_hash,state,created_at,last_seen,firmware,board,label FROM devices ORDER BY CASE state WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, COALESCE(last_seen,created_at) DESC").all();
   return reply(page(results,now,await csrf(env,url.origin,csrfWindow(now))),200,{"Content-Type":"text/html; charset=utf-8"});
 }
 export default {async fetch(request,env){try{return await handle(request,env);}catch{return reply("Service temporarily unavailable. Check database configuration.",503);}}};

@@ -2,6 +2,8 @@ import worker from "./cloudflare-monitor.js";
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 const db=new DatabaseSync(":memory:");
+// Simulate an existing Worker database, before the name column.
+db.exec("CREATE TABLE devices(token_hash TEXT PRIMARY KEY,state TEXT NOT NULL,created_at INTEGER NOT NULL,last_seen INTEGER,firmware TEXT,board TEXT)");
 const DB={prepare(sql){const stmt=db.prepare(sql);const bind=(...values)=>({
   async run(){return {meta:{changes:Number(stmt.run(...values).changes)}}},
   async first(){return stmt.get(...values)||null},
@@ -19,11 +21,21 @@ r=await post("/api/enroll",{});assert.equal(r.status,202);assert.equal(db.prepar
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,401);
 const id=db.prepare("SELECT token_hash FROM devices").get().token_hash;assert.notEqual(id,token);
 r=await request("/",{headers:{Authorization:auth}});const proof=(await r.text()).match(/name="csrf" value="([a-f0-9]{64})"/)[1];
-const action=(action,originHeader=origin,csrf=proof,site)=>request("/admin/device",{method:"POST",headers:{Authorization:auth,...(originHeader===null?{}:{Origin:originHeader}),...(site?{"Sec-Fetch-Site":site}:{})},body:new URLSearchParams({id,action,csrf})});
+const action=(action,originHeader=origin,csrf=proof,site,label="")=>request("/admin/device",{method:"POST",headers:{Authorization:auth,...(originHeader===null?{}:{Origin:originHeader}),...(site?{"Sec-Fetch-Site":site}:{})},body:new URLSearchParams({id,action,csrf,label})});
 assert.equal((await action("approve","https://evil.example")).status,403);
 assert.equal((await action("approve",null,"")).status,403);
 assert.equal((await action("approve","null","bad")).status,403);
 assert.equal((await action("approve","null",proof,"cross-site")).status,403);
+assert.equal((await action("rename","https://evil.example",proof,undefined,"Test")).status,403);
+assert.equal((await action("rename",origin,proof,undefined,"a".repeat(41))).status,400);
+assert.equal((await action("rename",origin,proof,undefined,"a\nb")).status,400);
+assert.equal((await action("rename","null",proof,undefined,"  Blue <CYD>  ")).status,303);
+assert.equal(db.prepare("SELECT label,state FROM devices").get().label,"Blue <CYD>");
+assert.equal(db.prepare("SELECT state FROM devices").get().state,"pending");
+r=await request("/",{headers:{Authorization:auth}});let renamed=await r.text();
+assert.match(renamed,/Blue &lt;CYD&gt;/);assert(!renamed.includes("Blue <CYD>"));assert.match(renamed,new RegExp(data.device_code));
+assert.equal((await action("rename",origin,proof,undefined,"")).status,303);
+assert.equal(db.prepare("SELECT label FROM devices").get().label,null);
 assert.equal((await action("approve","null")).status,303);
 assert.equal((await post("/api/enroll",{})).status,200);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30<script>",board:"ili9341"})).status,400);
@@ -36,6 +48,6 @@ assert.equal((await action("revoke",null)).status,303);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30"})).status,401);
 assert.equal((await post("/api/enroll",{})).status,403);
 assert.equal((await action("approve")).status,303);assert.equal((await post("/api/enroll",{})).status,403);
-console.log("PASS: authentication, idempotent enrollment, approval, CSRF, validated check-in, stale reporting, revocation");
+console.log("PASS: authentication, idempotent enrollment, approval, CSRF, validated check-in, stale reporting, revocation, existing database migration, naming and clearing");
 
 

@@ -1,7 +1,7 @@
-# CYD Kids v1.2.30 | Growing Pixel Pet
+# CYD Kids v1.2.32 | Growing Pixel Pet
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.31
+  firmware_version: 1.2.32
   monitor_base: https://cyd-monitor.gametimesav.workers.dev
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
@@ -3757,7 +3757,7 @@ lvgl:
         clickable: false
     - label:
         id: monitor_status_text
-        text: "Cloud reporting OFF"
+        text: "Device monitor"
         x: 12
         y: 161
         width: 216
@@ -5861,6 +5861,10 @@ script:
           const bool manual=id(monitor_manual_pending)&&id(parent_monitor_page)->is_showing();
           if(!manual&&!idle)return false;
           auto r=cydmonitor::read();
+          if(r.enabled&&!cydmonitor::has_token(r)){
+            if(!cydmonitor::enable(true))return false;
+            r=cydmonitor::read();
+          }
           return cydmonitor::due(r,cydmaintenance::epoch_now(),manual,false,"${firmware_version}");
       then:
       - lambda: |-
@@ -6252,7 +6256,7 @@ script:
       const auto code=cydmonitor::code(monitor);
       const char *state=cydmonitor::status(monitor);
       if(id(monitor_manual_pending)&&monitor.enabled)state="Check requested";
-      else if(!monitor.enabled&&!cydmonitor::has_token(monitor)&&!wifi::global_wifi_component->is_connected())state="Connect Wi-Fi to enable";
+      else if(monitor.enabled&&!wifi::global_wifi_component->is_connected())state="Waiting for Wi-Fi";
       char last[32]="Never";
       if(monitor.last_success){
         const time_t ts=monitor.last_success;

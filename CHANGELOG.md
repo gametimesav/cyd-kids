@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.32
+
+- New monitoring installations request enrollment by default once Wi-Fi is connected and the device is idle. Approval is still required before regular reports; existing pause and revocation records are preserved.
+- Dashboard administrators can assign or clear a 40-character neutral device name without changing the registration code. D1 adds the label column in place; redeploy the Worker separately.
+- Keep daily reporting, four-hour failed/pending retry, and the independent six-hour OTA schedule.
+
 ## v1.2.31
 
 - Fix ESP-IDF toolchain compile failure in registration-code hashing: use a bounded fixed-length SHA-256 fingerprint with no unavailable Mbed TLS header. Device code format and server authentication remain unchanged.

@@ -486,7 +486,8 @@ inline auto &pref() {
 }
 inline Record read() {
   Record r{};
-  if(!pref().load(&r)||r.magic!=MAGIC||r.token[64]!=0||r.version[23]!=0) {r={};r.magic=MAGIC;}
+  if(!pref().load(&r)){r={};r.magic=MAGIC;r.enabled=1;} // First use: request approval by default.
+  else if(r.magic!=MAGIC||r.token[64]!=0||r.version[23]!=0){r={};r.magic=MAGIC;}
   return r;
 }
 inline bool save(const Record &r) {return pref().save(&r)&&esphome::global_preferences->sync();}
@@ -495,7 +496,7 @@ inline void normal_boot(){auto r=read();if(r.pending){r.pending=0;save(r);}}
 inline bool enable(bool wifi_connected) {
   auto r=read();if(r.result==REJECTED)return false;
   if(!has_token(r)){
-    if(!wifi_connected)return false; // Wi-Fi enables the hardware RNG entropy source.
+    if(!wifi_connected){r.enabled=1;return save(r);} // Defer token generation until Wi-Fi provides entropy.
     uint8_t bytes[32];esp_fill_random(bytes,sizeof(bytes));
     const char digits[]="0123456789abcdef";
     for(unsigned i=0;i<sizeof(bytes);i++){r.token[2*i]=digits[bytes[i]>>4];r.token[2*i+1]=digits[bytes[i]&15];}
@@ -601,7 +602,7 @@ inline void report(Record &r,const char *base,const char *version,const char *bo
 }
 inline const char *status(const Record &r) {
   if(r.result==REJECTED)return "Revoked - hold Reset";
-  if(!r.enabled)return has_token(r)?"Paused":"OFF - opt in";
+  if(!r.enabled)return "Paused";
   if(r.result==WAITING)return "Awaiting dashboard approval";
   if(r.result==OK)return "Checked in";
   if(r.result==FAILED)return "Retry pending";
