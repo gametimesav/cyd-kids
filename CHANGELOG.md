@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.29
+
+- Improve short touchscreen taps across all display profiles: 10 ms polling, faster awake loop and LVGL pointer reads on detected press/release edges; keep Medium (200) pressure, saved overrides, calibration, display SPI rate and sleep/OTA behavior. Faster 40 ms lock-screen release transition and a counted tap test. Physical panel testing is required.
+
 ## v1.2.28
 
 - Improve the GPIO27 Home button on ILI profiles with interrupt-based pulse capture (12 ms minimum pulse, 150 ms duplicate suppression), replacing loop-dependent delayed-on filtering. Retain quick taps while rendering, wait briefly for touchscreen release, and keep boot, calibration, OTA and file-transfer guards. Log captured presses and launcher navigation for diagnosis. ST7789 has no Home input.

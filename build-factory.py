@@ -53,10 +53,9 @@ def build_config(variant, work):
     cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":VERSION}
     # Every factory image pulls only its own controller's OTA manifest.
     cfg["substitutions"]["ota_variant"]=variant
-    # All display variants inherit the medium (200) threshold; retain variant polling.
+    # All display variants inherit Medium (200) and 10 ms touch polling.
     cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
     if variant in ("ili9341", "ili9342", "ili9341-battery"):
-        cfg["substitutions"]["touch_poll_interval"]="15ms"
         # ILI profiles only: pulse_meter latches a short GPIO27 press in its ISR.
         # Unlike delayed_on on a GPIO binary sensor, the total survives if the
         # button is already released before the application loop can process it.

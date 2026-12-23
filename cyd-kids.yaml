@@ -1,13 +1,13 @@
-# CYD Kids v1.2.28 | Responsive physical Home button
+# CYD Kids v1.2.29 | Responsive touchscreen
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.28
+  firmware_version: 1.2.29
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
   display_model: ESP32-2432S028-7789
   touch_pressure: '200'
-  touch_poll_interval: 20ms
+  touch_poll_interval: 10ms
   force_touch_calibration: 'false'
   battery_builtin: 'false'
 esphome:
@@ -42,6 +42,27 @@ esphome:
         int t = id(touch_threshold_override);
         if (t != 100 && t != 150 && t != 200 && t != 250) { id(touch_threshold_override) = 0; t = ${touch_pressure}; }
         id(touch_panel).set_threshold(t);
+        // Keep the existing LVGL pointer driver (including rotation). Deliver
+        // detected press/release edges immediately, after its native listener
+        // updates the state, rather than risk losing a short tap between reads.
+        struct FastTouchEdges final : esphome::touchscreen::TouchListener {
+          lv_indev_t *pointer = nullptr;
+          void touch(esphome::touchscreen::TouchPoint) override {
+            if (pointer) lv_indev_read(pointer);
+          }
+          void release() override {
+            if (pointer) lv_indev_read(pointer);
+          }
+        };
+        static FastTouchEdges fast_touch;
+        for (auto *p = lv_indev_get_next(nullptr); p; p = lv_indev_get_next(p)) {
+          if (lv_indev_get_type(p) != LV_INDEV_TYPE_POINTER) continue;
+          fast_touch.pointer = p;
+          if (auto *timer = lv_indev_get_read_timer(p)) lv_timer_set_period(timer, 10);
+          id(touch_panel).register_listener(&fast_touch);
+          break;
+        }
+        App.set_loop_interval(8);
         cydart::attach(id(art_group_0), &cydart::group_0);
         cydart::attach(id(art_group_1), &cydart::group_1);
         cydart::attach(id(art_group_2), &cydart::group_2);
@@ -2687,7 +2708,10 @@ lvgl:
         scrollable: false
         on_click:
         - lambda: !lambda |-
-            lv_label_set_text(id(touch_test_label), "Tap detected!");
+            static unsigned count=0;
+            char msg[32];
+            snprintf(msg,sizeof(msg),"Tap detected! %u",++count);
+            lv_label_set_text(id(touch_test_label),msg);
         widgets:
         - label:
             text: Tap to test
@@ -5627,6 +5651,7 @@ script:
           id(screen_dimmed) = false;
           '
       - lvgl.pause: null
+      - lambda: App.set_loop_interval(16);
       - light.turn_off:
           id: backlight
           transition_length: 0s
@@ -5639,6 +5664,7 @@ script:
       then:
       - lambda: |-
           id(screen_sleeping)=false;
+          App.set_loop_interval(8);
           id(last_activity_ms)=millis();
       - lvgl.resume: null
       - lvgl.widget.redraw: null
@@ -5700,7 +5726,7 @@ script:
 - id: touch_unlock
   mode: single
   then:
-  - delay: 150ms
+  - delay: 40ms
   - if:
       condition:
         lambda: !lambda |-
