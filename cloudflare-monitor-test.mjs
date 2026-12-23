@@ -1,0 +1,35 @@
+import worker from "./cloudflare-monitor.js";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+const db=new DatabaseSync(":memory:");
+const DB={prepare(sql){const stmt=db.prepare(sql);const bind=(...values)=>({
+  async run(){return {meta:{changes:Number(stmt.run(...values).changes)}}},
+  async first(){return stmt.get(...values)||null},
+  async all(){return {results:stmt.all(...values)}}
+});return {...bind(),bind};}};
+const env={DB,ADMIN_PASSWORD:"test-only-not-a-real-password"};
+const origin="https://cyd-monitor.example.test", auth="Basic "+btoa("cyd:"+env.ADMIN_PASSWORD);
+const token="a".repeat(64), bearer="Bearer "+token;
+const request=(path,opts={})=>worker.fetch(new Request(origin+path,opts),env);
+const post=(path,body)=>request(path,{method:"POST",headers:{Authorization:bearer,"Content-Type":"application/json"},body:JSON.stringify(body)});
+let r=await request("/");assert.equal(r.status,401);
+r=await request("/",{headers:{Authorization:auth}});assert.equal(r.status,200);assert.match(await r.text(),/No devices registered yet/);
+r=await post("/api/enroll",{});assert.equal(r.status,202);const data=await r.json();assert.equal(data.device_code.length,12);
+r=await post("/api/enroll",{});assert.equal(r.status,202);assert.equal(db.prepare("SELECT COUNT(*) AS count FROM devices").get().count,1);
+assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,401);
+const id=db.prepare("SELECT token_hash FROM devices").get().token_hash;assert.notEqual(id,token);
+const action=(action,originHeader=origin)=>request("/admin/device",{method:"POST",headers:{Authorization:auth,Origin:originHeader},body:new URLSearchParams({id,action})});
+assert.equal((await action("approve","https://evil.example")).status,403);
+assert.equal((await action("approve")).status,303);
+assert.equal((await post("/api/enroll",{})).status,200);
+assert.equal((await post("/api/checkin",{firmware:"1.2.30<script>",board:"ili9341"})).status,400);
+assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,200);
+assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341",x:"x".repeat(1500)})).status,413);
+r=await request("/",{headers:{Authorization:auth}});let html=await r.text();assert.match(html,/1\.2\.30/);assert.match(html,/Checked in/);assert(!html.includes(token));
+db.prepare("UPDATE devices SET last_seen=?").run(Date.now()-8*3600000);
+r=await request("/",{headers:{Authorization:auth}});assert.match(await r.text(),/pill late">Overdue/);
+assert.equal((await action("revoke")).status,303);
+assert.equal((await post("/api/checkin",{firmware:"1.2.30"})).status,401);
+assert.equal((await post("/api/enroll",{})).status,403);
+assert.equal((await action("approve")).status,303);assert.equal((await post("/api/enroll",{})).status,403);
+console.log("PASS: authentication, idempotent enrollment, approval, CSRF, validated check-in, stale reporting, revocation");
