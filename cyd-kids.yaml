@@ -1,7 +1,7 @@
-# CYD Kids v1.2.32 | Growing Pixel Pet
+# CYD Kids v1.2.33 | Growing Pixel Pet
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.32
+  firmware_version: 1.2.33
   monitor_base: https://cyd-monitor.gametimesav.workers.dev
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
@@ -63,6 +63,11 @@ esphome:
           if (auto *timer = lv_indev_get_read_timer(p)) lv_timer_set_period(timer, 10);
           id(touch_panel).register_listener(&fast_touch);
           break;
+        }
+        // Answer rows retain the initial target through small resistive-panel drift.
+        for(auto *b : {id(quiz_button_0), id(quiz_button_1), id(quiz_button_2), id(touch_test_upper), id(touch_test_lower)}) {
+          lv_obj_set_ext_click_area(b, 1);
+          lv_obj_add_flag(b, LV_OBJ_FLAG_PRESS_LOCK);
         }
         App.set_loop_interval(8);
         cydart::attach(id(art_group_0), &cydart::group_0);
@@ -243,6 +248,15 @@ touchscreen:
       id(touch_in_progress) = true;
       if (id(screen_dimmed)) id(screen_wake).execute();
       ESP_LOGD("pocket_touch","raw=(%d,%d) mapped=(%d,%d) pressure=%d", touch.x_raw,touch.y_raw,touch.x,touch.y,touch.z_raw);
+      if (id(touch_test_page)->is_showing() && !id(screen_sleeping)) {
+        // LVGL portrait is rotated 180 degrees from the native touch coordinates.
+        id(touch_test_x)=239-int(touch.x);
+        const int sy=319-int(touch.y);
+        char msg[64];
+        snprintf(msg,sizeof(msg),"X:%d Y:%d Z:%d",id(touch_test_x),sy,int(touch.z_raw));
+        lv_label_set_text(id(touch_test_raw),msg);
+        ESP_LOGI("touch_test","%s raw=(%d,%d)",msg,int(touch.x_raw),int(touch.y_raw));
+      }
       if (!id(touch_cal_active)) return;
       id(touch_cal_pressed)=true;
       id(touch_cal_down)=millis();
@@ -450,6 +464,10 @@ globals:
   type: bool
   restore_value: false
   initial_value: 'false'
+- id: touch_test_x
+  type: int
+  restore_value: false
+  initial_value: '-1'
 - id: touch_threshold_override
   type: int
   restore_value: true
@@ -2739,18 +2757,114 @@ lvgl:
         scrollable: false
         on_click:
         - lambda: !lambda |-
-            static unsigned count=0;
-            char msg[32];
-            snprintf(msg,sizeof(msg),"Tap detected! %u",++count);
-            lv_label_set_text(id(touch_test_label),msg);
+            id(touch_test_x)=-1;
+            lv_label_set_text(id(touch_test_raw),"No touch yet");
+            lv_label_set_text(id(touch_test_label),"Tap each side of the bars");
+        - lvgl.page.show: touch_test_page
         widgets:
         - label:
-            text: Tap to test
+            text: Test touch zones
             text_color: 0xF5F8FC
             align: CENTER
             text_font: montserrat_14
             clickable: false
-            id: touch_test_label
+  - id: touch_test_page
+    bg_color: 0x182D43
+    bg_opa: COVER
+    pad_all: 0
+    scrollable: false
+    widgets:
+    - button:
+        x: 8
+        y: 8
+        width: 62
+        height: 36
+        bg_color: 0x425F78
+        radius: 10
+        pad_all: 0
+        on_click:
+        - lvgl.page.show: touch_sensitivity_page
+        widgets:
+        - label:
+            text: Back
+            align: CENTER
+            clickable: false
+    - label:
+        text: Touch test
+        x: 80
+        y: 10
+        width: 150
+        text_font: montserrat_20
+        text_color: 0xF5F8FC
+    - label:
+        text: "Tap left, center and right"
+        x: 4
+        y: 58
+        width: 232
+        text_align: CENTER
+        text_font: montserrat_14
+        text_color: 0xF5F8FC
+    - label:
+        id: touch_test_raw
+        text: "No touch yet"
+        x: 4
+        y: 88
+        width: 232
+        text_align: CENTER
+        text_font: montserrat_14
+        text_color: 0xA8D5FF
+    - label:
+        id: touch_test_label
+        text: "Tap each side of the bars"
+        x: 4
+        y: 115
+        width: 232
+        text_align: CENTER
+        text_font: montserrat_14
+        text_color: 0xF5C95D
+    - button:
+        id: touch_test_upper
+        x: 4
+        y: 158
+        width: 232
+        height: 36
+        bg_color: 0x2465A5
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: touch_test_accept
+        widgets:
+        - label:
+            text: Upper test
+            align: CENTER
+            clickable: false
+    - button:
+        id: touch_test_lower
+        x: 4
+        y: 210
+        width: 232
+        height: 36
+        bg_color: 0x168A91
+        radius: 10
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - script.execute: touch_test_accept
+        widgets:
+        - label:
+            text: Lower answer test
+            align: CENTER
+            clickable: false
+    - label:
+        text: "X/Y/Z change = touch sensed.\nAccepted count = button clicked."
+        x: 4
+        y: 268
+        width: 232
+        text_align: CENTER
+        text_font: montserrat_12
+        text_color: 0xA6BACD
+        long_mode: WRAP
   - id: parents_pin_page
     bg_color: 0x182D43
     bg_opa: COVER
@@ -5429,9 +5543,9 @@ lvgl:
         id: quiz_question
     - button:
         id: quiz_button_0
-        x: 12
+        x: 4
         y: 132
-        width: 216
+        width: 232
         height: 36
         bg_color: 0x425F78
         bg_opa: COVER
@@ -5456,9 +5570,9 @@ lvgl:
             id: quiz_option_0
     - button:
         id: quiz_button_1
-        x: 12
+        x: 4
         y: 171
-        width: 216
+        width: 232
         height: 36
         bg_color: 0x425F78
         bg_opa: COVER
@@ -5483,9 +5597,9 @@ lvgl:
             id: quiz_option_1
     - button:
         id: quiz_button_2
-        x: 12
+        x: 4
         y: 210
-        width: 216
+        width: 232
         height: 36
         bg_color: 0x425F78
         bg_opa: COVER
@@ -6480,6 +6594,15 @@ script:
       - delay: 180ms
   - output.turn_off: quiz_speaker
   - output.turn_off: quiz_audio_enable
+- id: touch_test_accept
+  then:
+  - lambda: |-
+      static unsigned count=0;
+      int x=id(touch_test_x);
+      const char *side=x<0?"unknown":x<80?"left":x<160?"center":"right";
+      char msg[48];
+      snprintf(msg,sizeof(msg),"Accepted %u: %s",++count,side);
+      lv_label_set_text(id(touch_test_label),msg);
 - id: touch_sensitivity_refresh
   then:
   - lambda: !lambda |-
@@ -6489,7 +6612,7 @@ script:
       char msg[48];
       snprintf(msg, sizeof(msg), "%s: %d", id(touch_threshold_override) == 0 ? "Board default" : "Custom threshold", t);
       lv_label_set_text(id(touch_sensitivity_status), msg);
-      lv_label_set_text(id(touch_test_label), "Tap to test");
+      lv_label_set_text(id(touch_test_label), "Tap each side of the bars");
 - id: battery_read
   mode: single
   then:

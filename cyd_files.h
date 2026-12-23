@@ -1010,8 +1010,10 @@ struct View {
     prompt=label(root,"Find the pairs",8,50,224);
     score=label(root,"",8,73,224,&lv_font_montserrat_14,0xF5C95D);
     for(int i=0;i<6;++i){
-      cells[i]=button(root,8+i%3*76,96+i/3*76,70,68,0x425F78,i);
-      labels[i]=label(cells[i],"?",0,24,70,&lv_font_montserrat_18);
+      cells[i]=button(root,4+i%3*78,96+i/3*76,76,68,0x425F78,i);
+      lv_obj_set_ext_click_area(cells[i],1); // No overlap with neighboring tiles.
+      lv_obj_add_flag(cells[i],LV_OBJ_FLAG_PRESS_LOCK);
+      labels[i]=label(cells[i],"?",0,24,76,&lv_font_montserrat_18);
     }
     feedback=label(root,"Tap to play",6,249,228);
     auto *b=button(root,8,276,224,36,0x38668A,106);

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.33
+
+- Widen quiz answer rows and arcade tiles, including the lowest answer and leftmost tile. Keep the initial target through resistive touch drift and preserve the 200 default pressure, calibration and answer validation. Next and Restart are unchanged.
+- Replace the basic tap counter with an upper/lower answer-position touch-zone test in Parents → Settings → Touch, showing mapped coordinates, pressure and accepted click count/side. Physical verification is required to distinguish calibration or digitizer problems from a missed UI hit.
+
 ## v1.2.32
 
 - New monitoring installations request enrollment by default once Wi-Fi is connected and the device is idle. Approval is still required before regular reports; existing pause and revocation records are preserved.
