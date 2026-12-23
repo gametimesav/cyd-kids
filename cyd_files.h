@@ -279,6 +279,7 @@ struct Result {
   Record record{};
   char bank[16]{};
   long index=-1;
+  int count=0;
 };
 struct Pick {int mode=-1,grade=-1,level=-1;long index=-1;};
 inline Pick last[5]{};
@@ -320,6 +321,38 @@ inline bool read_pack(const char *root,const Request &q,Result &out) {
   }
   return false;
 }
+// Jokes use the same worker and SD bus as the learning banks. The root-level
+// ASCII TSV file is capped at 32 KiB; retain just the current and first record.
+inline int joke_cursor=0;
+inline bool read_jokes(Result &out) {
+  FILE *f=fopen("/sdcard/JOKES.TXT","rb");
+  if(!f){out.status=errno==ENOENT?Status::NoBank:Status::IO;return false;}
+  if(fseek(f,0,SEEK_END)!=0){fclose(f);out.status=Status::IO;return false;}
+  const long size=ftell(f);
+  if(size<=0||size>32768||fseek(f,0,SEEK_SET)!=0){fclose(f);out.status=Status::BadBank;return false;}
+  char line[180];Record first{};int count=0;bool chosen=false;
+  while(fgets(line,sizeof(line),f)){
+    size_t n=strlen(line);
+    if(n==sizeof(line)-1 && line[n-1]!='\n'){
+      int c;while((c=fgetc(f))!=EOF&&c!='\n'){}continue;
+    }
+    while(n&&(line[n-1]=='\r'||line[n-1]=='\n'))line[--n]=0;
+    char *tab=strchr(line,'\t');
+    if(!tab||strchr(tab+1,'\t'))continue;
+    *tab++=0;
+    if(strlen(line)>=sizeof(first.question)||strlen(tab)>=sizeof(first.solution)||
+       !field(line,strlen(line)+1)||!field(tab,strlen(tab)+1))continue;
+    Record r{};strcpy(r.question,line);strcpy(r.solution,tab);
+    if(count==0)first=r;
+    if(count==joke_cursor){out.record=r;out.index=count;chosen=true;}
+    ++count;
+  }
+  const bool io=ferror(f);fclose(f);
+  if(io||!count){out.status=io?Status::IO:Status::BadBank;return false;}
+  if(!chosen){out.record=first;out.index=0;}
+  out.count=count;joke_cursor=int((out.index+1)%count);
+  strcpy(out.bank,"JOKES.TXT");out.status=Status::Ready;return true;
+}
 inline std::atomic<bool> working{false};
 inline Request pending{};
 inline Result result{};
@@ -347,9 +380,10 @@ inline const char *status_name(Status s) {
 }
 inline void worker(void*) {
   const Request q=pending; Result r{};r.token=q.token;
-  if(cydfiles::sd_fs.mount()==cydfiles::OK) { r.ok=read_pack("/sdcard",q,r); }
+  if(cydfiles::sd_fs.mount()==cydfiles::OK) { r.ok=q.kind==5?read_jokes(r):read_pack("/sdcard",q,r); }
   else {r.status=Status::NoCard;mount_failed_at.store(uint32_t(esp_timer_get_time()/1000));mount_failed.store(true);}
-  if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
+  if(r.ok && q.kind==5) ESP_LOGI("cyd_sd","Joke: /JOKES.TXT record=%ld of %d",r.index+1,r.count);
+  else if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
   else ESP_LOGW("cyd_sd","Question fallback: %s kind=%d grade=%d level=%d",status_name(r.status),q.kind,q.grade,q.level);
   result=r;
   working.store(false,std::memory_order_release);
@@ -384,6 +418,10 @@ inline bool take(uint32_t token,Record &out) {
   last_status=result.status;
   if(!result.ok)return false;
   out=result.record;strcpy(last_bank,result.bank);result.ok=false;return true;
+}
+inline bool take_joke(uint32_t token,Record &out,int &index,int &count){
+  if(!take(token,out))return false;
+  index=int(result.index)+1;count=result.count;return true;
 }
 
 }
@@ -1287,7 +1325,7 @@ inline bool exists(const char *p){struct stat s{};return ::stat(p,&s)==0;}
 inline bool regular(const char *p){struct stat s{};return ::stat(p,&s)==0&&S_ISREG(s.st_mode);}
 inline bool ensure_dir(const char *p){struct stat s{};if(::stat(p,&s)==0)return S_ISDIR(s.st_mode);return ::mkdir(p,0777)==0;}
 inline bool name_ok(const char *s){
-  if(!strcmp(s,"PIXEL.PIX")||!strcmp(s,"PACKINFO.JSON"))return true;
+  if(!strcmp(s,"PIXEL.PIX")||!strcmp(s,"PACKINFO.JSON")||!strcmp(s,"JOKES.TXT"))return true;
   return strlen(s)==9&&s[0]=='P'&&s[1]>='0'&&s[1]<='1'&&s[2]>='0'&&s[2]<='9'&&
     (s[1]=='0'||s[2]<='8')&&s[3]>='0'&&s[3]<='5'&&(s[4]=='1'||s[4]=='2'||s[4]=='4')&&!strcmp(s+5,".BIN");
 }
@@ -1306,12 +1344,12 @@ inline void stop(){
 }
 inline void fail(const char *s){discard();reply(s);}
 inline void open_file(const char *name,unsigned size,unsigned checksum,unsigned replace){
-  if(file||!name_ok(name)||!size||size>2000000u||replace>1||(!strcmp(name,"PIXEL.PIX")?(size!=4612&&size>180):(!strcmp(name,"PACKINFO.JSON")?size>4096:size%256!=0))){
+  if(file||!name_ok(name)||!size||size>2000000u||replace>1||(!strcmp(name,"PIXEL.PIX")?(size!=4612&&size>180):(!strcmp(name,"PACKINFO.JSON")?size>4096:(!strcmp(name,"JOKES.TXT")?size>32768:size%256!=0)))){
     reply("ERR invalid-file");return;
   }
   if(!card_ok()){reply("ERR no-card");return;}
   const char *dir="/sdcard/PIXEL";
-  if(!strcmp(name,"PACKINFO.JSON"))dir="/sdcard";
+  if(!strcmp(name,"PACKINFO.JSON")||!strcmp(name,"JOKES.TXT"))dir="/sdcard";
   else if(!ensure_dir(dir)){reply("ERR mkdir");return;}
   if(!strcmp(name,"PIXEL.PIX")){dir="/sdcard/PIXEL/GFX";if(!ensure_dir(dir)){reply("ERR mkdir");return;}}
   snprintf(target,sizeof(target),"%s/%s",dir,name);

@@ -8,7 +8,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.26
+## Current version: 1.2.27
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -19,6 +19,12 @@ Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Pare
 For ILI9341, ILI9341-battery and ILI9342 firmware profiles, use a normally-open momentary pushbutton between **GPIO27 and GND**. The firmware uses the ESP32's internal pull-up and a 35 ms debounce in both directions. On the standard CYD, GPIO27 is on the CN1 extension connector. On the E32R28T battery board, GPIO27 is labeled SPI_CS on the SPI connector; get ground from the extended IO connector. Verify the markings and board schematic before wiring. Disconnect USB and battery during assembly, and never connect the button to 5 V or BAT+.
 
 A short press wakes the screen and returns to the launcher, including from a parent settings page; access to Parents still requires the PIN. A held button does not repeat. Presses during firmware updates, touch calibration, a touchscreen press, or an active SD upload are ignored. The ST7789 profile does not configure this button. GPIO27 must not be shared with another external SPI peripheral using it as chip select. Physical testing on each board revision is required.
+
+## Jokes (v1.2.27)
+
+Open **Jokes** on the launcher, read the setup, tap **Reveal punchline**, then **Next joke**. The device reads the root-level `JOKES.TXT` on the SD card one record at a time; it displays the source and position in the rotation. There are 50 child-friendly jokes in the official pack, and five built-in jokes if the SD file cannot be read. No Wi-Fi connection is required to play.
+
+Download [JOKES.TXT](SD-Card/JOKES.TXT) and copy it to the SD card root, or use the web installer with **Update jokes only** checked. The full [SD card pack v3](SD-Card/CYD-Kids-SD-Card-v3.zip) includes the same existing learning banks plus jokes. Custom jokes may use one ASCII question, a tab, and one punchline per line (question up to 95 characters, punchline up to 49; file up to 32 KiB).
 
 ## Connect to Wi-Fi on the device
 

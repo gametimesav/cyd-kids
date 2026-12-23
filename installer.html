@@ -43,9 +43,10 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <p>Keep the board connected by USB. After flashing and Wi-Fi setup, close the install dialog, finish touch calibration, unlock the screen and open Parents → Settings → Files → USB SD (on firmware 1.2.22+; older firmware: Settings → Files → USB SD). The installer will wait for the device to authorize the transfer. An SD card must be inserted.</p>
 <label class="check"><input type="checkbox" id="sd-after" checked> <span>Start SD setup after closing the firmware install dialog</span></label>
 <label class="check"><input type="checkbox" id="sd-replace" checked> <span>Replace existing official SD pack files (other files stay untouched)</span></label>
+<label class="check"><input type="checkbox" id="sd-jokes-only"> <span>Update jokes only (firmware 1.2.27+)</span></label>
 <div class="controls"><button type="button" id="sd-start">Update SD card over USB</button><button type="button" class="secondary" id="sd-cancel" disabled>Cancel transfer</button></div>
 <p><progress id="sd-progress" value="0" max="100" style="width:100%"></progress></p>
-<p class="muted" id="sd-status" role="status" aria-live="polite">Firmware 1.2.19 or newer required for USB SD setup. Pixel artwork is built in starting with 1.2.21. Full transfers can take several minutes; keep the USB connection powered.</p>
+<p class="muted" id="sd-status" role="status" aria-live="polite">Firmware 1.2.19 or newer required for USB SD setup. Pixel artwork is built in starting with 1.2.21. The 50-joke pack requires 1.2.27 or newer. Full transfers can take several minutes; keep the USB connection powered.</p>
 <p class="muted"><a href="https://github.com/gametimesav/cyd-kids/tree/main/SD-Card">View or download SD card content on GitHub</a>.</p>
 </div></section>
 </div><aside class="side">
@@ -206,7 +207,7 @@ $("read-button").addEventListener("click",()=>readDisplay());
 $("light-test").addEventListener("click",()=>{if(baseline&&lastPort)readDisplay(lastPort,true);});
 // SD pack is intentionally sourced from the same public GitHub repository.
 // Browser holds the compressed pack; ESP32 receives at most 96 bytes per frame.
-const packURL="https://raw.githubusercontent.com/gametimesav/cyd-kids/main/SD-Card/CYD-Kids-SD-Card-v2.zip";
+const packURL="https://raw.githubusercontent.com/gametimesav/cyd-kids/main/SD-Card/CYD-Kids-SD-Card-v3.zip";
 const sdStatus=$("sd-status"), sdProgress=$("sd-progress");
 function crc32(bytes){
   let c=0xffffffff;
@@ -225,10 +226,10 @@ async function unpackSD(data){
     const path=dec.decode(new Uint8Array(data,p+30,nl));p=end;
     let name;
     if(path==="PIXEL/GFX/PIXEL.PIX")name="PIXEL.PIX";
-    else if(path==="PACKINFO.JSON")name=path;
+    else if(path==="PACKINFO.JSON"||path==="JOKES.TXT")name=path;
     else if(/^PIXEL\/P(?:0\d|1[0-8])[0-5][124]\.BIN$/.test(path))name=path.slice(6);
     else throw Error("Unexpected file in SD pack: "+path);
-    if(names.has(name)||!size)throw Error("Duplicate or empty SD file");
+    if(names.has(name)||!size||(name==="JOKES.TXT"&&size>32768))throw Error("Duplicate, empty or oversized SD file");
     names.add(name);
     let bytes=new Uint8Array(data,start,compressed);
     if(method===8)bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
@@ -237,7 +238,7 @@ async function unpackSD(data){
     total+=size;if(total>12000000)throw Error("SD pack too large");
     files.push({name,bytes,crc});
   }
-  if(p+4>data.byteLength||view.getUint32(p,true)!==0x02014b50||!names.has("PIXEL.PIX")||!files.some(f=>f.name.endsWith(".BIN")))throw Error("Incomplete SD pack");
+  if(p+4>data.byteLength||view.getUint32(p,true)!==0x02014b50||!names.has("PIXEL.PIX")||!names.has("JOKES.TXT")||!files.some(f=>f.name.endsWith(".BIN")))throw Error("Incomplete SD pack");
   return {files,total};
 }
 function makeSDReader(reader){
@@ -271,7 +272,7 @@ function makeSDReader(reader){
 async function startSD(samePort=null){
   if(sdRunning||reading||probeDialogOpen||firmwareDialogOpen||!browserOK)return;
   sdRunning=true;sdCancelled=false;refresh();sdProgress.value=0;
-  const overwrite=$("sd-replace").checked;
+  const overwrite=$("sd-replace").checked, jokesOnly=$("sd-jokes-only").checked;
   let port,reader,writer,stream,opened=false,done=false,handshake=false;
   try{
     // User clicks standalone button to grant access, or the exact flash port is reused.
@@ -281,7 +282,7 @@ async function startSD(samePort=null){
     if(!response.ok)throw Error("SD card pack not available; use the GitHub download.");
     const pack=await unpackSD(await response.arrayBuffer());
     // Pixel uses built-in artwork; transfer only the learning content and metadata.
-    pack.files=pack.files.filter(f=>f.name!=="PIXEL.PIX");pack.total=pack.files.reduce((n,f)=>n+f.bytes.length,0);
+    pack.files=pack.files.filter(f=>jokesOnly?f.name==="JOKES.TXT":f.name!=="PIXEL.PIX");pack.total=pack.files.reduce((n,f)=>n+f.bytes.length,0);
     if(sdCancelled)throw Error("Transfer cancelled");
     const deadline=Date.now()+20000;
     while(!opened){
@@ -299,11 +300,16 @@ async function startSD(samePort=null){
       if(await stream.wait(["READY"],1000,true)){handshake=true;break;}
     }
     if(!handshake)throw Error("USB SD was not enabled. Insert a card, firmware 1.2.19+, and tap USB SD on the device. Then retry.");
-    let transferred=0,verified=0,skipped=0;
+    let transferred=0,verified=0,skipped=0,unsupportedJokes=false;
     for(const f of pack.files){
       if(sdCancelled)throw Error("Transfer cancelled");
       await send("CYD1 F "+f.name+" "+f.bytes.length+" "+f.crc.toString(16)+" "+(overwrite?1:0));
-      const reply=await stream.wait(["FILE","SKIP"],15000);
+      let reply;
+      try{reply=await stream.wait(["FILE","SKIP"],15000);}
+      catch(e){if(f.name==="JOKES.TXT"&&String(e.message)==="Device: invalid-file"){
+        if(jokesOnly)throw Error("Jokes require firmware 1.2.27 or newer.");
+        unsupportedJokes=true;transferred+=f.bytes.length;continue;
+      }throw e;}
       if(reply==="SKIP"){skipped++;transferred+=f.bytes.length;sdProgress.value=100*transferred/pack.total;continue;}
       for(let i=0;i<f.bytes.length;i+=96){
         if(sdCancelled)throw Error("Transfer cancelled");
@@ -318,7 +324,7 @@ async function startSD(samePort=null){
       verified++;sdProgress.value=100*transferred/pack.total;
     }
     await send("CYD1 Z");await stream.wait(["DONE"],10000);done=true;
-    sdProgress.value=100;sdStatus.textContent="SD card setup complete: "+verified+" files verified, "+skipped+" existing files skipped.";
+    sdProgress.value=100;sdStatus.textContent="SD card setup complete: "+verified+" files verified, "+skipped+" existing files skipped."+(unsupportedJokes?" Jokes skipped: update firmware to 1.2.27 or newer and retry jokes only.":"");
   }catch(e){sdStatus.textContent=String(e.message||e)+" Existing unrelated files were not removed. You can retry missing or interrupted files.";}
   finally{
     // On cancelled/failed transfer, any partial file is discarded by the device

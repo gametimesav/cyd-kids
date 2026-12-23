@@ -1,7 +1,7 @@
-# CYD Kids v1.2.26 | Landscape Wi-Fi password entry
+# CYD Kids v1.2.27 | SD card jokes
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.26
+  firmware_version: 1.2.27
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -47,7 +47,6 @@ esphome:
         cydart::attach(id(art_group_2), &cydart::group_2);
         cydart::attach(id(art_group_3), &cydart::group_3);
         cydart::attach(id(art_group_4), &cydart::group_4);
-        cydart::attach(id(art_group_6), &cydart::group_6);
         cydart::attach(id(art_group_7), &cydart::group_7);
         cydart::attach(id(art_group_8), &cydart::group_8);
         cydart::attach(id(art_group_9), &cydart::group_9);
@@ -447,6 +446,10 @@ globals:
   type: bool
   restore_value: false
   initial_value: 'false'
+- id: joke_request
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
 - id: quiz_request
   type: uint32_t
   restore_value: false
@@ -1110,6 +1113,7 @@ lvgl:
         scrollable: false
         on_click:
         - lvgl.page.show: jokes_page
+        - script.execute: joke_next
         widgets:
         - obj:
             x: 7
@@ -1936,67 +1940,106 @@ lvgl:
     pad_all: 0
     scrollable: false
     widgets:
+    - button:
+        x: 8
+        y: 8
+        width: 62
+        height: 36
+        bg_color: 0x425F78
+        radius: 9
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        on_click:
+        - lvgl.page.show: home_page
+        widgets:
+        - label:
+            align: CENTER
+            text: Home
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
     - label:
         text: Jokes
-        x: 10
+        x: 80
         y: 10
-        width: 220
+        width: 148
         text_font: montserrat_24
         text_color: 0xF5F8FC
         text_align: CENTER
-        long_mode: CLIP
         clickable: false
     - label:
-        text: Coming soon
-        x: 10
-        y: 127
-        width: 220
-        text_font: montserrat_18
+        id: joke_source
+        text: Checking SD card...
+        x: 8
+        y: 48
+        width: 224
+        text_font: montserrat_12
         text_color: 0xA6BACD
         text_align: CENTER
         long_mode: CLIP
         clickable: false
-    - button:
-        x: 160
-        y: 223
-        width: 76
-        height: 85
-        bg_color: 0x111D2D
-        bg_opa: TRANSP
-        border_width: 0
-        radius: 12
+    - obj:
+        x: 8
+        y: 70
+        width: 224
+        height: 112
+        bg_color: 0x243E58
+        bg_opa: COVER
+        radius: 13
         pad_all: 0
-        shadow_width: 0
+        border_width: 0
         scrollable: false
-        on_click:
-        - lvgl.page.show: home_page
+        clickable: false
         widgets:
-        - obj:
-            x: 7
-            y: 2
-            width: 62
-            height: 62
-            radius: 17
-            bg_color: 0x546C87
-            bg_opa: COVER
-            border_width: 0
-            pad_all: 0
-            shadow_width: 4
-            scrollable: false
-            clickable: false
-            id: art_group_6
-            shadow_offset_y: 2
-            shadow_color: 0x06111E
-            shadow_opa: 40%
         - label:
-            text: Home
-            x: 0
-            y: 67
-            width: 76
-            text_font: montserrat_12
+            id: joke_question
+            text: Loading a joke...
+            width: 208
+            align: CENTER
+            text_font: montserrat_18
             text_color: 0xF5F8FC
             text_align: CENTER
-            long_mode: CLIP
+            long_mode: WRAP
+            clickable: false
+    - label:
+        id: joke_answer
+        text: ""
+        x: 12
+        y: 189
+        width: 216
+        text_font: montserrat_18
+        text_color: 0xFFD34D
+        text_align: CENTER
+        long_mode: WRAP
+        clickable: false
+        hidden: true
+    - button:
+        id: joke_action
+        x: 8
+        y: 255
+        width: 224
+        height: 56
+        bg_color: 0xB4662E
+        bg_opa: COVER
+        radius: 12
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        on_click:
+        - lambda: |-
+            if(id(joke_next).is_running())return;
+            if(lv_obj_has_flag(id(joke_answer),LV_OBJ_FLAG_HIDDEN)){
+              lv_obj_remove_flag(id(joke_answer),LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(id(joke_action_label),"Next joke");
+            }else id(joke_next).execute();
+        widgets:
+        - label:
+            id: joke_action_label
+            text: Reveal punchline
+            align: CENTER
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
             clickable: false
   - id: settings_page
     bg_color: 0x182D43
@@ -5879,6 +5922,48 @@ script:
       lv_label_set_text(id(quiz_grade_label),grade.c_str());
       int l=id(quiz_level); if(l!=0 && l!=1 && l!=2 && l!=4)id(quiz_level)=l=0;
       lv_label_set_text(id(quiz_level_label),l==0?"Difficulty: Auto":l==1?"Difficulty: Easy":l==2?"Difficulty: Medium":"Difficulty: Hard");
+- id: joke_next
+  mode: restart
+  then:
+  - lvgl.widget.disable: joke_action
+  - lambda: |-
+      cydgames::view.clear();
+      lv_label_set_text(id(joke_question),"Loading a joke...");
+      lv_label_set_text(id(joke_source),"Checking SD card...");
+      lv_label_set_text(id(joke_answer),"");
+      lv_obj_add_flag(id(joke_answer),LV_OBJ_FLAG_HIDDEN);
+      lv_label_set_text(id(joke_action_label),"Reveal punchline");
+      id(joke_request)=0;
+      if(!id(ota_installing) && !id(ota_checking) && !id(files_session_active))
+        id(joke_request)=cydquiz::request(5,0,1,0);
+  - wait_until:
+      condition:
+        lambda: return id(joke_request)==0 || !cydquiz::busy();
+      timeout: 5000ms
+  - lambda: |-
+      cydquiz::Record record{}; int index=0,count=0;
+      bool from_sd=cydquiz::take_joke(id(joke_request),record,index,count);
+      if(!id(jokes_page)->is_showing())return;
+      if(from_sd){
+        char source[40];snprintf(source,sizeof(source),"SD card: %d / %d",index,count);
+        lv_label_set_text(id(joke_source),source);
+        lv_label_set_text(id(joke_question),record.question);
+        lv_label_set_text(id(joke_answer),record.solution);
+      }else{
+        static unsigned next=0;
+        static const char *const fallback[][2]={
+          {"What do you call a fish with no eyes?","Fsh!"},
+          {"Why did the crayon smile?","It was feeling colorful!"},
+          {"What kind of music do planets like?","Neptune tunes!"},
+          {"Why did the ruler stay home?","It needed some space!"},
+          {"What does a bee say at bedtime?","Buzz you later!"}
+        };
+        const auto &j=fallback[next++%5];
+        lv_label_set_text(id(joke_source),"Built-in (SD unavailable)");
+        lv_label_set_text(id(joke_question),j[0]);
+        lv_label_set_text(id(joke_answer),j[1]);
+      }
+  - lvgl.widget.enable: joke_action
 - id: quiz_new
   mode: restart
   then:

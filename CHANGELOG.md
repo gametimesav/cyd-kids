@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.27
+
+- Replace the Jokes placeholder with a reveal-and-next activity, SD source and joke position, 50 family-friendly jokes in the official SD pack, and five built-in fallback jokes.
+- Read only the selected joke using the existing background SD reader; do not load the whole joke collection into RAM or use the network.
+- Include root-level JOKES.TXT in SD pack v3 and USB provisioning with verified replacement and an optional jokes-only transfer. Preserve all existing learning banks.
+
 ## v1.2.26
 
 - Automatically scan for nearby Wi-Fi networks when opening the PIN-protected picker, with a Scan again control.
