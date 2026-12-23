@@ -8,7 +8,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.25
+## Current version: 1.2.26
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -25,8 +25,8 @@ A short press wakes the screen and returns to the launcher, including from a par
 Firmware **1.2.24** adds a PIN-protected Wi-Fi network picker; no computer or Home Assistant is needed for normal Wi-Fi setup once the device is running the firmware.
 
 1. Open **Parents**, enter the parent PIN, then tap **Settings → Wi-Fi**.
-2. Tap **Scan** and wait for nearby 2.4 GHz networks to appear. The list shows signal strength and whether each network is locked or open; use More or Previous to page through results.
-3. Select a network, enter its case-sensitive password with the masked on-screen keyboard (open networks need no password), and tap **Connect**.
+2. Scanning starts automatically; wait for nearby 2.4 GHz networks to appear. Tap **Scan again** to refresh. The list shows signal strength and whether each network is locked or open; use More or Previous to page through results.
+3. Select a network. For secured networks, hold the device sideways: from v1.2.26, the password keyboard fills the 320 × 240 landscape screen. Use the case and symbol keys, and optionally tap **Show** to check the password (tap **Hide** to mask it again). Tap **Connect** or **Cancel** to return to portrait. Open networks need no password.
 4. Keep the screen awake until **Connected and saved** appears. The page displays connection status and may show the local IP address.
 
 The device saves a new network only after connecting; failed or cancelled attempts restore the previously saved credentials. Repeat these steps to switch networks. If a scan times out, tap Scan again. The picker supports nearby visible 2.4 GHz personal Wi-Fi networks; 5 GHz-only networks, enterprise authentication and browser-based sign-in portals are not supported by this setup flow.

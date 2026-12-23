@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.26
+
+- Automatically scan for nearby Wi-Fi networks when opening the PIN-protected picker, with a Scan again control.
+- Use a full-screen 320 × 240 landscape keyboard for secured network passwords on all display profiles. Larger text and keys, dedicated Cancel / Connect and Show / Hide controls, and keyboard OK/Cancel support. Restore portrait and clear the unsaved password on exit, including Home and idle lock/sleep. The original network is retained on failed/cancelled attempts.
+
 ## v1.2.25
 
 - ILI9341, ILI9341-battery and ILI9342 factory/OTA profiles gain a physical Home button on GPIO27, using an active-low input with pull-up and debounce. One press wakes the display and returns to the child launcher; parent PIN authorization is not retained. Calibration, firmware updates and active uploads are protected. ST7789 does not configure the button.

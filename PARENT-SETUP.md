@@ -18,10 +18,10 @@ If your Pixel has a physical Home button, press it once to wake the display and 
 **Parents → Settings → Wi-Fi**
 
 1. Tap **Settings** in the Parents menu, then **Wi-Fi**.
-2. Tap **Scan**. Give the device a few seconds to find nearby networks.
+2. Give the device a few seconds to find nearby networks. On v1.2.26 scanning starts automatically; tap **Scan again** to refresh (older versions require tapping Scan).
 3. Tap your home network's name. Use **More** or **Previous** if needed. The list shows signal strength and whether a network is locked or open.
-4. For a secured network, type the Wi-Fi password on the on-screen keyboard. Password characters are masked; use the keyboard's case and symbol keys as needed. Passwords are case-sensitive.
-5. Tap **Connect** and wait for confirmation. **Connected: [network name]** and **Connected and saved** indicate success. The page may also show the device's local IP address.
+4. For a secured network, turn Pixel sideways (v1.2.26 or newer). The larger landscape keyboard lets you type the Wi-Fi password. Use the case and symbol keys as needed. Passwords are case-sensitive and masked by default; tap **Show** to check your typing, then **Hide**.
+5. Tap **Connect** to return to the normal portrait orientation and wait for confirmation. **Connected: [network name]** and **Connected and saved** indicate success. The page may also show the device's local IP address.
 6. Tap **Back** to return to Settings.
 
 CYD Kids uses **2.4 GHz Wi-Fi**. A standard personal home Wi-Fi network is recommended. A 5 GHz-only network, hidden network, enterprise login or hotel/public sign-in portal may not work with the picker. An open network can be selected without a password, but a trusted, password-protected network is preferable.

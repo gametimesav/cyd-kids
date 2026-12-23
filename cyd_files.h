@@ -1022,7 +1022,8 @@ struct Picker {
   std::array<Network,16> networks{};
   int count=0, offset=0, selected=-1, command=0;
   enum Mode { LIST, SCAN, PASSWORD, CONNECTING } mode=LIST;
-  lv_obj_t *root=nullptr,*status=nullptr,*input=nullptr,*connection=nullptr;
+  lv_obj_t *root=nullptr,*status=nullptr,*input=nullptr,*connection=nullptr,*reveal_label=nullptr;
+  bool revealed=false;
   char ip[48]{};
   uint32_t started=0, event_seen=0;
   std::atomic<bool> scan_done{false};
@@ -1044,7 +1045,7 @@ struct Picker {
   void clear_ui(){
     if(input)lv_textarea_set_text(input,"");
     if(root)lv_obj_delete(root);
-    root=nullptr;status=nullptr;input=nullptr;connection=nullptr;command=0;
+    root=nullptr;status=nullptr;input=nullptr;connection=nullptr;reveal_label=nullptr;revealed=false;command=0;
   }
   void rollback(){
     // The new password hasn't been saved. Reload the previous flash credentials.
@@ -1063,11 +1064,12 @@ struct Picker {
   lv_obj_t *label(const char *s,int x,int y,int w,const lv_font_t *font=&lv_font_montserrat_14,uint32_t c=0xF5F8FC){
     return cydgames::View::label(root,s,x,y,w,font,c);
   }
-  void button(const char *s,int x,int y,int w,int h,int action,uint32_t c=0x315B80){
+  lv_obj_t *button(const char *s,int x,int y,int w,int h,int action,uint32_t c=0x315B80){
     auto *b=Reminder::box(root,x,y,w,h,c,8);
-    cydgames::View::label(b,s,3,(h-16)/2,w-6,&lv_font_montserrat_14);
+    auto *caption=cydgames::View::label(b,s,3,(h-16)/2,w-6,&lv_font_montserrat_14);
     lv_obj_add_event_cb(b,[](lv_event_t *e){picker_command(int(intptr_t(lv_event_get_user_data(e))));},
                         LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(action)));
+    return caption;
   }
   static void picker_command(int value);
   void list(lv_obj_t *screen,const char *message=nullptr){
@@ -1078,7 +1080,7 @@ struct Picker {
     else snprintf(line,sizeof(line),"Wi-Fi offline");
     connection=label(line,6,3,228,&lv_font_montserrat_14,w->is_connected()?0x6DDA99:0xF5C95D);
     status=label(message?message:(w->is_connected() && ip[0]?ip:(count?"Select a network":"Scan for nearby networks")),6,25,228,&lv_font_montserrat_12);
-    button("Scan",6,47,228,34,1);
+    button("Scan again",6,47,228,36,1,0x397DAE);
     for(int i=0;i<4 && offset+i<count;++i){
       auto &n=networks[offset+i]; int y=87+i*37;
       auto *b=Reminder::box(root,6,y,228,34,0x294862,7);
@@ -1124,24 +1126,46 @@ struct Picker {
     }
     std::sort(networks.begin(),networks.begin()+count,[](const Network&a,const Network&b){return a.rssi>b.rssi;});
   }
+  bool landscape() const { return root && mode==PASSWORD && input; }
   void password(lv_obj_t *screen,int index){
-    selected=index;mode=PASSWORD;base(screen);
-    label(networks[index].ssid,6,2,228,&lv_font_montserrat_16);
-    if(networks[index].secured){
-      input=lv_textarea_create(root);
-      lv_obj_set_pos(input,6,26);lv_obj_set_size(input,228,36);
-      lv_obj_set_style_text_font(input,&lv_font_montserrat_14,LV_PART_MAIN);
-      lv_textarea_set_one_line(input,true);lv_textarea_set_max_length(input,64);
-      lv_textarea_set_password_mode(input,true);lv_textarea_set_password_show_time(input,0);
-      lv_textarea_set_placeholder_text(input,"Wi-Fi password");
-      auto *kb=lv_keyboard_create(root);
-      lv_obj_set_align(kb,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(kb,0,112);lv_obj_set_size(kb,240,160);
-      lv_obj_set_style_text_font(kb,&lv_font_montserrat_12,LV_PART_ITEMS);
-      lv_keyboard_set_textarea(kb,input);lv_keyboard_set_mode(kb,LV_KEYBOARD_MODE_TEXT_LOWER);
-      status=label("8-63 characters or 64 hex",6,66,228,&lv_font_montserrat_12);
-    }else status=label("Open network - no password",6,37,228);
-    button("Cancel",6,83,108,29,4);
-    button("Connect",126,83,108,29,5,0x287B45);
+    selected=index;mode=PASSWORD;
+    if(!networks[index].secured){
+      base(screen);
+      label(networks[index].ssid,6,2,228,&lv_font_montserrat_16);
+      status=label("Open network - no password",6,37,228);
+      button("Cancel",6,83,108,40,4);
+      button("Connect",126,83,108,40,5,0x287B45);
+      return;
+    }
+    // The YAML interval rotates LVGL and its touchscreen to 90 degrees when
+    // this full-screen overlay appears, and restores portrait on every exit.
+    clear_ui();
+    root=Reminder::box(screen,0,0,320,240,0x182D43,0);
+    auto *name=label(networks[index].ssid,6,7,150,&lv_font_montserrat_16);
+    lv_obj_set_style_text_align(name,LV_TEXT_ALIGN_LEFT,LV_PART_MAIN);
+    lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);
+    button("Cancel",160,3,72,34,4,0x425F78);
+    button("Connect",237,3,77,34,5,0x287B45);
+    input=lv_textarea_create(root);
+    lv_obj_set_pos(input,5,41);lv_obj_set_size(input,238,36);
+    lv_obj_set_style_text_font(input,&lv_font_montserrat_16,LV_PART_MAIN);
+    lv_obj_set_style_pad_all(input,6,LV_PART_MAIN);
+    lv_textarea_set_one_line(input,true);lv_textarea_set_max_length(input,64);
+    lv_textarea_set_password_mode(input,true);lv_textarea_set_password_show_time(input,0);
+    lv_textarea_set_placeholder_text(input,"Wi-Fi password");
+    reveal_label=button("Show",248,41,66,36,6,0x425F78);
+    status=label("8-63 characters or 64 hex",5,79,310,&lv_font_montserrat_12,0xC1D7ED);
+    auto *kb=lv_keyboard_create(root);
+    lv_obj_set_align(kb,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(kb,0,95);lv_obj_set_size(kb,320,145);
+    lv_obj_set_style_pad_all(kb,3,LV_PART_MAIN);
+    lv_obj_set_style_pad_row(kb,3,LV_PART_MAIN);
+    lv_obj_set_style_pad_column(kb,3,LV_PART_MAIN);
+    lv_obj_set_style_text_font(kb,&lv_font_montserrat_16,LV_PART_ITEMS);
+    lv_obj_set_style_radius(kb,4,LV_PART_ITEMS);
+    lv_keyboard_set_textarea(kb,input);lv_keyboard_set_mode(kb,LV_KEYBOARD_MODE_TEXT_LOWER);
+    // Native keyboard OK and Close are equivalent to the large top buttons.
+    lv_obj_add_event_cb(kb,[](lv_event_t *){picker_command(5);},LV_EVENT_READY,nullptr);
+    lv_obj_add_event_cb(kb,[](lv_event_t *){picker_command(4);},LV_EVENT_CANCEL,nullptr);
   }
   bool valid_password(const char *s,bool secured){
     const auto n=strlen(s);
@@ -1175,7 +1199,7 @@ struct Picker {
   bool connecting()const{return mode==CONNECTING;}
   void tick(lv_obj_t *screen,uint32_t now,const char *ip_value){
     snprintf(ip,sizeof(ip),"IP: %s",ip_value);
-    if(!root){list(screen);return;}
+    if(!root){scan(screen,now);return;}
     const int action=command;command=0;
     if(mode==LIST && connection){
       char ssid[esphome::wifi::SSID_BUFFER_SIZE],line[65];
@@ -1215,7 +1239,14 @@ struct Picker {
       }
       return;
     }
-    if(mode==PASSWORD){if(action==5)connect(screen,now);return;}
+    if(mode==PASSWORD){
+      if(action==5){connect(screen,now);return;}
+      if(action==6 && input && reveal_label){
+        revealed=!revealed;lv_textarea_set_password_mode(input,!revealed);
+        lv_label_set_text(reveal_label,revealed?"Hide":"Show");
+      }
+      return;
+    }
     if(action==1){scan(screen,now);return;}
     if(action==2){offset=std::max(0,offset-4);list(screen);return;}
     if(action==3){offset+=4;list(screen);return;}
