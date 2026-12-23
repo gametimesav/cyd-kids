@@ -20,6 +20,15 @@ function equal(a,b) {
   let diff=a.length^b.length; for(let i=0;i<b.length;i++)diff|=(a.charCodeAt(i)||0)^b.charCodeAt(i);
   return diff===0;
 }
+// CSRF tokens are only rendered for authenticated admins; accept the current
+// and previous 30-minute window to tolerate privacy browsers sending Origin:null.
+async function csrf(env, origin, window) {
+  const encoder=new TextEncoder();
+  const key=await crypto.subtle.importKey("raw",encoder.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=await crypto.subtle.sign("HMAC",key,encoder.encode("cyd-admin-form-v1:"+origin+":"+window));
+  return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,"0")).join("");
+}
+const csrfWindow=now=>Math.floor(now/(30*60000));
 async function admin(request, env) {
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Basic ")||auth.length>2048)return false;
@@ -40,7 +49,7 @@ function status(row, now) {
   if(row.last_seen==null)return ["Awaiting first report","pending"];
   return now-row.last_seen<=25*HOUR?["Checked in","good"]:["Overdue","late"];
 }
-function page(rows, now) {
+function page(rows, now, formToken) {
   const count={good:0,late:0,pending:0,revoked:0};
   for(const r of rows)count[status(r,now)[1]]++;
   const cards=[["Checked in",count.good,"good"],["Overdue",count.late,"late"],["Pending / awaiting",count.pending,"pending"],["Revoked",count.revoked,"revoked"]].map(([label,n,color])=>`<div class="stat"><span>${label}</span><strong class="${color}">${n}</strong></div>`).join("");
@@ -49,7 +58,7 @@ function page(rows, now) {
     const action=r.state==="pending"?
       '<button name="action" value="approve">Approve</button><button class="quiet" name="action" value="revoke">Reject</button>':
       r.state==="approved"?'<button class="quiet" name="action" value="revoke">Revoke</button>':'';
-    return `<tr><td><b>CYD-${esc(r.token_hash.slice(0,12).toUpperCase())}</b><small>Added ${esc(iso(r.created_at))}</small></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}">${action}</form></td></tr>`;
+    return `<tr><td><b>CYD-${esc(r.token_hash.slice(0,12).toUpperCase())}</b><small>Added ${esc(iso(r.created_at))}</small></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}">${action}</form></td></tr>`;
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CYD Kids · Device monitor</title>
   <style>
@@ -103,8 +112,14 @@ async function handle(request, env) {
   await env.DB.prepare(schema).run();
   if(path==="/admin/device"){
     if(request.method!=="POST")return reply("Method not allowed",405);
-    if(request.headers.get("Origin")!==url.origin)return reply("Cross-origin request denied",403);
-    const form=await request.formData(), id=form.get("id"), action=form.get("action");
+    const origin=request.headers.get("Origin");
+    if((origin && origin!=="null" && origin!==url.origin) || request.headers.get("Sec-Fetch-Site")==="cross-site")
+      return reply("Cross-origin request denied",403);
+    const form=await request.formData(), id=form.get("id"), action=form.get("action"), proof=form.get("csrf");
+    const window=csrfWindow(now);
+    if(typeof proof!=="string"||!/^([a-f0-9]{64})$/.test(proof)||
+       (!equal(proof,await csrf(env,url.origin,window))&&!equal(proof,await csrf(env,url.origin,window-1))))
+      return reply("Form expired or invalid. Refresh the dashboard and try again.",403);
     if(typeof id!=="string"||!/^([a-f0-9]{64})$/.test(id)||!["approve","revoke"].includes(action))return reply("Invalid action",400);
     if(action==="approve")await env.DB.prepare("UPDATE devices SET state='approved' WHERE token_hash=? AND state='pending'").bind(id).run();
     else await env.DB.prepare("UPDATE devices SET state='revoked' WHERE token_hash=? AND state!='revoked'").bind(id).run();
@@ -112,7 +127,8 @@ async function handle(request, env) {
   }
   if(request.method!=="GET")return reply("Method not allowed",405);
   const {results}=await env.DB.prepare("SELECT token_hash,state,created_at,last_seen,firmware,board FROM devices ORDER BY CASE state WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, COALESCE(last_seen,created_at) DESC").all();
-  return reply(page(results,now),200,{"Content-Type":"text/html; charset=utf-8"});
+  return reply(page(results,now,await csrf(env,url.origin,csrfWindow(now))),200,{"Content-Type":"text/html; charset=utf-8"});
 }
 export default {async fetch(request,env){try{return await handle(request,env);}catch{return reply("Service temporarily unavailable. Check database configuration.",503);}}};
+
 

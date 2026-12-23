@@ -18,9 +18,13 @@ r=await post("/api/enroll",{});assert.equal(r.status,202);const data=await r.jso
 r=await post("/api/enroll",{});assert.equal(r.status,202);assert.equal(db.prepare("SELECT COUNT(*) AS count FROM devices").get().count,1);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,401);
 const id=db.prepare("SELECT token_hash FROM devices").get().token_hash;assert.notEqual(id,token);
-const action=(action,originHeader=origin)=>request("/admin/device",{method:"POST",headers:{Authorization:auth,Origin:originHeader},body:new URLSearchParams({id,action})});
+r=await request("/",{headers:{Authorization:auth}});const proof=(await r.text()).match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+const action=(action,originHeader=origin,csrf=proof,site)=>request("/admin/device",{method:"POST",headers:{Authorization:auth,...(originHeader===null?{}:{Origin:originHeader}),...(site?{"Sec-Fetch-Site":site}:{})},body:new URLSearchParams({id,action,csrf})});
 assert.equal((await action("approve","https://evil.example")).status,403);
-assert.equal((await action("approve")).status,303);
+assert.equal((await action("approve",null,"")).status,403);
+assert.equal((await action("approve","null","bad")).status,403);
+assert.equal((await action("approve","null",proof,"cross-site")).status,403);
+assert.equal((await action("approve","null")).status,303);
 assert.equal((await post("/api/enroll",{})).status,200);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30<script>",board:"ili9341"})).status,400);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,200);
@@ -28,9 +32,10 @@ assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341",x:"x"
 r=await request("/",{headers:{Authorization:auth}});let html=await r.text();assert.match(html,/1\.2\.30/);assert.match(html,/Checked in/);assert(!html.includes(token));
 db.prepare("UPDATE devices SET last_seen=?").run(Date.now()-26*3600000);
 r=await request("/",{headers:{Authorization:auth}});assert.match(await r.text(),/pill late">Overdue/);
-assert.equal((await action("revoke")).status,303);
+assert.equal((await action("revoke",null)).status,303);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30"})).status,401);
 assert.equal((await post("/api/enroll",{})).status,403);
 assert.equal((await action("approve")).status,303);assert.equal((await post("/api/enroll",{})).status,403);
 console.log("PASS: authentication, idempotent enrollment, approval, CSRF, validated check-in, stale reporting, revocation");
+
 
