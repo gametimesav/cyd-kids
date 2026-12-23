@@ -8,7 +8,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.29
+## Current version: 1.2.30
 
 All display variants default to Medium touch threshold (200). All variants use 10 ms polling, a 10 ms LVGL pointer timer and immediate delivery of detected press/release edges. The application loop targets 8 ms awake and returns to 16 ms during screen sleep. The pressure filter, calibration, rotation and conservative LCD SPI rate are unchanged. The tap test counts accepted clicks. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -71,7 +71,7 @@ Display sleep never changes the update schedule. A due check proceeds when the d
 
 ## Parents
 
-The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet items only), saved brightness, a sleep/saver submenu, Wi-Fi and read-only update status and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.
+The PIN-protected menu includes a first-try accuracy learning report, reset with confirmation (scores, coins and pet progress/items only), saved brightness, a sleep/saver submenu, Wi-Fi and read-only update status and a local device monitor. The optional bedtime/wake schedule starts disabled and does not enforce a screen-time lockout. New learning statistics start at zero; no remote monitoring registration is added.
 
 The bottom-left launcher icon opens a masked four-digit PIN keypad. Three unsuccessful attempts pause entry for 30 seconds. The parent-only page contains the existing automatic sleep controls. Leaving the page or locking/sleeping the device requires entering the PIN again. This fixed firmware PIN is a basic child-access deterrent, not a security boundary; its verifier is public and can be recovered by inspecting the firmware.
 
@@ -118,7 +118,9 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 
 ## Pixel and Shop
 
-Pet has large Pixel and Shop icons. Pixel can be fed snacks, played with using toys, or rested for free. Start with 2 snacks and 1 toy. Math, Spelling, Science and Games offer starter challenges; correct answers earn one coin once per round. Spend coins on snacks (5), toys (8), or a permanent golden hat (15). Coins, inventory, hat and pet stats are saved in ESPHome preferences, independent of microSD. No real money or online payments. No offline neglect penalties. Jokes is still a placeholder.
+Pet has large Pixel and Shop icons. Baby Pixel grows into Kid (1 day), Teen (3 days) and Adult (7 days), with visible size changes, age and care level, animated eyes and a growing garden. Time progresses while other apps are open; offline powered time counts and network time can catch up up to 30 days after an outage. Food and fun decay slowly with time. If either stays critically low for 48 consecutive hours, Pixel can pass away; tap Adopt to start a new baby, keeping coins and purchases. Feed, play, rest and tap Pixel to pet it; successful care earns experience. Spend learning/game coins on snacks, toys, a golden hat, bow, antenna and Garden, Space or Golden room themes. Tap an equipped item again to remove it or return to the original room. Coins, inventory, age, care and purchases are saved in device preferences, independent of the SD card. No real money or online payments.
+ 
+Transfer [PET.TXT](SD-Card/PET.TXT) to the SD card root; the web installer includes it during full setup or via **Update pet messages only**. Tap Pixel for one child-friendly message/fact read by the shared background SD reader; built-in reactions work if the card is absent or unavailable. Keep the original flash-resident rounded artwork; no SD pet bitmap is loaded.
 
 The SD card backend uses native ESP-IDF SPI/FAT storage rather than the unavailable ESPHome storage platform. Mount from Parents → Settings → Files (or Retry SD); avoid removing the card when writing.
 

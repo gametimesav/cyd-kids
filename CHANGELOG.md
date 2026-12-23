@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.30
+
+- Bring over Pixel Pet care reactions, blinking, food facts, accessories and room themes. Add time-based Baby/Kid/Teen/Adult growth, saved age/experience, garden growth, gradual needs decay, 48 hours of critical neglect before death, and an Adopt button that retains existing purchases and coins. Keep original built-in shape artwork and existing coin balance.
+- Add 50 messages and facts in root-level PET.TXT; the shared bounded SD worker reads one at a time and falls back to built-in reactions. USB installer supports full setup or pet messages only, with verification and overwrite.
+
 ## v1.2.29
 
 - Improve short touchscreen taps across all display profiles: 10 ms polling, faster awake loop and LVGL pointer reads on detected press/release edges; keep Medium (200) pressure, saved overrides, calibration, display SPI rate and sleep/OTA behavior. Faster 40 ms lock-screen release transition and a counted tap test. Physical panel testing is required.

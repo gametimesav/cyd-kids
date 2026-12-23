@@ -1,7 +1,7 @@
-# CYD Kids v1.2.29 | Responsive touchscreen
+# CYD Kids v1.2.30 | Growing Pixel Pet
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.29
+  firmware_version: 1.2.30
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -72,7 +72,7 @@ esphome:
         cydart::attach(id(art_group_8), &cydart::group_8);
         cydart::attach(id(art_group_9), &cydart::group_9);
         cydart::attach(id(art_group_10), &cydart::group_10);
-        cydart::attach(id(pixel_scene), &cydart::group_11);
+        cydpet::attach(id(pixel_scene));
         cydart::attach(id(pixel_hat), &cydart::group_12);
     - lambda: !lambda |-
         if (${force_touch_calibration} || !id(touch_cal_data)[7]) id(touch_cal_start).execute(); else id(touch_cal_apply).execute();
@@ -408,6 +408,30 @@ globals:
   type: int32_t[7]
   restore_value: true
   initial_value: '{0,2,1,0,80,80,80}'
+- id: pixel_progress
+  type: int32_t[10]
+  restore_value: true
+  initial_value: '{0,0,0,0,0,0,1,0,0,0}'
+- id: pixel_tick_ms
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: pixel_shop_category
+  type: int
+  restore_value: false
+  initial_value: '0'
+- id: pixel_fact_request
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: pixel_message_seq
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
+- id: pixel_fact_seq
+  type: uint32_t
+  restore_value: false
+  initial_value: '0'
 - id: quiz_kind
   type: int
   restore_value: false
@@ -1236,6 +1260,7 @@ lvgl:
         shadow_width: 4
         scrollable: false
         on_click:
+        - script.execute: pixel_age_update
         - script.execute: pet_refresh
         - lvgl.page.show: pixel_page
         widgets:
@@ -3532,7 +3557,7 @@ lvgl:
         text_color: 0xF5F8FC
     - label:
         id: parent_reset_text
-        text: "Reset quiz scores, coins and pet purchases? Wi-Fi and settings are kept."
+        text: "Reset scores, coins, pet age and purchases? Wi-Fi and settings are kept."
         x: 12
         y: 65
         width: 216
@@ -4798,7 +4823,7 @@ lvgl:
         shadow_opa: 40%
     - label:
         id: pixel_title
-        text: Pixel
+        text: Pixel - Baby
         x: 65
         y: 10
         width: 169
@@ -4806,6 +4831,16 @@ lvgl:
         text_color: 0xF5F8FC
         text_align: CENTER
         long_mode: CLIP
+        clickable: false
+    - label:
+        id: pixel_age
+        text: "Age: 0h | Lv 1"
+        x: 65
+        y: 33
+        width: 169
+        text_font: montserrat_12
+        text_align: CENTER
+        text_color: 0xA6BACD
         clickable: false
     - obj:
         x: 12
@@ -4819,7 +4854,9 @@ lvgl:
         pad_all: 0
         shadow_width: 0
         scrollable: false
-        clickable: false
+        clickable: true
+        on_click:
+        - lambda: id(pixel_action).execute(3);
         id: pixel_scene
         widgets:
         - obj:
@@ -4839,20 +4876,21 @@ lvgl:
             hidden: true
         border_color: 0x527C8F
     - label:
-        text: Hi! I am Pixel.
+        text: Tap Pixel to pet me!
         x: 8
-        y: 176
+        y: 174
         width: 224
-        text_font: montserrat_14
+        height: 29
+        text_font: montserrat_12
         text_color: 0xC7F9E9
         text_align: CENTER
-        long_mode: CLIP
+        long_mode: WRAP
         clickable: false
         id: pixel_message
     - label:
         text: Food 80
         x: 4
-        y: 200
+        y: 204
         width: 72
         text_font: montserrat_12
         text_color: 0xF5F8FC
@@ -4863,7 +4901,7 @@ lvgl:
     - label:
         text: Fun 80
         x: 84
-        y: 200
+        y: 204
         width: 72
         text_font: montserrat_12
         text_color: 0xF5F8FC
@@ -4874,7 +4912,7 @@ lvgl:
     - label:
         text: Rest 80
         x: 164
-        y: 200
+        y: 204
         width: 72
         text_font: montserrat_12
         text_color: 0xF5F8FC
@@ -4884,7 +4922,7 @@ lvgl:
         id: pixel_rest
     - obj:
         x: 168
-        y: 217
+        y: 221
         width: 64
         height: 6
         radius: 3
@@ -4912,7 +4950,7 @@ lvgl:
             id: pixel_rest_bar
     - obj:
         x: 88
-        y: 217
+        y: 221
         width: 64
         height: 6
         radius: 3
@@ -4940,7 +4978,7 @@ lvgl:
             id: pixel_fun_bar
     - obj:
         x: 8
-        y: 217
+        y: 221
         width: 64
         height: 6
         radius: 3
@@ -4968,7 +5006,7 @@ lvgl:
             id: pixel_food_bar
     - button:
         x: 6
-        y: 229
+        y: 233
         width: 73
         height: 43
         bg_color: 0x428B5B
@@ -4983,6 +5021,7 @@ lvgl:
             id(pixel_action).execute(0);
         widgets:
         - label:
+            id: pixel_feed_label
             text: Feed
             x: 2
             y: 12
@@ -4997,7 +5036,7 @@ lvgl:
         shadow_opa: 40%
     - button:
         x: 84
-        y: 229
+        y: 233
         width: 72
         height: 43
         bg_color: 0x417F8D
@@ -5026,7 +5065,7 @@ lvgl:
         shadow_opa: 40%
     - button:
         x: 162
-        y: 229
+        y: 233
         width: 72
         height: 43
         bg_color: 0x79669C
@@ -5121,9 +5160,30 @@ lvgl:
         id: shop_wallet
     - button:
         x: 8
-        y: 85
+        y: 76
         width: 224
-        height: 49
+        height: 31
+        bg_color: 0x425F78
+        radius: 10
+        border_width: 0
+        pad_all: 0
+        scrollable: false
+        on_click:
+        - lambda: id(pixel_shop_category)=(id(pixel_shop_category)+1)%3;
+        - script.execute: pet_refresh
+        widgets:
+        - label:
+            id: shop_category_label
+            text: Supplies >
+            align: CENTER
+            text_font: montserrat_14
+            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 8
+        y: 113
+        width: 224
+        height: 43
         bg_color: 0x428B5B
         bg_opa: COVER
         radius: 13
@@ -5136,6 +5196,7 @@ lvgl:
             id(pixel_buy).execute(0);
         widgets:
         - label:
+            id: shop_item_0
             text: Snack - 5 coins
             x: 2
             y: 13
@@ -5150,9 +5211,9 @@ lvgl:
         shadow_opa: 40%
     - button:
         x: 8
-        y: 143
+        y: 161
         width: 224
-        height: 49
+        height: 43
         bg_color: 0x417F8D
         bg_opa: COVER
         radius: 13
@@ -5165,6 +5226,7 @@ lvgl:
             id(pixel_buy).execute(1);
         widgets:
         - label:
+            id: shop_item_1
             text: Toy - 8 coins
             x: 2
             y: 13
@@ -5179,9 +5241,9 @@ lvgl:
         shadow_opa: 40%
     - button:
         x: 8
-        y: 201
+        y: 209
         width: 224
-        height: 49
+        height: 43
         bg_color: 0x79669C
         bg_opa: COVER
         radius: 13
@@ -5194,6 +5256,7 @@ lvgl:
             id(pixel_buy).execute(2);
         widgets:
         - label:
+            id: shop_item_2
             text: Golden hat - 15 coins
             x: 2
             y: 14
@@ -5209,7 +5272,7 @@ lvgl:
     - label:
         text: Choose an item.
         x: 6
-        y: 268
+        y: 261
         width: 228
         text_font: montserrat_12
         text_color: 0xA6BACD
@@ -5876,34 +5939,179 @@ script:
 - id: pet_refresh
   mode: single
   then:
-  - lambda: !lambda |-
-      auto &p=id(pixel_state); char tmp[80]; snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]); lv_label_set_text(id(pet_wallet),tmp); lv_label_set_text(id(shop_wallet),tmp); lv_label_set_text(id(quiz_wallet),tmp); snprintf(tmp,sizeof(tmp),"Food %ld",(long)p[4]); lv_label_set_text(id(pixel_stats),tmp);
-      snprintf(tmp,sizeof(tmp),"Fun %ld",(long)p[5]); lv_label_set_text(id(pixel_fun),tmp);
-      snprintf(tmp,sizeof(tmp),"Rest %ld",(long)p[6]); lv_label_set_text(id(pixel_rest),tmp);
+  - lambda: |-
+      auto &p=id(pixel_state); auto &g=id(pixel_progress);
+      if(p[3])g[4]|=1;
+      if(p[3] && g[5]==0 && (g[4]&8)==0){g[5]=1;g[4]|=8;}
+      char tmp[80];
+      snprintf(tmp,sizeof(tmp),"Coins: %ld",(long)p[0]);
+      lv_label_set_text(id(pet_wallet),tmp);lv_label_set_text(id(shop_wallet),tmp);lv_label_set_text(id(quiz_wallet),tmp);
+      snprintf(tmp,sizeof(tmp),"Pixel - %s",cydpet::stage_name(g[0]));lv_label_set_text(id(pixel_title),tmp);
+      if(g[0]<1440)snprintf(tmp,sizeof(tmp),"Age: %ldh | Lv %d",(long)(g[0]/60),cydpet::level(g[1]));
+      else snprintf(tmp,sizeof(tmp),"Age: %ldd | Lv %d",(long)(g[0]/1440),cydpet::level(g[1]));
+      lv_label_set_text(id(pixel_age),tmp);
+      snprintf(tmp,sizeof(tmp),"Food %ld",(long)p[4]);lv_label_set_text(id(pixel_stats),tmp);
+      snprintf(tmp,sizeof(tmp),"Fun %ld",(long)p[5]);lv_label_set_text(id(pixel_fun),tmp);
+      snprintf(tmp,sizeof(tmp),"Rest %ld",(long)p[6]);lv_label_set_text(id(pixel_rest),tmp);
       lv_obj_set_width(id(pixel_food_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[4]*64/100)));
       lv_obj_set_width(id(pixel_fun_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[5]*64/100)));
-      lv_obj_set_width(id(pixel_rest_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[6]*64/100))); snprintf(tmp,sizeof(tmp),"Food: %ld   Toys: %ld",(long)p[1],(long)p[2]); lv_label_set_text(id(pixel_inventory),tmp); lv_label_set_text(id(shop_inventory),tmp); if(p[3]) lv_obj_remove_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_width(id(pixel_rest_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[6]*64/100)));
+      snprintf(tmp,sizeof(tmp),"Snacks: %ld  Toys: %ld",(long)p[1],(long)p[2]);
+      lv_label_set_text(id(pixel_inventory),tmp);lv_label_set_text(id(shop_inventory),tmp);
+      cydpet::departed=g[9]!=0;
+      lv_label_set_text(id(pixel_feed_label),g[9]?"Adopt":"Feed");
+      if(g[9]){
+        lv_label_set_text(id(pixel_title),"Pixel - Remembered");
+        lv_label_set_text(id(pixel_message),"Pixel passed away. Tap Adopt for a new baby.");
+      }
+      cydpet::growth=cydpet::stage(g[0]);cydpet::theme=std::clamp<int32_t>(g[7],0,3);cydpet::equipped=std::clamp<int32_t>(g[5],0,3);
+      lv_obj_set_style_bg_color(id(pixel_scene),lv_color_hex(cydpet::theme_color()),LV_PART_MAIN);
+      lv_obj_invalidate(id(pixel_scene));lv_obj_add_flag(id(pixel_hat),LV_OBJ_FLAG_HIDDEN);
+      int cat=id(pixel_shop_category);
+      const char *cats[]={"Supplies >","Wardrobe >","Room themes >"};
+      lv_label_set_text(id(shop_category_label),cats[cat]);
+      lv_obj_t *labels[]={id(shop_item_0),id(shop_item_1),id(shop_item_2)};
+      const char *names[3][3]={{"Snack","Toy","Golden hat"},{"Golden hat","Pink bow","Antenna"},{"Garden","Space","Golden room"}};
+      const int prices[3][3]={{5,8,15},{15,18,22},{20,25,30}};
+      for(int i=0;i<3;++i){
+        int owned=cat==0?(i==2 && (g[4]&1)):cat==1?(g[4]&(1<<i)):(g[6]&(1<<(i+1)));
+        int selected=cat==0?(i==2&&g[5]==1):cat==1?(g[5]==i+1):(g[7]==i+1);
+        if(owned)snprintf(tmp,sizeof(tmp),"%s - %s",names[cat][i],selected?"Equipped":"Select");
+        else snprintf(tmp,sizeof(tmp),"%s - %d coins",names[cat][i],prices[cat][i]);
+        lv_label_set_text(labels[i],tmp);
+      }
+- id: pixel_age_update
+  mode: single
+  then:
+  - lambda: |-
+      auto &g=id(pixel_progress);auto &p=id(pixel_state);
+      uint32_t now=millis(),minutes=uint32_t(now-id(pixel_tick_ms))/60000UL;
+      id(pixel_tick_ms)+=minutes*60000UL;
+      auto t=id(net_time).now();
+      int32_t epoch=t.is_valid()?int32_t(t.timestamp/60):0;
+      if(epoch>0)id(pixel_tick_ms)=now;
+      int before=g[0],oldstage=cydpet::stage(before);
+      int elapsed=cydpet::age_step(&g[0],minutes,epoch);
+      if(g[9]){g[0]=before;return;}
+      if(elapsed>0){
+        int hours=std::min(720,int(g[0]/60-before/60));
+        // Needs decay over real time; 48 consecutive hours of severe neglect
+        // are required for death. No death simply from unavailable SD/Wi-Fi.
+        for(int hour=0;hour<hours;++hour){
+          p[4]=std::max<int32_t>(0,p[4]-3);
+          p[5]=std::max<int32_t>(0,p[5]-2);
+          if(id(screen_sleeping)||elapsed>minutes)p[6]=std::min<int32_t>(100,p[6]+4);
+          else p[6]=std::max<int32_t>(0,p[6]-2);
+          if(p[4]<=10||p[5]<=10)++g[8];else g[8]=0;
+          if(g[8]>=48){g[9]=1;g[0]=std::min<int32_t>(g[0],(before/60+hour+1)*60);break;}
+        }
+        if(!g[9] && g[8]>0 && id(pixel_page)->is_showing()&&!id(screen_sleeping))
+          lv_label_set_text(id(pixel_message),"Pixel needs food or play soon!");
+        if(cydpet::stage(g[0])!=oldstage && id(pixel_page)->is_showing() && !id(screen_sleeping)){
+          lv_label_set_text(id(pixel_message),"Look! Pixel has grown!");
+        }
+        if(!id(screen_sleeping) && (id(pixel_page)->is_showing()||id(pixel_shop_page)->is_showing()))id(pet_refresh).execute();
+      }
+- id: pixel_react
+  mode: restart
+  then:
+  - lambda: |-
+      cydpet::smiling=true;cydpet::eyes_closed=true;
+      if(id(pixel_page)->is_showing())lv_obj_invalidate(id(pixel_scene));
+  - delay: 500ms
+  - lambda: |-
+      cydpet::smiling=false;cydpet::eyes_closed=false;
+      if(id(pixel_page)->is_showing() && !id(screen_sleeping))lv_obj_invalidate(id(pixel_scene));
+- id: pixel_blink
+  mode: single
+  then:
+  - lambda: |-
+      cydpet::eyes_closed=true;lv_obj_invalidate(id(pixel_scene));
+  - delay: 140ms
+  - lambda: |-
+      cydpet::eyes_closed=false;
+      if(id(pixel_page)->is_showing() && !id(screen_sleeping))lv_obj_invalidate(id(pixel_scene));
+- id: pixel_fact
+  mode: single
+  then:
+  - lambda: |-
+      id(pixel_fact_seq)=id(pixel_message_seq);
+      id(pixel_fact_request)=0;
+      if(!id(ota_installing)&&!id(ota_checking)&&!id(files_session_active)&&!cydquiz::busy())
+        id(pixel_fact_request)=cydquiz::request(6,0,1,0);
+  - wait_until:
+      condition:
+        lambda: return id(pixel_fact_request)==0 || !cydquiz::busy();
+      timeout: 5000ms
+  - lambda: |-
+      cydquiz::Record record{};
+      bool ok=cydquiz::take(id(pixel_fact_request),record);
+      if(ok && !id(pixel_progress)[9] && id(pixel_page)->is_showing() && !id(screen_sleeping) && id(pixel_fact_seq)==id(pixel_message_seq))
+        lv_label_set_text(id(pixel_message),record.question);
 - id: pixel_action
   mode: single
   then:
-  - lambda: !lambda |-
-      auto &p=id(pixel_state); const char* m="Hi! I am Pixel.";
-      if(action==0){if(p[4]>=100)m="Pixel is full!";else if(p[1]>0){--p[1];p[4]=std::min<int32_t>(100,p[4]+25);m="Yummy! Thank you!";}else m="Get snacks in the Shop.";}
-      else if(action==1){if(p[5]>=100)m="Pixel is super happy!";else if(p[2]>0){--p[2];p[5]=std::min<int32_t>(100,p[5]+30);p[6]=std::max<int32_t>(0,p[6]-10);m="That was fun!";}else m="Get a toy in the Shop.";}
-      else {p[6]=std::min<int32_t>(100,p[6]+30);m="A cozy little nap!";}
+  - script.stop: pixel_blink
+  - lambda: |-
+      auto &p=id(pixel_state);auto &g=id(pixel_progress);
+      ++id(pixel_message_seq);
+      if(g[9]){
+        if(action==0){
+          g[0]=0;g[1]=0;g[8]=0;g[9]=0;
+          g[3]=0;auto t=id(net_time).now();g[2]=t.is_valid()?int32_t(t.timestamp/60):0;
+          id(pixel_tick_ms)=millis();
+          p[1]=std::max<int32_t>(2,p[1]);p[2]=std::max<int32_t>(1,p[2]);
+          p[4]=p[5]=p[6]=80;
+          lv_label_set_text(id(pixel_message),"Welcome, baby Pixel!");
+        }
+        return;
+      }
+      const char* m="Hi! I am Pixel.";int xp=0;
+      if(action==0){
+        static const char *food[]={"Apples have fiber. Crunch!","Bananas give us energy!","Carrots have vitamin A!","Milk has calcium!","Broccoli has nutrients!","Water keeps us hydrated!"};
+        if(p[4]>=100)m="Pixel is full!";
+        else if(p[1]>0){--p[1];p[4]=std::min<int32_t>(100,p[4]+25);m=food[esphome::random_uint32()%6];xp=5;}
+        else m="Get snacks in the Shop.";
+      }else if(action==1){
+        if(p[5]>=100)m="Pixel is super happy!";
+        else if(p[2]>0){--p[2];p[5]=std::min<int32_t>(100,p[5]+30);p[6]=std::max<int32_t>(0,p[6]-10);m="That was fun!";xp=5;}
+        else m="Get a toy in the Shop.";
+      }else if(action==2){
+        if(p[6]<100){p[6]=std::min<int32_t>(100,p[6]+30);m="A cozy little nap!";xp=3;}
+        else m="Feeling well rested!";
+      }else{
+        static const char *words[]={"Hee hee! That tickles!","Beep boop! High five!","A robot hug!","You are a good friend!"};
+        m=words[esphome::random_uint32()%4];
+        if(p[5]<100){p[5]=std::min<int32_t>(100,p[5]+3);xp=1;}
+      }
+      if(p[4]>10&&p[5]>10)g[8]=0;
+      g[1]=std::min<int32_t>(3000,g[1]+xp);
       lv_label_set_text(id(pixel_message),m);
+      id(pixel_react).execute();
+      if(action==3)id(pixel_fact).execute();
   - script.execute: pet_refresh
   parameters:
     action: int
 - id: pixel_buy
   mode: single
   then:
-  - lambda: !lambda |-
-      auto &p=id(pixel_state); const int prices[]={5,8,15}; const char* m="Not enough coins.";
+  - lambda: |-
+      auto &p=id(pixel_state);auto &g=id(pixel_progress);
+      int cat=id(pixel_shop_category);const char *m="Not enough coins.";
       if(item<0||item>2)return;
-      if(item==2&&p[3])m="You already own this hat.";
-      else if(item<2&&p[item+1]>=99)m="Inventory is full.";
-      else if(p[0]>=prices[item]){p[0]-=prices[item];if(item==2)p[3]=1;else ++p[item+1];m="Purchased!";}
+      if(cat==0 && item<2){
+        int price=item==0?5:8;
+        if(p[item+1]>=99)m="Inventory is full.";
+        else if(p[0]>=price){p[0]-=price;++p[item+1];m="Purchased!";}
+      }else if(cat<2){
+        int n=cat==0?1:item+1;const int prices[]={0,15,18,22};int bit=1<<(n-1);
+        if(g[4]&bit){g[5]=(g[5]==n)?0:n;m=g[5]?"Equipped!":"Removed!";}
+        else if(p[0]>=prices[n]){p[0]-=prices[n];g[4]|=bit;g[5]=n;m="Purchased and equipped!";if(n==1){p[3]=1;g[4]|=8;}}
+      }else{
+        int n=item+1;const int prices[]={0,20,25,30};int bit=1<<n;
+        if(g[6]&bit){g[7]=(g[7]==n)?0:n;m="Room changed!";}
+        else if(p[0]>=prices[n]){p[0]-=prices[n];g[6]|=bit;g[7]=n;m="Room unlocked!";}
+      }
       lv_label_set_text(id(shop_status),m);
   - script.execute: pet_refresh
   parameters:
@@ -5954,6 +6162,8 @@ script:
       for(int i=0;i<5;i++) id(quiz_stats)[i]=0;
       int32_t defaults[]={0,2,1,0,80,80,80};
       for(int i=0;i<7;i++) id(pixel_state)[i]=defaults[i];
+      for(int i=0;i<10;i++)id(pixel_progress)[i]=0;
+      id(pixel_progress)[6]=1;id(pixel_tick_ms)=millis();
   - script.execute: pet_refresh
   - script.execute: parent_refresh
   - lvgl.page.show: parents_page
@@ -6429,15 +6639,15 @@ interval:
           return id(files_session_active) && !cydusb::active && (cydfiles::manager.expired() || !wifi::global_wifi_component->is_connected());
       then:
       - script.execute: files_end_upload
-- interval: 5min
+- interval: 1min
+  then:
+  - script.execute: pixel_age_update
+- interval: 7s
   then:
   - if:
       condition:
-        lambda: !lambda |-
-          return !id(screen_sleeping) && id(pixel_page)->is_showing();
+        lambda: return id(pixel_page)->is_showing() && !id(screen_sleeping) && !id(touch_in_progress) && !id(pixel_react).is_running() && !id(pixel_progress)[9];
       then:
-      - lambda: !lambda |-
-          auto &p=id(pixel_state); for(int i=4;i<7;i++) p[i]=std::max<int32_t>(30,p[i]-5);
-      - script.execute: pet_refresh
+      - script.execute: pixel_blink
 preferences:
   flash_write_interval: 5s

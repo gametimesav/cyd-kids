@@ -353,6 +353,29 @@ inline bool read_jokes(Result &out) {
   out.count=count;joke_cursor=int((out.index+1)%count);
   strcpy(out.bank,"JOKES.TXT");out.status=Status::Ready;return true;
 }
+inline unsigned pet_cursor=0;
+inline bool read_pet(Result &out) {
+  FILE *f=fopen("/sdcard/PET.TXT","rb");
+  if(!f){out.status=errno==ENOENT?Status::NoBank:Status::IO;return false;}
+  if(fseek(f,0,SEEK_END)!=0){fclose(f);out.status=Status::IO;return false;}
+  long size=ftell(f);
+  if(size<=0||size>32768||fseek(f,0,SEEK_SET)!=0){fclose(f);out.status=Status::BadBank;return false;}
+  char line[96],first[96]{};unsigned count=0;bool chosen=false;
+  while(fgets(line,sizeof(line),f)){
+    size_t n=strlen(line);
+    if(n==sizeof(line)-1&&line[n-1]!='\n'){int c;while((c=fgetc(f))!=EOF&&c!='\n'){}continue;}
+    while(n&&(line[n-1]=='\r'||line[n-1]=='\n'))line[--n]=0;
+    if(n>64||!field(line,n+1))continue;
+    if(!count)strcpy(first,line);
+    if(count==pet_cursor){strcpy(out.record.question,line);chosen=true;}
+    ++count;
+  }
+  bool io=ferror(f);fclose(f);
+  if(io||!count){out.status=io?Status::IO:Status::BadBank;return false;}
+  if(!chosen){strcpy(out.record.question,first);pet_cursor=0;}
+  out.index=pet_cursor;out.count=count;pet_cursor=(pet_cursor+1)%count;
+  strcpy(out.bank,"PET.TXT");out.status=Status::Ready;return true;
+}
 inline std::atomic<bool> working{false};
 inline Request pending{};
 inline Result result{};
@@ -380,9 +403,10 @@ inline const char *status_name(Status s) {
 }
 inline void worker(void*) {
   const Request q=pending; Result r{};r.token=q.token;
-  if(cydfiles::sd_fs.mount()==cydfiles::OK) { r.ok=q.kind==5?read_jokes(r):read_pack("/sdcard",q,r); }
+  if(cydfiles::sd_fs.mount()==cydfiles::OK) { r.ok=q.kind==6?read_pet(r):q.kind==5?read_jokes(r):read_pack("/sdcard",q,r); }
   else {r.status=Status::NoCard;mount_failed_at.store(uint32_t(esp_timer_get_time()/1000));mount_failed.store(true);}
   if(r.ok && q.kind==5) ESP_LOGI("cyd_sd","Joke: /JOKES.TXT record=%ld of %d",r.index+1,r.count);
+  else if(r.ok && q.kind==6) ESP_LOGI("cyd_sd","Pet: /PET.TXT record=%ld",r.index+1);
   else if(r.ok) ESP_LOGI("cyd_sd","Question: /PIXEL/%s record=%ld grade=%d level requested=%d",r.bank,r.index,q.grade,q.level);
   else ESP_LOGW("cyd_sd","Question fallback: %s kind=%d grade=%d level=%d",status_name(r.status),q.kind,q.grade,q.level);
   result=r;
@@ -1003,6 +1027,69 @@ inline constexpr Shape shapes_12[]={
 inline constexpr Group group_12={shapes_12,sizeof(shapes_12)/sizeof(Shape),false};
 }
 
+// Pixel Pet: persistent age/care state lives in YAML preferences; art uses the
+// same original flash-resident rounded shapes, with proportional growth.
+namespace cydpet {
+inline int stage(int32_t age){return age>=10080?3:age>=4320?2:age>=1440?1:0;}
+inline const char *stage_name(int32_t age){static const char *names[]={"Baby","Kid","Teen","Adult"};return names[stage(age)];}
+inline int level(int32_t xp){return 1+std::min<int32_t>(99,std::max<int32_t>(0,xp)/30);}
+inline int32_t age_step(int32_t *g,uint32_t uptime_minutes,int32_t epoch_minutes) {
+  // Minutes accumulated before NTP are credited once, including across reboot.
+  int64_t elapsed=uptime_minutes;
+  if(epoch_minutes>0){
+    if(g[2]>0 && epoch_minutes>=g[2])
+      elapsed=std::max<int64_t>(0,int64_t(epoch_minutes)-g[2]-g[3]);
+    g[2]=epoch_minutes;g[3]=0;
+  }else g[3]=std::min<int64_t>(5256000,int64_t(g[3])+uptime_minutes);
+  elapsed=std::min<int64_t>(elapsed,43200); // maximum 30 days catch-up per sync
+  const int32_t before=g[0];
+  g[0]=std::min<int64_t>(5256000,int64_t(std::max<int32_t>(0,before))+elapsed);
+  return g[0]-before;
+}
+inline int growth=0,theme=0,equipped=0;
+inline bool eyes_closed=false,smiling=false,departed=false;
+inline uint32_t theme_color(){static const uint32_t colors[]={0x416483,0x487B73,0x343D70,0x876442};return colors[std::clamp(theme,0,3)];}
+inline void draw(lv_event_t *e){
+  auto *obj=lv_event_get_target_obj(e);auto *layer=lv_event_get_layer(e);
+  if(!obj||!layer)return;
+  lv_area_t origin;lv_obj_get_content_coords(obj,&origin);
+  auto box=[&](int x,int y,int w,int h,int r,uint32_t color){
+    cydart::Shape s{int16_t(x),int16_t(y),int16_t(w),int16_t(h),int16_t(r),color};cydart::rect(layer,origin,s);
+  };
+  for(size_t i=0;i<10;i++){
+    auto s=cydart::shapes_11[i];
+    if(theme==2 && i==2)s.color=0xF5E3AE;
+    if(theme==1 && i>=6)s.color=i==6?0x347151:i==7?0x25553C:0x76BE74;
+    if(theme==3 && i>=6)s.color=i==6?0x8D6338:i==7?0x694827:0xD5A95E;
+    cydart::rect(layer,origin,s);
+  }
+  if(departed){
+    // A calm memorial star over the original scenery, no distressing imagery.
+    box(97,41,20,50,8,0xF5D77A);box(82,56,50,20,8,0xF5D77A);
+    box(101,59,12,12,5,0xFFF1B8);return;
+  }
+  const int scale[]={60,76,89,100};int z=scale[std::clamp(growth,0,3)];
+  auto scaled=[&](int x,int y,int w,int h,int r,uint32_t color){
+    box(107+(x-107)*z/100,106+(y-106)*z/100,std::max(1,w*z/100),std::max(1,h*z/100),r*z/100,color);
+  };
+  for(size_t i=10;i<sizeof(cydart::shapes_11)/sizeof(cydart::Shape);++i){
+    auto s=cydart::shapes_11[i];
+    if(eyes_closed&&(i==19||i==20))continue;
+    if(eyes_closed&&(i==17||i==18)){s.y+=9;s.h=4;s.r=2;}
+    if(smiling&&i==23){s.x=98;s.w=18;s.h=9;}
+    scaled(s.x,s.y,s.w,s.h,s.r,s.color);
+  }
+  if(equipped==1){scaled(85,8,45,11,4,0xF5C95D);scaled(77,17,61,5,2,0xBD7A25);}
+  else if(equipped==2){scaled(91,21,16,13,5,0xF783AF);scaled(107,21,16,13,5,0xF783AF);scaled(104,24,8,7,3,0xFFD0E1);}
+  else if(equipped==3){scaled(104,5,6,22,3,0x487C99);scaled(100,1,14,12,6,0xF5D77A);}
+  // Garden grows alongside Pixel; no bitmap, extra widgets or allocation.
+  if(growth>=1){box(185,81,14,14,3,0xC78A58);box(191,68,3,15,1,0x70C88C);box(181,72,11,6,3,0x8ED4A0);}
+  if(growth>=2)box(193,65,10,6,3,0x8ED4A0);
+  if(growth>=3){box(186,57,13,13,6,0xF5C95D);box(190,61,5,5,2,0xFFF2B5);}
+}
+inline void attach(lv_obj_t *obj){lv_obj_add_event_cb(obj,draw,LV_EVENT_DRAW_MAIN_END,nullptr);}
+}
+
 // Offline reminder is a transient launcher modal; no permanent LVGL widgets.
 namespace cydwifi {
 struct Reminder {
@@ -1325,7 +1412,7 @@ inline bool exists(const char *p){struct stat s{};return ::stat(p,&s)==0;}
 inline bool regular(const char *p){struct stat s{};return ::stat(p,&s)==0&&S_ISREG(s.st_mode);}
 inline bool ensure_dir(const char *p){struct stat s{};if(::stat(p,&s)==0)return S_ISDIR(s.st_mode);return ::mkdir(p,0777)==0;}
 inline bool name_ok(const char *s){
-  if(!strcmp(s,"PIXEL.PIX")||!strcmp(s,"PACKINFO.JSON")||!strcmp(s,"JOKES.TXT"))return true;
+  if(!strcmp(s,"PIXEL.PIX")||!strcmp(s,"PACKINFO.JSON")||!strcmp(s,"JOKES.TXT")||!strcmp(s,"PET.TXT"))return true;
   return strlen(s)==9&&s[0]=='P'&&s[1]>='0'&&s[1]<='1'&&s[2]>='0'&&s[2]<='9'&&
     (s[1]=='0'||s[2]<='8')&&s[3]>='0'&&s[3]<='5'&&(s[4]=='1'||s[4]=='2'||s[4]=='4')&&!strcmp(s+5,".BIN");
 }
@@ -1344,12 +1431,12 @@ inline void stop(){
 }
 inline void fail(const char *s){discard();reply(s);}
 inline void open_file(const char *name,unsigned size,unsigned checksum,unsigned replace){
-  if(file||!name_ok(name)||!size||size>2000000u||replace>1||(!strcmp(name,"PIXEL.PIX")?(size!=4612&&size>180):(!strcmp(name,"PACKINFO.JSON")?size>4096:(!strcmp(name,"JOKES.TXT")?size>32768:size%256!=0)))){
+  if(file||!name_ok(name)||!size||size>2000000u||replace>1||(!strcmp(name,"PIXEL.PIX")?(size!=4612&&size>180):(!strcmp(name,"PACKINFO.JSON")?size>4096:((!strcmp(name,"JOKES.TXT")||!strcmp(name,"PET.TXT"))?size>32768:size%256!=0)))){
     reply("ERR invalid-file");return;
   }
   if(!card_ok()){reply("ERR no-card");return;}
   const char *dir="/sdcard/PIXEL";
-  if(!strcmp(name,"PACKINFO.JSON")||!strcmp(name,"JOKES.TXT"))dir="/sdcard";
+  if(!strcmp(name,"PACKINFO.JSON")||!strcmp(name,"JOKES.TXT")||!strcmp(name,"PET.TXT"))dir="/sdcard";
   else if(!ensure_dir(dir)){reply("ERR mkdir");return;}
   if(!strcmp(name,"PIXEL.PIX")){dir="/sdcard/PIXEL/GFX";if(!ensure_dir(dir)){reply("ERR mkdir");return;}}
   snprintf(target,sizeof(target),"%s/%s",dir,name);
