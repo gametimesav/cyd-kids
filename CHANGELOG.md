@@ -2,6 +2,8 @@
 
 ## v1.2.31
 
+- Fix ESP-IDF toolchain compile failure in registration-code hashing: use a bounded fixed-length SHA-256 fingerprint with no unavailable Mbed TLS header. Device code format and server authentication remain unchanged.
+
 - Add optional parent-enabled private Cloudflare check-in at cyd-monitor.gametimesav.workers.dev. Show neutral device code, local status and last report; enable/pause, Check now and hold-to-reset controls. Device hashes match the dashboard enrollment scheme. No child data or network identifiers transmitted.
 - Report once every 24 hours after success; retry pending/failed reports after 4 hours only when Wi-Fi is connected. Use the existing low-memory maintenance restart rather than concurrent TLS with LVGL. OTA remains on its separate six-hour schedule, takes precedence, and stays independent of monitoring.
 - Update Cloudflare Worker to mark a device overdue after 25 hours (redeploy Worker separately).
