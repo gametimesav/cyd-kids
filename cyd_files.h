@@ -452,7 +452,7 @@ inline bool take_joke(uint32_t token,Record &out,int &index,int &count){
 
 
 // CYD Kids maintenance updater, adapted from Pixel Pet.
-// No UI components, monitor requests, or application globals are used in this path.
+// Runs without UI components or application globals.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -470,6 +470,109 @@ inline bool take_joke(uint32_t token,Record &out,int &index,int &count){
 #include "esphome/components/json/json_util.h"
 #include "esphome/components/md5/md5.h"
 #include "esphome/components/safe_mode/safe_mode.h"
+
+// Optional private reporting, independent of the OTA preference and credentials.
+#include <mbedtls/sha256.h>
+namespace cydmonitor {
+static constexpr uint32_t KEY=0x43594D31UL, MAGIC=0x43594D32UL;
+static constexpr uint32_t PERIOD=86400UL, RETRY=14400UL;
+enum Result : uint32_t { NONE=0, WAITING=1, OK=2, REJECTED=3, FAILED=4 };
+struct Record {
+  uint32_t magic, enabled, registered, pending, last_attempt, last_success, result;
+  char token[65], version[24];
+};
+inline auto &pref() {
+  static auto p=esphome::global_preferences->make_preference<Record>(KEY,true);
+  return p;
+}
+inline Record read() {
+  Record r{};
+  if(!pref().load(&r)||r.magic!=MAGIC||r.token[64]!=0||r.version[23]!=0) {r={};r.magic=MAGIC;}
+  return r;
+}
+inline bool save(const Record &r) {return pref().save(&r)&&esphome::global_preferences->sync();}
+inline bool has_token(const Record &r) {return strlen(r.token)==64;}
+inline void normal_boot(){auto r=read();if(r.pending){r.pending=0;save(r);}}
+inline bool enable(bool wifi_connected) {
+  auto r=read();if(r.result==REJECTED)return false;
+  if(!has_token(r)){
+    if(!wifi_connected)return false; // Wi-Fi enables the hardware RNG entropy source.
+    uint8_t bytes[32];esp_fill_random(bytes,sizeof(bytes));
+    const char digits[]="0123456789abcdef";
+    for(unsigned i=0;i<sizeof(bytes);i++){r.token[2*i]=digits[bytes[i]>>4];r.token[2*i+1]=digits[bytes[i]&15];}
+    r.token[64]=0;r.registered=0;r.last_success=0;r.last_attempt=0;r.result=NONE;r.version[0]=0;
+  }
+  r.enabled=1;r.pending=0;r.last_attempt=0;
+  return save(r);
+}
+inline bool stop(){auto r=read();r.enabled=0;r.pending=0;return save(r);}
+inline bool reset(){auto r=read();if(r.enabled)return false;Record clean{};clean.magic=MAGIC;return save(clean);}
+inline std::string code(const Record &r) {
+  if(!has_token(r))return "Not registered";
+  uint8_t digest[32];if(mbedtls_sha256(reinterpret_cast<const unsigned char*>(r.token),64,digest,0)!=0)return "Unavailable";
+  char out[17];snprintf(out,sizeof(out),"CYD-%02X%02X%02X%02X%02X%02X",digest[0],digest[1],digest[2],digest[3],digest[4],digest[5]);
+  return out;
+}
+inline bool due(const Record &r,uint32_t now,bool manual,bool cold,const char *version) {
+  if(!r.enabled||!has_token(r)||r.result==REJECTED||r.pending||!now)return false;
+  if(r.last_attempt && (now<r.last_attempt || now-r.last_attempt<(manual?15UL:RETRY)))return false;
+  if(manual||!r.last_success||r.result!=OK)return true;
+  return now>=r.last_success&&now-r.last_success>=PERIOD;
+}
+inline bool request(uint32_t now,bool manual,bool cold,const char *version) {
+  auto r=read();if(!due(r,now,manual,cold,version))return false;
+  r.pending=1;r.last_attempt=now;return save(r);
+}
+inline bool take(Record &r){
+  r=read();if(!r.pending||!r.enabled||!has_token(r))return false;
+  r.pending=0;r.result=FAILED;return save(r);
+}
+inline int post(const char *base,const char *path,const char *token,const char *body) {
+  char url[160],auth[72];
+  if(strncmp(base,"https://",8)!=0)return -1;
+  int n=snprintf(url,sizeof(url),"%s%s",base,path);if(n<0||size_t(n)>=sizeof(url))return -1;
+  snprintf(auth,sizeof(auth),"Bearer %s",token);
+  esp_http_client_config_t c{};c.url=url;c.timeout_ms=8000;c.buffer_size=512;c.buffer_size_tx=512;
+  c.crt_bundle_attach=esp_crt_bundle_attach;c.skip_cert_common_name_check=false;c.disable_auto_redirect=true;c.keep_alive_enable=false;
+  auto h=esp_http_client_init(&c);if(!h)return -1;
+  esp_http_client_set_method(h,HTTP_METHOD_POST);
+  esp_http_client_set_header(h,"Content-Type","application/json");
+  esp_http_client_set_header(h,"Authorization",auth);
+  esp_http_client_set_header(h,"Connection","close");
+  esp_http_client_set_post_field(h,body,strlen(body));
+  esphome::App.feed_wdt();
+  int rc=esp_http_client_perform(h)==ESP_OK?esp_http_client_get_status_code(h):-1;
+  esp_http_client_cleanup(h);
+  esphome::App.feed_wdt();
+  return rc;
+}
+inline void report(Record &r,const char *base,const char *version,const char *board,uint32_t now) {
+  if(!r.registered) {
+    int rc=post(base,"/api/enroll",r.token,"{}");
+    ESP_LOGI("cyd_monitor","Enrollment HTTP %d",rc);
+    if(rc==202){r.result=WAITING;save(r);return;}
+    if(rc==403){r.enabled=0;r.result=REJECTED;save(r);return;}
+    if(rc!=200){r.result=FAILED;save(r);return;}
+    r.registered=1;
+    if(!save(r))return;
+  }
+  char body[112];snprintf(body,sizeof(body),"{\"firmware\":\"%s\",\"board\":\"%s\"}",version,board);
+  const int rc=post(base,"/api/checkin",r.token,body);
+  ESP_LOGI("cyd_monitor","Check-in HTTP %d",rc);
+  if(rc==200){r.result=OK;r.last_success=now;snprintf(r.version,sizeof(r.version),"%s",version);}
+  else if(rc==401){r.enabled=0;r.result=REJECTED;}
+  else r.result=FAILED;
+  save(r);
+}
+inline const char *status(const Record &r) {
+  if(r.result==REJECTED)return "Revoked - hold Reset";
+  if(!r.enabled)return has_token(r)?"Paused":"OFF - opt in";
+  if(r.result==WAITING)return "Awaiting dashboard approval";
+  if(r.result==OK)return "Checked in";
+  if(r.result==FAILED)return "Retry pending";
+  return "Ready to register";
+}
+}
 
 namespace cydmaintenance {
 static constexpr uint32_t KEY = 0x43594D01UL;
@@ -685,12 +788,17 @@ inline bool install(const Target &target,uint32_t start) {
   ESP_LOGI(TAG,"Image verified; new boot partition selected");
   return true;
 }
-inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const char *source,const char *base,const char *variant) {
+inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const char *source,const char *base,const char *variant,const char *monitor_base) {
   auto r=read_record();
-  if(!r.pending) { ESP_LOGW(TAG,"Ordinary Safe Mode; no maintenance job"); return; }
+  cydmonitor::Record monitor{};
+  const bool report_requested=cydmonitor::take(monitor);
+  const bool ota_requested=r.pending;
+  if(!ota_requested && !report_requested) { ESP_LOGW(TAG,"Ordinary Safe Mode; no maintenance job"); return; }
   // Consume before networking. A crash or power loss cannot replay this job on every boot.
-  r.pending=0; r.result=1;
-  if(!save_record(r)) { ESP_LOGE(TAG,"Cannot consume request; leaving Safe Mode recovery active"); return; }
+  if(ota_requested) {
+    r.pending=0; r.result=1;
+    if(!save_record(r)) { ESP_LOGE(TAG,"Cannot consume request; leaving Safe Mode recovery active"); return; }
+  }
   const uint32_t start=esphome::millis();
   memory("Maintenance boot (no LVGL)");
   if (!wifi) { ESP_LOGE(TAG,"Wi-Fi component missing"); esphome::App.safe_reboot(); return; }
@@ -700,7 +808,7 @@ inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const cha
     esphome::delay(10);
   }
   const uint32_t now=epoch_now();
-  if(wifi->is_connected()&&now&&now+120U>=r.requested&&now<=r.requested+600U) {
+  if(ota_requested && wifi->is_connected()&&now&&now+120U>=r.requested&&now<=r.requested+600U) {
     memory("Wi-Fi ready; before manifest");
     Target t;
     if(manifest(source,base,variant,t,start)) {
@@ -708,13 +816,19 @@ inline void run(esphome::wifi::WiFiComponent *wifi,const char *current,const cha
       if(!newer(t.version,current)) { r.result=2; ESP_LOGI(TAG,"No newer firmware; returning to normal mode"); }
       else if(install(t,start)) r.result=3;
     } else ESP_LOGW(TAG,"Manifest failed; retaining current firmware");
-  } else ESP_LOGW(TAG,"Wi-Fi or retained clock not ready; returning to normal mode");
+  } else if(ota_requested) ESP_LOGW(TAG,"Wi-Fi or retained clock not ready; returning to normal mode");
+  // OTA takes priority. After installing a new version, report that version on the next normal boot.
+  if(report_requested && wifi->is_connected() && now && ( !ota_requested || r.result!=3 ) && !expired(start))
+    cydmonitor::report(monitor,monitor_base,current,variant,epoch_now());
+  else if(report_requested && ota_requested && r.result==3) {monitor.last_attempt=0;cydmonitor::save(monitor);}
   // No lockout after a successful install or a valid no-update response.
   // A failed attempt waits five minutes from completion (or request if clock unavailable).
   const uint32_t finished=epoch_now();
-  r.next_allowed = r.result==1 ? (finished ? finished : r.requested)+RETRY_SEC : 0U;
-  if(finished) r.requested=finished;
-  if(!save_record(r)) ESP_LOGW(TAG,"Could not save result; attempt retry already persisted");
+  if(ota_requested) {
+    r.next_allowed = r.result==1 ? (finished ? finished : r.requested)+RETRY_SEC : 0U;
+    if(finished) r.requested=finished;
+    if(!save_record(r)) ESP_LOGW(TAG,"Could not save result; attempt retry already persisted");
+  }
   memory("Maintenance complete");
   ESP_LOGI(TAG,"Maintenance result=%lu; rebooting",(unsigned long)r.result);
   esphome::App.safe_reboot();
@@ -1515,3 +1629,4 @@ inline void poll(uint32_t now){
   }
 }
 }
+

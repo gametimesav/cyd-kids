@@ -1,7 +1,7 @@
 # CYD Kids Check-in Monitor
 
 Separate from the existing Pixel Pet monitor. Cloudflare Workers + D1, no GitHub Pages dependency.
-The firmware is not connected until a subsequent firmware release sets its monitor endpoint and adds the opt-in parent controls.
+Firmware v1.2.31 connects to https://cyd-monitor.gametimesav.workers.dev/ when parents enable monitoring. Redeploy the updated Worker to refresh the 25-hour overdue threshold.
 
 ## Set up on Cloudflare
 
@@ -20,9 +20,10 @@ The firmware is not connected until a subsequent firmware release sets its monit
 - POST `/api/enroll`, bearer token is the hex string. Body: `{}`. Returns 202 pending, 200 approved, 403 revoked, 429 pending queue full.
 - POST `/api/checkin` using the same bearer token and JSON e.g. `{"firmware":"1.2.30","board":"ili9341-battery"}`. Returns 200 for approved token, 401 otherwise.
 - Valid board identifiers: ili9341, ili9341-battery, ili9342, st7789. Board is optional.
-- Check on connection/startup and every 6 hours. Retry failure after 5 minutes; defer while OTA, SD transfer or low memory. Parent can stop reports or reset registration. Keep OTA independent.
-- Dashboard marks last reports over 7 hours old overdue. No location or household information is requested. Cloudflare may separately process request metadata in its infrastructure; avoid enabling unnecessary request logging.
+- Check only when Wi-Fi is connected, once every 24 hours after success. Retry failure or pending approval after 4 hours; defer while OTA, SD transfer or low memory. Parent can stop reports or reset registration. Keep OTA independent.
+- Dashboard marks last reports over 25 hours old overdue. No location or household information is requested. Cloudflare may separately process request metadata in its infrastructure; avoid enabling unnecessary request logging.
 - Only approve a code you recognize on the physical device. Pending entries expire after 24 hours; pending queue capped at 100. For larger deployments, add Cloudflare rate limiting to the API and dashboard. A revoked token is not re-approved.
 - Local test: Node 22+ `node cloudflare-monitor-test.mjs` (uses an in-memory SQLite adapter, not actual Cloudflare deployment).
 
 This Worker does not install, update or control devices remotely.
+

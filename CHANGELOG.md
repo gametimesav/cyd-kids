@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.31
+
+- Add optional parent-enabled private Cloudflare check-in at cyd-monitor.gametimesav.workers.dev. Show neutral device code, local status and last report; enable/pause, Check now and hold-to-reset controls. Device hashes match the dashboard enrollment scheme. No child data or network identifiers transmitted.
+- Report once every 24 hours after success; retry pending/failed reports after 4 hours only when Wi-Fi is connected. Use the existing low-memory maintenance restart rather than concurrent TLS with LVGL. OTA remains on its separate six-hour schedule, takes precedence, and stays independent of monitoring.
+- Update Cloudflare Worker to mark a device overdue after 25 hours (redeploy Worker separately).
+
 ## v1.2.30
 
 - Bring over Pixel Pet care reactions, blinking, food facts, accessories and room themes. Add time-based Baby/Kid/Teen/Adult growth, saved age/experience, garden growth, gradual needs decay, 48 hours of critical neglect before death, and an Adopt button that retains existing purchases and coins. Keep original built-in shape artwork and existing coin balance.
@@ -239,3 +245,4 @@
 
 ## v1.0
 - Initial standalone CYD firmware with LVGL.
+

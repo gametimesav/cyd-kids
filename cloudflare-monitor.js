@@ -38,7 +38,7 @@ function status(row, now) {
   if(row.state==="pending")return ["Pending approval","pending"];
   if(row.state==="revoked")return ["Revoked","revoked"];
   if(row.last_seen==null)return ["Awaiting first report","pending"];
-  return now-row.last_seen<=7*HOUR?["Checked in","good"]:["Overdue","late"];
+  return now-row.last_seen<=25*HOUR?["Checked in","good"]:["Overdue","late"];
 }
 function page(rows, now) {
   const count={good:0,late:0,pending:0,revoked:0};
@@ -55,7 +55,7 @@ function page(rows, now) {
   <style>
   *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:36px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{display:flex;gap:13px;align-items:center}.logo{background:#19396d;color:white;font-weight:800;letter-spacing:-1px;border-radius:14px;padding:13px;font-size:22px}h1{font-size:25px;margin:0}p{margin:4px 0;color:#56647a}a,button{font:inherit;font-weight:600;background:#244d91;color:white;text-decoration:none;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}a:hover,button:hover{background:#183a70}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.stat,.panel{background:white;border:1px solid #e0e5ef;border-radius:12px;box-shadow:0 3px 9px #132c4c08}.stat{padding:20px}.stat span{color:#56647a}.stat strong{display:block;font-size:32px;margin-top:7px}.good{color:#13734b}.late{color:#ac4918}.pending{color:#86610c}.revoked{color:#5f6673}.panel{overflow:hidden}.panel-head{padding:20px}.panel h2{font-size:19px;margin:0 0 7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{border-top:1px solid #e8ebf2;padding:15px 16px}th{font-size:12px;color:#58677b;background:#fafbfe}td small{display:block;color:#657389;margin-top:4px;font-size:11px}.pill{border-radius:24px;padding:5px 10px;font-size:12px;font-weight:650;background:#f0f2f5}.pill.good{background:#e4f6ed}.pill.late{background:#fff0e5}.pill.pending{background:#fff6da}form{display:flex;gap:6px}.quiet{background:#eef1f5;color:#34465d}.quiet:hover{background:#e0e5ed}.empty{padding:52px 20px;text-align:center;color:#657389}footer{margin:20px 0;color:#56647a;font-size:13px;line-height:1.6}@media(max-width:650px){main{padding:22px 15px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:15px}h1{font-size:21px}}
   </style><main><header><div class="brand"><div class="logo">CK</div><div><h1>CYD Kids Device Monitor</h1><p>Private device check-ins</p></div></div><a href="/">Refresh</a></header>
-  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 6 hours · Overdue after 7 hours since last report</p><p>Approve only a device code shown on a CYD you are setting up.</p></div>
+  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 24 hours · Overdue after 25 hours since last report</p><p>Approve only a device code shown on a CYD you are setting up.</p></div>
   ${rows.length?'<div class="scroll"><table><thead><tr><th>DEVICE CODE</th><th>STATUS</th><th>FIRMWARE</th><th>BOARD</th><th>LAST REPORT</th><th>ACTIONS</th></tr></thead><tbody>'+tr+'</tbody></table></div>':'<div class="empty"><b>No devices registered yet</b><p>After the CYD firmware is configured, enable monitoring in Parents and approve its device code here.</p></div>'}</section>
   <footer>Page refreshed ${esc(iso(now))}. This dashboard stores a hashed installation token, firmware, board type, registration and check-in times. No child names, learning activity, location, Wi-Fi credentials or MAC addresses are collected by this application. Overdue means no recent report, not necessarily a device fault.</footer></main></html>`;
 }
@@ -115,3 +115,4 @@ async function handle(request, env) {
   return reply(page(results,now),200,{"Content-Type":"text/html; charset=utf-8"});
 }
 export default {async fetch(request,env){try{return await handle(request,env);}catch{return reply("Service temporarily unavailable. Check database configuration.",503);}}};
+

@@ -1,7 +1,8 @@
 # CYD Kids v1.2.30 | Growing Pixel Pet
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.30
+  firmware_version: 1.2.31
+  monitor_base: https://cyd-monitor.gametimesav.workers.dev
   idle_lock_ms: '45000'
   update_idle_ms: '10000'
   ota_variant: st7789
@@ -23,6 +24,7 @@ esphome:
     then:
     - lambda: |-
         cydmaintenance::normal_boot();
+        cydmonitor::normal_boot();
         // Only a real power-on arms a startup check. Recovery uses software reboot.
         id(ota_startup_pending)=esp_reset_reason()==ESP_RST_POWERON;
         ESP_LOGI("cyd_ota","Cold-start check pending=%d",int(id(ota_startup_pending)));
@@ -130,7 +132,7 @@ safe_mode:
     - lambda: |-
         cydmaintenance::run(wifi::global_wifi_component, "${firmware_version}",
           "https://gametimesav.github.io/cyd-kids/${ota_variant}.ota.json",
-          "https://gametimesav.github.io/cyd-kids/", "${ota_variant}");
+          "https://gametimesav.github.io/cyd-kids/", "${ota_variant}", "${monitor_base}");
 button:
 - platform: restart
   id: cyd_restart
@@ -300,6 +302,10 @@ light:
   initial_state:
     brightness: 80%
 globals:
+- id: monitor_manual_pending
+  type: bool
+  restore_value: false
+  initial_value: 'false'
 - id: battery_monitor_enabled
   type: bool
   restore_value: true
@@ -3742,33 +3748,82 @@ lvgl:
         id: parent_monitor_text
         text: "Device status"
         x: 12
-        y: 62
+        y: 52
         width: 216
-        height: 200
+        height: 108
         text_color: 0xF5F8FC
+        text_font: montserrat_12
+        long_mode: WRAP
+        clickable: false
+    - label:
+        id: monitor_status_text
+        text: "Cloud reporting OFF"
+        x: 12
+        y: 161
+        width: 216
+        height: 68
+        text_color: 0xA8D5FF
         text_font: montserrat_14
         long_mode: WRAP
         clickable: false
     - button:
         x: 12
-        y: 270
-        width: 216
-        height: 42
+        y: 235
+        width: 105
+        height: 35
         bg_color: 0x315B80
-        border_width: 0
         radius: 10
+        border_width: 0
         pad_all: 0
-        scrollable: false
         on_click:
+        - lambda: |-
+            auto r=cydmonitor::read();
+            if(r.enabled){cydmonitor::stop();id(monitor_manual_pending)=false;}
+            else if(cydmonitor::enable(wifi::global_wifi_component->is_connected()))id(monitor_manual_pending)=true;
         - script.execute: parent_refresh
         widgets:
         - label:
-            text: "Refresh"
-            width: 212
+            id: monitor_toggle_label
+            text: "Enable"
             align: CENTER
-            text_align: CENTER
             text_font: montserrat_14
-            text_color: 0xF5F8FC
+            clickable: false
+    - button:
+        x: 123
+        y: 235
+        width: 105
+        height: 35
+        bg_color: 0x315B80
+        radius: 10
+        border_width: 0
+        pad_all: 0
+        on_click:
+        - lambda: if(cydmonitor::read().enabled)id(monitor_manual_pending)=true;
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            text: "Check now"
+            align: CENTER
+            text_font: montserrat_14
+            clickable: false
+    - button:
+        x: 12
+        y: 276
+        width: 216
+        height: 35
+        bg_color: 0x315B80
+        radius: 10
+        border_width: 0
+        pad_all: 0
+        on_long_press:
+        - lambda: |-
+            if(cydmonitor::reset())id(monitor_manual_pending)=false;
+        - script.execute: parent_refresh
+        widgets:
+        - label:
+            text: "Pause, then hold to reset"
+            align: CENTER
+            text_font: montserrat_12
             clickable: false
   - id: ota_busy_page
     bg_color: 0x111D2D
@@ -3777,6 +3832,7 @@ lvgl:
     scrollable: false
     widgets:
     - label:
+        id: maintenance_title
         text: Software update
         x: 10
         y: 77
@@ -3785,6 +3841,7 @@ lvgl:
         text_font: montserrat_20
         text_color: 0xF5F8FC
     - label:
+        id: maintenance_detail
         text: Checking / installing
         x: 10
         y: 145
@@ -5775,6 +5832,10 @@ script:
       }
       id(ota_failed)=false; id(ota_installing)=true;
       id(ota_startup_pending)=false;
+      if (wifi::global_wifi_component->is_connected() && cydmonitor::request(cydmaintenance::epoch_now(),false,false,"${firmware_version}"))
+        id(monitor_manual_pending)=false;
+      lv_label_set_text(id(maintenance_title),"Software update");
+      lv_label_set_text(id(maintenance_detail),"Checking / installing");
   - if:
       condition:
         lambda: return id(ota_installing);
@@ -5786,6 +5847,38 @@ script:
       - lambda: |-
           cydmaintenance::memory("Before maintenance restart");
           id(cyd_safe_mode).restart_in_safe_mode();
+- id: monitor_check
+  mode: single
+  then:
+  - if:
+      condition:
+        lambda: |-
+          if(id(ota_installing)||id(ota_checking)||id(touch_in_progress)||id(touch_cal_active)||
+             id(files_session_active)||id(quiz_loading)||cydquiz::busy()||cydwifi::picker.connecting()||
+             !wifi::global_wifi_component->is_connected()||!id(net_time).now().is_valid())return false;
+          const bool idle=(id(home_page)->is_showing()||id(lock_page)->is_showing()||id(screen_sleeping)) &&
+            uint32_t(millis()-id(last_activity_ms))>=10000UL;
+          const bool manual=id(monitor_manual_pending)&&id(parent_monitor_page)->is_showing();
+          if(!manual&&!idle)return false;
+          auto r=cydmonitor::read();
+          return cydmonitor::due(r,cydmaintenance::epoch_now(),manual,false,"${firmware_version}");
+      then:
+      - lambda: |-
+          const bool manual=id(monitor_manual_pending)&&id(parent_monitor_page)->is_showing();
+          if(!esphome::global_preferences->sync() ||
+             !cydmonitor::request(cydmaintenance::epoch_now(),manual,false,"${firmware_version}"))return;
+          id(monitor_manual_pending)=false;id(ota_installing)=true;
+          lv_label_set_text(id(maintenance_title),"Device check-in");
+          lv_label_set_text(id(maintenance_detail),"Brief restart");
+      - if:
+          condition:
+            lambda: return id(ota_installing);
+          then:
+          - script.stop: screen_sleep
+          - script.execute: screen_wake
+          - lvgl.page.show: ota_busy_page
+          - delay: 1s
+          - lambda: id(cyd_safe_mode).restart_in_safe_mode();
 - id: touch_unlock
   mode: single
   then:
@@ -6147,7 +6240,7 @@ script:
       if(weak>=0) snprintf(b,sizeof(b),"Practice: %s\nFirst-try accuracy",names[weak]);
       else snprintf(b,sizeof(b),"Play more for suggestions\nFirst-try accuracy");
       lv_label_set_text(id(parent_report_tip),b);
-      snprintf(b,sizeof(b),"Firmware: ${firmware_version}\nBoard: ${ota_variant}\nWi-Fi: %s\nBattery: %s\nSD: %s\nFree RAM: %u KB\nMinimum: %u KB\nLargest block: %u KB",
+      snprintf(b,sizeof(b),"FW: ${firmware_version} | ${ota_variant}\nWi-Fi: %s | Battery: %s\nSD: %s\nRAM: %u KB (min %u)\nLargest block: %u KB",
         wifi::global_wifi_component->is_connected()?"Connected":"Offline",
         id(battery_percent)>=0?(std::to_string(id(battery_percent))+"%").c_str():"Not detected",
         cydquiz::busy()?"Reading":cydquiz::status_name(cydquiz::last_status),
@@ -6155,6 +6248,20 @@ script:
         unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)/1024),
         unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)/1024));
       lv_label_set_text(id(parent_monitor_text),b);
+      const auto monitor=cydmonitor::read();
+      const auto code=cydmonitor::code(monitor);
+      const char *state=cydmonitor::status(monitor);
+      if(id(monitor_manual_pending)&&monitor.enabled)state="Check requested";
+      else if(!monitor.enabled&&!cydmonitor::has_token(monitor)&&!wifi::global_wifi_component->is_connected())state="Connect Wi-Fi to enable";
+      char last[32]="Never";
+      if(monitor.last_success){
+        const time_t ts=monitor.last_success;
+        struct tm local{};
+        if(localtime_r(&ts,&local))strftime(last,sizeof(last),"%b %d %H:%M",&local);
+      }
+      snprintf(b,sizeof(b),"%s\n%s\nLast: %s\nDaily | FW + board only",state,code.c_str(),last);
+      lv_label_set_text(id(monitor_status_text),b);
+      lv_label_set_text(id(monitor_toggle_label),monitor.enabled?"Pause":"Enable");
 - id: parent_reset
   then:
   - lambda: |-
@@ -6504,6 +6611,7 @@ interval:
 - interval: 5s
   then:
   - script.execute: ota_check
+  - script.execute: monitor_check
 - interval: 1s
   then:
   - lambda: |-
@@ -6651,3 +6759,4 @@ interval:
       - script.execute: pixel_blink
 preferences:
   flash_write_interval: 5s
+

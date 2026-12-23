@@ -26,10 +26,11 @@ assert.equal((await post("/api/checkin",{firmware:"1.2.30<script>",board:"ili934
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,200);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341",x:"x".repeat(1500)})).status,413);
 r=await request("/",{headers:{Authorization:auth}});let html=await r.text();assert.match(html,/1\.2\.30/);assert.match(html,/Checked in/);assert(!html.includes(token));
-db.prepare("UPDATE devices SET last_seen=?").run(Date.now()-8*3600000);
+db.prepare("UPDATE devices SET last_seen=?").run(Date.now()-26*3600000);
 r=await request("/",{headers:{Authorization:auth}});assert.match(await r.text(),/pill late">Overdue/);
 assert.equal((await action("revoke")).status,303);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30"})).status,401);
 assert.equal((await post("/api/enroll",{})).status,403);
 assert.equal((await action("approve")).status,303);assert.equal((await post("/api/enroll",{})).status,403);
 console.log("PASS: authentication, idempotent enrollment, approval, CSRF, validated check-in, stale reporting, revocation");
+

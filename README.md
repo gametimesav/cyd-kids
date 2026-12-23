@@ -8,11 +8,17 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.30
+## Current version: 1.2.31
 
 All display variants default to Medium touch threshold (200). All variants use 10 ms polling, a 10 ms LVGL pointer timer and immediate delivery of detected press/release edges. The application loop targets 8 ms awake and returns to 16 ms during screen sleep. The pressure filter, calibration, rotation and conservative LCD SPI rate are unchanged. The tap test counts accepted clicks. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
+
+## Optional private device check-ins (v1.2.31)
+
+Parents → Device monitor shows local diagnostics, a neutral registration code, status, and last report. Cloud reporting is **off by default**. Connect Wi-Fi and tap Enable, then approve the matching code at [CYD Kids device monitor](https://cyd-monitor.gametimesav.workers.dev/). Check now requests an immediate report; Pause stops reports. While paused, hold Reset to clear the local registration (revoke the old code on the dashboard separately). Parent controls stay behind the existing PIN.
+
+Only the random installation credential, firmware version and board type are sent over verified HTTPS. The Worker stores the credential hash and timestamps, not child names, learning statistics, locations or Wi-Fi information. Reports are due once every 24 hours after a success, retry after 4 hours on failure or pending approval, and can be requested manually. All reports require connected Wi-Fi; time offline does not consume a retry. Reports run in the existing low-memory maintenance boot when idle, including screen sleep; they can cause a brief restart. OTA keeps its separate six-hour schedule and takes priority. The Cloudflare Worker must use the updated 25-hour overdue threshold ([setup](cloudflare-monitor-setup.md)).
 
 ## Optional physical Home button (ILI934x only)
 
@@ -143,3 +149,4 @@ No artwork upload is needed. The installer skips the legacy sprite and transfers
 ### Wi-Fi reminders (v1.2.23)
 
 The first check runs one minute after boot, then every three hours using uptime rather than network time. If Wi-Fi is disconnected, a dismissible reminder appears on the next awake launcher visit. Later dismisses it until the next scheduled check; Parents opens the existing PIN screen. Reconnection clears the reminder. Learning, games, sleep and automatic OTA remain unchanged.
+
