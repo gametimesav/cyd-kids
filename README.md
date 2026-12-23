@@ -8,7 +8,7 @@
 
 Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## Current version: 1.2.27
+## Current version: 1.2.28
 
 All display variants default to Medium touch threshold (200). ILI934x uses 15 ms polling; ST7789 uses 20 ms polling. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -16,9 +16,9 @@ Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Pare
 
 ## Optional physical Home button (ILI934x only)
 
-For ILI9341, ILI9341-battery and ILI9342 firmware profiles, use a normally-open momentary pushbutton between **GPIO27 and GND**. The firmware uses the ESP32's internal pull-up and a 35 ms debounce in both directions. On the standard CYD, GPIO27 is on the CN1 extension connector. On the E32R28T battery board, GPIO27 is labeled SPI_CS on the SPI connector; get ground from the extended IO connector. Verify the markings and board schematic before wiring. Disconnect USB and battery during assembly, and never connect the button to 5 V or BAT+.
+For ILI9341, ILI9341-battery and ILI9342 firmware profiles, use a normally-open momentary pushbutton between **GPIO27 and GND**. The firmware uses the ESP32's internal pull-up. From v1.2.28, interrupt-based pulse capture retains a short press even when the UI loop is busy. A 12 ms pulse filter and 150 ms duplicate suppression reject contact bounce. On the standard CYD, GPIO27 is on the CN1 extension connector. On the E32R28T battery board, GPIO27 is labeled SPI_CS on the SPI connector; get ground from the extended IO connector. Verify the markings and board schematic before wiring. Disconnect USB and battery during assembly, and never connect the button to 5 V or BAT+.
 
-A short press wakes the screen and returns to the launcher, including from a parent settings page; access to Parents still requires the PIN. A held button does not repeat. Presses during firmware updates, touch calibration, a touchscreen press, or an active SD upload are ignored. The ST7789 profile does not configure this button. GPIO27 must not be shared with another external SPI peripheral using it as chip select. Physical testing on each board revision is required.
+A short press wakes the screen and returns to the launcher, including from a parent settings page; access to Parents still requires the PIN. A held button does not repeat. Presses during firmware updates, touch calibration, or an active SD upload are ignored. If a touchscreen tap is finishing, Home waits briefly (up to 500 ms) for release rather than dropping a quick press. If touch remains active, Home is ignored. The ST7789 profile does not configure this button. GPIO27 must not be shared with another external SPI peripheral using it as chip select. Physical testing on each board revision is required.
 
 ## Jokes (v1.2.27)
 

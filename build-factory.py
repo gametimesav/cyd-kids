@@ -57,17 +57,30 @@ def build_config(variant, work):
     cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
     if variant in ("ili9341", "ili9342", "ili9341-battery"):
         cfg["substitutions"]["touch_poll_interval"]="15ms"
-        # ILI profiles only: pull GPIO27 low using a normally-open momentary switch.
-        cfg.setdefault("binary_sensor", []).append({
-            "platform": "gpio", "id": "physical_home_button", "internal": True,
+        # ILI profiles only: pulse_meter latches a short GPIO27 press in its ISR.
+        # Unlike delayed_on on a GPIO binary sensor, the total survives if the
+        # button is already released before the application loop can process it.
+        cfg.setdefault("sensor", []).append({
+            "platform": "pulse_meter", "id": "physical_home_button", "internal": True,
             "pin": {"number": "GPIO27", "mode": {"input": True, "pullup": True}, "inverted": True},
-            "filters": [{"delayed_on": "35ms"}, {"delayed_off": "35ms"}],
-            "trigger_on_initial_state": False,
-            "on_press": [{"script.execute": "physical_home"}],
+            "internal_filter": "12ms", "internal_filter_mode": "PULSE",
+            "total": {
+                "id": "physical_home_press_count", "internal": True,
+                "on_value": [{"lambda": Lambda("""if(x<=0 || !id(home_input_ready))return;
+static bool seen=false;
+static uint32_t last=0;
+const uint32_t now=millis();
+if(seen && uint32_t(now-last)<150UL)return;
+seen=true;last=now;
+ESP_LOGI("cyd_home","Button pulse captured (total=%u)",(unsigned)x);
+id(physical_home).execute();""")}],
+            },
         })
     else:
         # ST7789 does not configure GPIO27 or install the Home action.
         cfg["script"] = [entry for entry in cfg["script"] if entry.get("id") != "physical_home"]
+        cfg["globals"] = [entry for entry in cfg["globals"] if entry.get("id") != "home_input_ready"]
+        cfg["esphome"]["on_boot"]["then"] = [entry for entry in cfg["esphome"]["on_boot"]["then"] if str(entry.get("lambda","")) != "id(home_input_ready)=true;"]
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
