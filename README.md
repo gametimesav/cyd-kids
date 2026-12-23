@@ -2,6 +2,8 @@
 
 [Web installer](https://gametimesav.github.io/cyd-kids/) · [Parent Setup Guide](PARENT-SETUP.md)
 
+**Printable parent box insert:** [4 × 4 inch PDF](parent-setup-insert.pdf) · [300 dpi PNG](parent-setup-insert.png). Print at actual size (100%).
+
 **Setting up a child’s device?** Scan this QR code with a phone camera to open the parent guide, including Wi-Fi setup.
 
 [<img src="parent-setup-qr.png" alt="QR code linking to the Parent Setup Guide" width="180">](PARENT-SETUP.md)
@@ -149,4 +151,5 @@ No artwork upload is needed. The installer skips the legacy sprite and transfers
 ### Wi-Fi reminders (v1.2.23)
 
 The first check runs one minute after boot, then every three hours using uptime rather than network time. If Wi-Fi is disconnected, a dismissible reminder appears on the next awake launcher visit. Later dismisses it until the next scheduled check; Parents opens the existing PIN screen. Reconnection clears the reminder. Learning, games, sleep and automatic OTA remain unchanged.
+
 
