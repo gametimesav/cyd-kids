@@ -26,15 +26,15 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <label class="check"><input id="consent" type="checkbox"> <span>I have connected the correct board and am ready to replace its firmware.</span></label>
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">2</span><div>
-<h2>Identify the display</h2><p>Click Start detection, select your board and install the temporary detector. Close the installation dialog when it finishes; we will read the display and test battery/light-sensor wiring. Leave the front of the board exposed to room light for the initial reading. If you know the board, skip this step.</p>
-<div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Start detection</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read manually</button></div>
+<h2>Identify the display</h2><p>Click Start detection, select your board and install the temporary detector. Close the installation dialog when it finishes; we will read the display and test battery/light-sensor wiring. Leave the front of the board exposed to room light for the initial reading. For the 4-inch E32R40T, skip this 2.8-inch detector and select the 4-inch board manually.</p>
+<div class="controls"><esp-web-install-button id="probe-install" manifest="probe.json" hidden><button type="button" slot="activate" id="probe-button" disabled>Start 2.8-inch detection</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button><button type="button" class="secondary" id="read-button" disabled>Read manually</button></div>
 <div class="status" id="detect-status" role="status" aria-live="polite"><strong>No display identified</strong><span id="detect-detail">The detector checks known signatures on the display SPI bus. Some displays do not return readable IDs.</span></div>
 <div class="status" id="battery-diagnostic" hidden role="status" aria-live="polite"><strong>Battery hardware test</strong><span id="battery-result"></span><div class="controls"><button class="secondary" type="button" id="light-test" disabled>Cover light sensor and test</button></div></div><details><summary>Diagnostic output</summary><pre id="serial-log">No USB diagnostics read yet.</pre></details>
 </div></section>
 <section class="step"><span class="num" aria-hidden="true">3</span><div>
 <h2>Install CYD Kids</h2><p>Review the detected display and board profile, or select them manually. A stable voltage alone cannot identify a built-in charger.</p>
-<label class="field" for="model">Board / display controller</label><select id="model"><option value="">Select a controller</option><option value="ili9341">ILI9341 — standard CYD</option><option value="ili9341-battery">ILI9341 — built-in battery (E32R28T)</option><option value="st7789">ST7789V — compatible dual-USB variant</option><option value="ili9342">ILI9342 — alternate dual-USB variant</option></select>
-<label class="check" id="battery-confirm-row" hidden><input id="battery-confirm" type="checkbox"> <span>I verified the board is the E32R28T-style model with the BAT connector and built-in charging circuit.</span></label><p class="muted" id="selection-note">No firmware selected.</p>
+<label class="field" for="model">Board / display controller</label><select id="model"><option value="">Select a controller</option><option value="ili9341">ILI9341 — standard CYD</option><option value="ili9341-battery">ILI9341 — built-in battery (E32R28T)</option><option value="st7789">ST7789V — compatible dual-USB variant</option><option value="ili9342">ILI9342 — alternate dual-USB variant</option><option value="st7796-4inch">ST7796 — 4-inch CYD / E32R40T (320 × 480)</option></select>
+<label class="check" id="large-confirm-row" hidden><input id="large-confirm" type="checkbox"> <span>I verified this is the E32R40T 4-inch resistive-touch board (not a 2.8-inch CYD).</span></label><label class="check" id="battery-confirm-row" hidden><input id="battery-confirm" type="checkbox"> <span>I verified the board is the E32R28T-style model with the BAT connector and built-in charging circuit.</span></label><p class="muted" id="selection-note">No firmware selected.</p>
 <div class="controls"><esp-web-install-button id="firmware-install" hidden><button type="button" slot="activate" id="flash-button" disabled>Install firmware</button><span slot="unsupported">Use Chrome or Edge.</span><span slot="not-allowed">Open over HTTPS or localhost.</span></esp-web-install-button></div>
 <p class="muted" style="margin-top:13px">After flashing, use the install dialog's Wi-Fi setup (Improv Serial) to set your network. Then follow the on-screen touch calibration.</p>
 </div></section>
@@ -51,13 +51,13 @@ main{max-width:1020px;padding:52px 24px 70px;margin:auto}.intro{display:flex;jus
 <p class="muted"><a href="https://github.com/gametimesav/cyd-kids/tree/main/SD-Card">View or download SD card content on GitHub</a>.</p>
 </div></section>
 </div><aside class="side">
-<section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342<br>LCDWIKI E32R28T (built-in battery)</li><li>USB serial via a data cable</li></ul></section>
+<section><h3>Hardware supported</h3><ul><li>ESP32-2432S028, 240 × 320</li><li>ILI9341 / ST7789V / ILI9342<br>LCDWIKI E32R28T (built-in battery)</li><li>LCDWIKI E32R40T, ST7796, 320 × 480 resistive touch</li><li>USB serial via a data cable</li></ul></section>
 <section><h3>Installer files</h3><div class="ready" id="files-status" role="status">Checking firmware manifests…</div></section>
 <section><h3>Having trouble?</h3><ul><li>Use desktop Chrome or Edge and localhost or HTTPS.</li><li>If USB stays busy, close the install dialog and other serial monitors, unplug and reconnect the board, then click Read manually. No need to reinstall the detector.</li><li>If flashing cannot connect, hold BOOT, tap RESET, then release BOOT.</li><li>If reading returns unknown, select only a controller you have verified from the board or vendor.</li></ul></section>
 </aside></div><p class="footer">Firmware installed over your local USB connection. Factory builds contain no preset Wi-Fi credentials. After initial USB installation, firmware updates are checked automatically over Wi-Fi.</p></main>
 <script>
 "use strict";
-const models={ili9341:"ILI9341 standard","ili9341-battery":"ILI9341 built-in battery",st7789:"ST7789V",ili9342:"ILI9342"};
+const models={ili9341:"ILI9341 standard","ili9341-battery":"ILI9341 built-in battery",st7789:"ST7789V",ili9342:"ILI9342","st7796-4inch":"ST7796 4-inch E32R40T"};
 const available=new Set(), versions={};
 const $=id=>document.getElementById(id);
 let sdRunning=false, sdCancelled=false, firmwareDialogOpen=false;
@@ -73,12 +73,13 @@ function refresh(){
   $("sd-cancel").disabled=!sdRunning;
   $("sd-replace").disabled=sdRunning;
   $("sd-after").disabled=sdRunning||firmwareDialogOpen;
-  $("probe-button").disabled=!(ready&&toolReady&&available.has("probe"));
+  $("probe-button").disabled=!(ready&&toolReady&&available.has("probe")&&model.value!=="st7796-4inch");
   $("probe-install").hidden=!(toolReady&&available.has("probe"));
-  $("read-button").disabled=!ready;
+  $("read-button").disabled=!ready||model.value==="st7796-4inch";
   $("battery-confirm-row").hidden=model.value!=="ili9341-battery";
+  $("large-confirm-row").hidden=model.value!=="st7796-4inch";
   $("light-test").disabled=!(ready&&baseline&&lastPort);
-  $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value)&&(model.value!=="ili9341-battery"||$("battery-confirm").checked));
+  $("flash-button").disabled=!(ready&&toolReady&&available.has(model.value)&&(model.value!=="ili9341-battery"||$("battery-confirm").checked)&&(model.value!=="st7796-4inch"||$("large-confirm").checked));
   $("firmware-install").hidden=!(toolReady&&available.has(model.value));
   if(model.value&&available.has(model.value)){
     $("firmware-install").setAttribute("manifest",new URL(model.value+"."+versions[model.value]+".json",location.href).href);
@@ -87,7 +88,7 @@ function refresh(){
   }else if(model.value){$("selection-note").textContent="Firmware file not available for "+models[model.value]+". Build/download the installer bundle."}
   else{$("selection-note").textContent="No firmware selected."}
 }
-consent.addEventListener("change",refresh);model.addEventListener("change",()=>{$("battery-confirm").checked=false;refresh();});$("battery-confirm").addEventListener("change",refresh);
+consent.addEventListener("change",refresh);model.addEventListener("change",()=>{$("battery-confirm").checked=false;$("large-confirm").checked=false;refresh();});$("battery-confirm").addEventListener("change",refresh);$("large-confirm").addEventListener("change",refresh);
 $("browser-status").textContent=browserOK?"Web Serial available":"Desktop Chrome or Edge required";
 async function checkFiles(){
   const results=await Promise.all(["probe",...Object.keys(models)].map(async name=>{

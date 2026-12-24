@@ -11,10 +11,11 @@ import subprocess
 import sys
 from pathlib import Path
 import yaml
+import cyd_4inch
 
 ROOT = Path(__file__).resolve().parent
 
-MODELS = {"ili9341": "ESP32-2432S028", "ili9341-battery": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342"}
+MODELS = {"ili9341": "ESP32-2432S028", "ili9341-battery": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342", "st7796-4inch": "ST7796"}
 class Tagged(str):
     pass
 class Lambda(Tagged):
@@ -80,12 +81,17 @@ id(physical_home).execute();""")}],
         cfg["script"] = [entry for entry in cfg["script"] if entry.get("id") != "physical_home"]
         cfg["globals"] = [entry for entry in cfg["globals"] if entry.get("id") != "home_input_ready"]
         cfg["esphome"]["on_boot"]["then"] = [entry for entry in cfg["esphome"]["on_boot"]["then"] if str(entry.get("lambda","")) != "id(home_input_ready)=true;"]
+    if variant == "st7796-4inch":
+        cyd_4inch.configure(cfg, Lambda)
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
     if "!secret" in source:
         raise RuntimeError("Refusing to build factory firmware with secret references")
-    shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")
+    if variant == "st7796-4inch":
+        (work/"cyd_files.h").write_text(cyd_4inch.header((ROOT/"cyd_files.h").read_text()))
+    else:
+        shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")
     target=work/"firmware.yaml"
     target.write_text(source)
     return target,"cyd-kids"

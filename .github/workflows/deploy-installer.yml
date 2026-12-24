@@ -44,7 +44,7 @@ jobs:
           import hashlib, json, pathlib, shutil
           built, site = pathlib.Path("built"), pathlib.Path("site")
           versions=set()
-          for model in ("ili9341","st7789","ili9342","ili9341-battery"):
+          for model in ("ili9341","st7789","ili9342","ili9341-battery","st7796-4inch"):
               manifest=built/f"{model}.ota.json"
               data=json.loads(manifest.read_text())
               version=data["version"]

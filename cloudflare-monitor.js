@@ -111,7 +111,7 @@ async function handle(request, env) {
     } catch{return json({error:"invalid_report"},400);}
     const fw=body?.firmware, board=body?.board??null;
     if(typeof fw!=="string"||!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(fw)||
-       (board!==null&&!["ili9341","ili9341-battery","ili9342","st7789"].includes(board)))
+       (board!==null&&!["ili9341","ili9341-battery","ili9342","st7789","st7796-4inch"].includes(board)))
       return json({error:"invalid_report"},400);
     const res=await env.DB.prepare("UPDATE devices SET firmware=?,board=?,last_seen=? WHERE token_hash=? AND state='approved'").bind(fw,board,now,key).run();
     return res.meta.changes===1?json({status:"ok"}):json({error:"not_approved"},401);

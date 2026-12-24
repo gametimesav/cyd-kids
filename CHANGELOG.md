@@ -1,5 +1,11 @@
 # Changelog
 
+## 4-inch port (1.2.33 baseline)
+
+- Add a separate ST7796 E32R40T factory/OTA build profile, explicit manual installer selection, shared SD provisioning and a native 320 × 480 UI with scaled touch targets, calibration, artwork and landscape Wi-Fi keyboard. Existing 2.8-inch configurations retain their version and behavior.
+- GPIO27 is the 4-inch backlight, not the optional Home button. The board-specific build uses LCD/touch shared SPI and built-in battery sensing.
+- Initial hardware verification remains required.
+
 ## v1.2.33
 
 - Widen quiz answer rows and arcade tiles, including the lowest answer and leftmost tile. Keep the initial target through resistive touch drift and preserve the 200 default pressure, calibration and answer validation. Next and Restart are unchanged.

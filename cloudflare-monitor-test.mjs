@@ -42,6 +42,9 @@ assert.equal((await post("/api/checkin",{firmware:"1.2.30<script>",board:"ili934
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341"})).status,200);
 assert.equal((await post("/api/checkin",{firmware:"1.2.30",board:"ili9341",x:"x".repeat(1500)})).status,413);
 r=await request("/",{headers:{Authorization:auth}});let html=await r.text();assert.match(html,/1\.2\.30/);assert.match(html,/Checked in/);assert(!html.includes(token));
+assert.equal((await post("/api/checkin",{firmware:"1.2.33",board:"st7796-4inch"})).status,200);
+assert.equal(db.prepare("SELECT board FROM devices").get().board,"st7796-4inch");
+assert.equal((await post("/api/checkin",{firmware:"1.2.33",board:"unsupported"})).status,400);
 db.prepare("UPDATE devices SET last_seen=?").run(Date.now()-26*3600000);
 r=await request("/",{headers:{Authorization:auth}});assert.match(await r.text(),/pill late">Overdue/);
 assert.equal((await action("revoke",null)).status,303);
