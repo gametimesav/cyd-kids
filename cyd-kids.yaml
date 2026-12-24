@@ -1,7 +1,7 @@
-# CYD Kids v1.2.33 | Growing Pixel Pet
+# CYD Kids v1.2.34 | Growing Pixel Pet
 substitutions:
   device_name: cyd-kids
-  firmware_version: 1.2.33
+  firmware_version: 1.2.34
   monitor_base: https://cyd-monitor.gametimesav.workers.dev
   idle_lock_ms: '45000'
   update_idle_ms: '10000'

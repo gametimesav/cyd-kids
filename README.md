@@ -15,14 +15,14 @@ Standalone ESP32 CYD touchscreen firmware (2.8-inch and 4-inch resistive-touch p
 The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The firmware retains the 1.2.33 feature baseline and has its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
 
 - LCD: GPIO14/13/12 SPI, CS15, DC2, BGR, 10 MHz. XPT2046 shares the LCD bus, CS33, IRQ36.
-- Backlight GPIO27 (do not wire the 2.8-inch Home switch here); audio GPIO26 with active-low GPIO4 amplifier enable; battery ADC GPIO34, 2:1 divider.
+- Physical Home button: GPIO32 to GND on the I2C header (v1.2.34+). Backlight GPIO27 (never wire Home here); audio GPIO26 with active-low GPIO4 amplifier enable; battery ADC GPIO34, 2:1 divider.
 - SD: separate SPI3, clock 18, MISO 19, MOSI 23, CS5; external CS21 stays inactive. Same SD pack.
 - Native portrait rotated 180°, five-point calibration, scaled icons, questions, games, pet artwork, and 480 × 320 password keyboard. Partial LVGL framebuffer preserves RAM; actual touch, RAM, sound, color and SD operation require on-device testing.
 - The dashboard worker must be redeployed with the updated board allowlist to accept 4-inch check-ins.
 
 Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
-## Current version: 1.2.33
+## Current version: 1.2.34
 
 All display variants default to Medium touch threshold (200). All variants use 10 ms polling, a 10 ms LVGL pointer timer and immediate delivery of detected press/release edges. The application loop targets 8 ms awake and returns to 16 ms during screen sleep. The pressure filter, calibration, rotation and conservative LCD SPI rate are unchanged. The touch-zone test under Parents → Settings → Touch shows coordinates and pressure (X/Y/Z) for sensed presses and counts accepted clicks on upper and lower answer-position bars. v1.2.33 widens all answer choices and game tiles and retains the initial touch target through small finger drift. Next and Restart are unchanged. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
@@ -34,9 +34,11 @@ Parents → Device monitor shows local diagnostics, a neutral registration code,
 
 Only the random installation credential, firmware version and board type are sent over verified HTTPS. The Worker stores the credential hash, timestamps and any neutral device label manually assigned by the administrator; the device does not transmit child names, learning statistics, locations or Wi-Fi information. Reports are due once every 24 hours after a success, retry after 4 hours on failure or pending approval, and can be requested manually. All reports require connected Wi-Fi; time offline does not consume a retry. Reports run in the existing low-memory maintenance boot when idle, including screen sleep; they can cause a brief restart. OTA keeps its separate six-hour schedule and takes priority. Redeploy the Cloudflare Worker for device naming and the 25-hour overdue threshold ([setup](cloudflare-monitor-setup.md)).
 
-## Optional physical Home button (ILI934x only)
+## Optional physical Home button (ILI934x and 4-inch E32R40T)
 
 For ILI9341, ILI9341-battery and ILI9342 firmware profiles, use a normally-open momentary pushbutton between **GPIO27 and GND**. The firmware uses the ESP32's internal pull-up. From v1.2.28, interrupt-based pulse capture retains a short press even when the UI loop is busy. A 12 ms pulse filter and 150 ms duplicate suppression reject contact bounce. On the standard CYD, GPIO27 is on the CN1 extension connector. On the E32R28T battery board, GPIO27 is labeled SPI_CS on the SPI connector; get ground from the extended IO connector. Verify the markings and board schematic before wiring. Disconnect USB and battery during assembly, and never connect the button to 5 V or BAT+.
+
+For the 4-inch E32R40T / ST7796 profile from v1.2.34, use a normally-open momentary button between **GPIO32 (SDA) and GND** on the I2C header. Do not connect 3V3, 5V, BAT+, or GPIO27 to the switch; GPIO27 drives the backlight on this board. Disconnect power before wiring, and leave the GPIO32 I2C signal unused by any other peripheral. The same internal pull-up, fast pulse capture and debounce apply.
 
 A short press wakes the screen and returns to the launcher, including from a parent settings page; access to Parents still requires the PIN. A held button does not repeat. Presses during firmware updates, touch calibration, or an active SD upload are ignored. If a touchscreen tap is finishing, Home waits briefly (up to 500 ms) for release rather than dropping a quick press. If touch remains active, Home is ignored. The ST7789 profile does not configure this button. GPIO27 must not be shared with another external SPI peripheral using it as chip select. Physical testing on each board revision is required.
 
