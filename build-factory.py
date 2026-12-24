@@ -56,13 +56,16 @@ def build_config(variant, work):
     cfg["substitutions"]["ota_variant"]=variant
     # All display variants inherit Medium (200) and 10 ms touch polling.
     cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
-    if variant in ("ili9341", "ili9342", "ili9341-battery"):
-        # ILI profiles only: pulse_meter latches a short GPIO27 press in its ISR.
+    home_pin = {"ili9341": "GPIO27", "ili9342": "GPIO27",
+                "ili9341-battery": "GPIO27", "st7796-4inch": "GPIO32"}.get(variant)
+    if home_pin:
+        # Pulse meter latches a short press in its ISR. On E32R40T, GPIO27
+        # is the backlight, so its Home input is GPIO32 on the I2C header.
         # Unlike delayed_on on a GPIO binary sensor, the total survives if the
         # button is already released before the application loop can process it.
         cfg.setdefault("sensor", []).append({
             "platform": "pulse_meter", "id": "physical_home_button", "internal": True,
-            "pin": {"number": "GPIO27", "mode": {"input": True, "pullup": True}, "inverted": True},
+            "pin": {"number": home_pin, "mode": {"input": True, "pullup": True}, "inverted": True},
             "internal_filter": "12ms", "internal_filter_mode": "PULSE",
             "total": {
                 "id": "physical_home_press_count", "internal": True,
@@ -77,7 +80,7 @@ id(physical_home).execute();""")}],
             },
         })
     else:
-        # ST7789 does not configure GPIO27 or install the Home action.
+        # ST7789 does not configure a physical Home input or install the action.
         cfg["script"] = [entry for entry in cfg["script"] if entry.get("id") != "physical_home"]
         cfg["globals"] = [entry for entry in cfg["globals"] if entry.get("id") != "home_input_ready"]
         cfg["esphome"]["on_boot"]["then"] = [entry for entry in cfg["esphome"]["on_boot"]["then"] if str(entry.get("lambda","")) != "id(home_input_ready)=true;"]

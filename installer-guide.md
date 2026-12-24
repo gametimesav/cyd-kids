@@ -4,7 +4,7 @@ The webpage is an adult-facing utility for blank CYD 2.8-inch boards and the E32
 
 ## 4-inch E32R40T (320 × 480)
 
-Skip the 2.8-inch display detection step. Manually select ST7796 — 4-inch CYD / E32R40T, confirm the board, and flash only after its manifest is ready. This profile has its own OTA manifest and does not use the GPIO27 Home switch. Run the five-point calibration at first boot. The first release needs physical testing of touch, colors, audio, battery and SD.
+Skip the 2.8-inch display detection step. Manually select ST7796 — 4-inch CYD / E32R40T, confirm the board, and flash only after its manifest is ready. This profile has its own OTA manifest and does not use the GPIO27 Home switch. From v1.2.34, connect a normally-open momentary Home switch from GPIO32 (SDA) to GND on the I2C header; leave GPIO27 dedicated to backlight. Disconnect USB and battery before wiring. Run the five-point calibration at first boot. The first release needs physical testing of touch, colors, audio, battery and SD.
 
 ## Use a built bundle
 

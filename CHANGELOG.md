@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.34
+
+- Enable the physical Home button on the 4-inch ST7796 E32R40T using GPIO32 (SDA) to GND. Reuse the existing interrupt-based short-pulse capture, debounce, wake and safe launcher navigation. GPIO27 remains the backlight on the 4-inch board and the Home input on supported 2.8-inch ILI934x profiles. ST7789 remains unchanged.
+
 ## 4-inch port (1.2.33 baseline)
 
 - Add a separate ST7796 E32R40T factory/OTA build profile, explicit manual installer selection, shared SD provisioning and a native 320 × 480 UI with scaled touch targets, calibration, artwork and landscape Wi-Fi keyboard. Existing 2.8-inch configurations retain their version and behavior.
