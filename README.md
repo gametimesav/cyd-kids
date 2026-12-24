@@ -8,7 +8,19 @@
 
 [<img src="parent-setup-qr.png" alt="QR code linking to the Parent Setup Guide" width="180">](PARENT-SETUP.md)
 
-Standalone ESP32 CYD 2.8-inch touchscreen firmware. No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
+Standalone ESP32 CYD touchscreen firmware (2.8-inch and 4-inch resistive-touch profiles). No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
+
+## 4-inch CYD (E32R40T) — initial port
+
+The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The firmware retains the 1.2.33 feature baseline and has its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
+
+- LCD: GPIO14/13/12 SPI, CS15, DC2, BGR, 10 MHz. XPT2046 shares the LCD bus, CS33, IRQ36.
+- Backlight GPIO27 (do not wire the 2.8-inch Home switch here); audio GPIO26 with active-low GPIO4 amplifier enable; battery ADC GPIO34, 2:1 divider.
+- SD: separate SPI3, clock 18, MISO 19, MOSI 23, CS5; external CS21 stays inactive. Same SD pack.
+- Native portrait rotated 180°, five-point calibration, scaled icons, questions, games, pet artwork, and 480 × 320 password keyboard. Partial LVGL framebuffer preserves RAM; actual touch, RAM, sound, color and SD operation require on-device testing.
+- The dashboard worker must be redeployed with the updated board allowlist to accept 4-inch check-ins.
+
+Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
 ## Current version: 1.2.33
 
@@ -62,7 +74,7 @@ The device validates HTTPS certificates, uses controller-specific manifests, and
 
 ## Publish an update
 
-Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all three display variants. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
+Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all supported hardware profiles. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
 
 - [ST7789 OTA manifest](https://gametimesav.github.io/cyd-kids/st7789.ota.json)
 - [E32R28T built-in battery OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341-battery.ota.json)
@@ -110,7 +122,7 @@ Battery Saver is on by default. After 30 seconds of inactivity the backlight dim
 
 ## Local build
 
-Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|ili9341-battery|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
+Python 3.12+ with ESPHome 2026.12.2: `python build-factory.py`. Use `--variant st7789|ili9341|ili9342|ili9341-battery|st7796-4inch|probe` to build one controller. See [installer-guide.md](installer-guide.md) for more.
 
 The lock screen is decorative, not an authentication or parental-control mechanism. Physical OTA testing is required after the initial migration.
 

@@ -1,11 +1,15 @@
 # CYD Kids factory installer
 
-The webpage is an adult-facing utility for blank CYD 2.8-inch boards. It does not run on the child device. It uses ESP Web Tools over Web Serial.
+The webpage is an adult-facing utility for blank CYD 2.8-inch boards and the E32R40T 4-inch resistive board. It does not run on the child device. It uses ESP Web Tools over Web Serial.
+
+## 4-inch E32R40T (320 × 480)
+
+Skip the 2.8-inch display detection step. Manually select ST7796 — 4-inch CYD / E32R40T, confirm the board, and flash only after its manifest is ready. This profile has its own OTA manifest and does not use the GPIO27 Home switch. Run the five-point calibration at first boot. The first release needs physical testing of touch, colors, audio, battery and SD.
 
 ## Use a built bundle
 
 1. Download the completed `cyd-kids-installer` artifact from the repository's Factory installer build workflow.
-2. Unzip it into a folder. It contains `index.html`, five USB manifests, five merged factory binaries, four OTA manifests, four OTA application binaries, this guide and `start-installer.py`.
+2. Unzip it into a folder. It contains `index.html`, six USB manifests, six merged factory binaries, five OTA manifests, five OTA application binaries, this guide and `start-installer.py`.
 3. Run `python3 start-installer.py` (or `python start-installer.py` on Windows). Open the localhost address it prints in desktop Chrome or Edge. The site needs internet access to load ESP Web Tools. Keep the server running while flashing.
 4. Connect a new board using a USB data cable. Confirm the factory-board warning.
 5. If the display model is unknown, click **Start detection**, complete the temporary installation, and close the dialog. The installer reads automatically; if needed use **Read manually** on the same port. The detector reads display registers over the LCD SPI MISO pin and reports only known signatures. Some displays are unreadable or use unknown module IDs; manually choose a verified model in that case.
