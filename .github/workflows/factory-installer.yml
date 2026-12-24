@@ -2,17 +2,19 @@ name: Factory installer build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, cyd-4-inch]
     paths:
       - 'cyd-kids.yaml'
       - 'cyd_files.h'
       - 'display-probe.yaml'
       - 'display_probe.h'
       - 'build-factory.py'
+      - 'cyd_4inch.py'
       - 'installer.html'
       - 'installer-guide.md'
       - 'start-installer.py'
       - '.github/workflows/factory-installer.yml'
+      - '.github/workflows/deploy-installer.yml'
 permissions:
   contents: read
 jobs:
@@ -22,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [probe, ili9341, st7789, ili9342, ili9341-battery]
+        variant: ${{ fromJSON(github.ref_name == 'cyd-4-inch' && '["st7796-4inch"]' || '["probe","ili9341","st7789","ili9342","ili9341-battery","st7796-4inch"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
