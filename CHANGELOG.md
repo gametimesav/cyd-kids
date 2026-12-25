@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.1 (4-inch development branch only)
+
+- Increase the ST7796 display SPI rate from 10 MHz to 20 MHz to shorten display flushes and shared-bus contention with touch; verify colors, graphics and touch on hardware.
+- Preserve the 6 ms awake application loop after waking from screen sleep, rather than reverting to the shared 8 ms default.
+- Keep 8 ms touch polling, existing touch sensitivity/calibration, bounded display buffer, no-SD fallback and 2.8-inch firmware unchanged.
+
 ## v1.3.0 (4-inch development branch only)
 
 - Native 320 × 480 launcher, settings, learning cards and wide answer rows with a larger Next button.
