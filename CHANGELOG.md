@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.2 (4-inch development branch only)
+
+- Use 6 ms polling instead of XPT2046 IRQ-only sampling to capture presses and releases more consistently; match the LVGL pointer timer, retain saved pressure and calibration, and keep the validated 20 MHz LCD rate.
+- Star Catch uses eight 72 × 72 pixel square targets in a centered 3-3-2 grid. Memory and Color Hunt keep their existing layouts; game rules, timers and rewards are unchanged.
+- Process arcade commands every 25 ms (previously 100 ms) to reduce delay and the chance of dropping a quick follow-up tap. No SD card required; 2.8-inch builds remain unchanged. Hardware testing is required.
+
 ## v1.3.1 (4-inch development branch only)
 
 - Increase the ST7796 display SPI rate from 10 MHz to 20 MHz to shorten display flushes and shared-bus contention with touch; verify colors, graphics and touch on hardware.

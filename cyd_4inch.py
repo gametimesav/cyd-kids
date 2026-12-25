@@ -50,7 +50,10 @@ def configure(cfg, Lambda):
     panel.update(cs_pin=15,dc_pin=2,color_order='BGR',invert_colors=False,data_rate='20MHz',
                  dimensions={'width':320,'height':480})
     touch=cfg['touchscreen'][0]
-    touch.update(spi_id='lcd_spi', interrupt_pin=36, calibration={'x_min':250,'x_max':3850,'y_min':250,'y_max':3850},
+    # XPT2046 IRQ mode disables periodic polling in ESPHome. Sample both
+    # press and release regularly instead, as on the 2.8-inch profiles.
+    touch.pop('interrupt_pin',None)
+    touch.update(spi_id='lcd_spi', calibration={'x_min':250,'x_max':3850,'y_min':250,'y_max':3850},
                  transform={'swap_xy':False,'mirror_x':False,'mirror_y':True})
     next(o for o in cfg['output'] if o['id']=='backlight_pwm')['pin']=27
     # External SPI CS must be inactive; SD itself is managed on SPI3 by cyd_files.h.
@@ -128,7 +131,7 @@ struct View {''',1)
     return native_header(source)
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}
@@ -199,8 +202,8 @@ def native_layout(cfg, Lambda):
         b['widgets'][0]['label'].update(y=21,text_font='montserrat_18')
     find('pixel_page','pixel_inventory').update(y=444,text_font='montserrat_16')
     # Keep touch behavior predictable and avoid adjacent row overlaps.
-    cfg['substitutions']['touch_poll_interval']='8ms'
-    s=s.replace('lv_timer_set_period(timer, 10)','lv_timer_set_period(timer, 8)')
+    cfg['substitutions']['touch_poll_interval']='6ms'
+    s=require_replace(s,'lv_timer_set_period(timer, 10)','lv_timer_set_period(timer, 6)',1)
     s+='\nfor(auto *b : {'+', '.join('id('+i+')' for i in new_ids+['quiz_next'])+'}) lv_obj_add_flag(b, LV_OBJ_FLAG_PRESS_LOCK);'
     boot['lambda']=type(boot['lambda'])(s)
     for script in cfg['script']:
@@ -227,7 +230,9 @@ def native_layout(cfg, Lambda):
     for interval in cfg['interval']:
         for a in interval.get('then',[]):
             if 'lambda' in a and isinstance(a['lambda'],str) and 'arcade.tap(cmd' in a['lambda']:
-                a['lambda']=type(a['lambda'])(str(a['lambda']).replace('cmd<6','cmd<8'))
+                # Drain the single-command slot promptly in the arcade.
+                interval['interval']='25ms'
+                a['lambda']=type(a['lambda'])(require_replace(str(a['lambda']),'cmd<6','cmd<8',1))
     # Only animate when the pet scene is visible and no maintenance is active.
     cfg['interval'].append({'interval':'1100ms','then':[{'lambda':Lambda('''if(!id(pixel_page)->is_showing() || id(screen_sleeping) || id(touch_in_progress) || id(ota_installing) || id(ota_checking) || id(files_session_active) || cydquiz::busy() || cydpet::departed) return;
 const bool old_bounce=cydpet::large_frame==2||cydpet::large_frame==3;
@@ -246,6 +251,17 @@ def native_header(source):
     source=require_replace(source,'*cells[6]{}, *labels[6]{}','*cells[8]{}, *labels[8]{}',1)
     source=require_replace(source,'for(int i=0;i<6;++i){\n      cells[i]=button(root,4+i%3*78,96+i/3*76,76,68,0x425F78,i);','for(int i=0;i<8;++i){\n      cells[i]=button(root,6+i%2*116,96+i/2*37,112,34,0x425F78,i);',1)
     source=require_replace(source,'labels[i]=label(cells[i],"?",0,24,76,','labels[i]=label(cells[i],"?",0,8,112,',1)
+    # Only Star Catch gets a native-pixel 3-3-2 grid of square targets.
+    # Keep eight positions, the other two arcade layouts and game rules unchanged.
+    source=require_replace(source,'labels[i]=label(cells[i],"?",0,8,112,&lv_font_montserrat_22);',
+       '''labels[i]=label(cells[i],"?",0,8,112,&lv_font_montserrat_22);
+      if(arcade.mode==STARS){
+        lv_obj_set_pos(cells[i],(i<6?44:84)+(i%3)*80,142+(i/3)*76);
+        lv_obj_set_size(cells[i],72,72);
+        lv_obj_set_style_radius(cells[i],6,LV_PART_MAIN);
+        lv_obj_set_width(labels[i],72);
+        lv_obj_align(labels[i],LV_ALIGN_CENTER,0,0);
+      }''',1)
     # Uniform scaling for 92px icon artwork; pet/hat retain nonuniform scene mapping.
     old='d.radius=s.r*4/3;\n  lv_area_t a={origin.x1+s.x*4/3,origin.y1+s.y*3/2,origin.x1+(s.x+s.w)*4/3-1,origin.y1+(s.y+s.h)*3/2-1};'
     new='''const int ow=origin.x2-origin.x1+1, oh=origin.y2-origin.y1+1;
