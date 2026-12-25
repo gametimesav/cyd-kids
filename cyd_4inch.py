@@ -45,7 +45,9 @@ def configure(cfg, Lambda):
     cfg['substitutions']['battery_builtin']='true'
     cfg['spi']=[{'id':'lcd_spi','clk_pin':14,'mosi_pin':13,'miso_pin':12,'interface':'spi2'}]
     panel=cfg['display'][0]
-    panel.update(cs_pin=15,dc_pin=2,color_order='BGR',invert_colors=False,
+    # The 4-inch panel pushes twice as many pixels, and touch shares this SPI bus.
+    # Shorten LCD transfers while keeping XPT2046's own SPI rate unchanged.
+    panel.update(cs_pin=15,dc_pin=2,color_order='BGR',invert_colors=False,data_rate='20MHz',
                  dimensions={'width':320,'height':480})
     touch=cfg['touchscreen'][0]
     touch.update(spi_id='lcd_spi', interrupt_pin=36, calibration={'x_min':250,'x_max':3850,'y_min':250,'y_max':3850},
@@ -75,7 +77,9 @@ def configure(cfg, Lambda):
        ('(64,p[6]*64/100)','(85,p[6]*85/100)'),
        ('(25*p+50)/100','(33*p+50)/100'),
        ('lv_obj_get_height(id(quiz_question))>64','lv_obj_get_height(id(quiz_question))>96'),
-       ('240x320 panel','320x480 panel')
+       ('240x320 panel','320x480 panel'),
+       # Keep the 4-inch awake rate both at boot and after screen wake.
+       ('App.set_loop_interval(8);','App.set_loop_interval(6);')
     ]
     hits={old:0 for old,_ in edits}
     def rewrite(o):
@@ -124,7 +128,7 @@ struct View {''',1)
     return native_header(source)
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}
@@ -196,7 +200,7 @@ def native_layout(cfg, Lambda):
     find('pixel_page','pixel_inventory').update(y=444,text_font='montserrat_16')
     # Keep touch behavior predictable and avoid adjacent row overlaps.
     cfg['substitutions']['touch_poll_interval']='8ms'
-    s=s.replace('lv_timer_set_period(timer, 10)','lv_timer_set_period(timer, 8)').replace('App.set_loop_interval(8)','App.set_loop_interval(6)')
+    s=s.replace('lv_timer_set_period(timer, 10)','lv_timer_set_period(timer, 8)')
     s+='\nfor(auto *b : {'+', '.join('id('+i+')' for i in new_ids+['quiz_next'])+'}) lv_obj_add_flag(b, LV_OBJ_FLAG_PRESS_LOCK);'
     boot['lambda']=type(boot['lambda'])(s)
     for script in cfg['script']:
