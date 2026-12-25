@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.3.0 (4-inch development branch only)
+
+- Native 320 × 480 launcher, settings, learning cards and wide answer rows with a larger Next button.
+- Pixel room details, growth animation and simplified pet menu cards; vector artwork remains built in.
+- Eight-tile arcade, four memory pairs, seven color rounds and progressively faster 30-second Star Catch.
+- 8 ms touch polling, press retention, GPIO32 Home and preserved touch calibration.
+- Reduce decorative LVGL objects; maintain bounded display buffer and SD worker, no full-screen bitmap.
+- 2.8-inch firmware version and behavior unchanged; hardware testing required before public rollout.
+
 ## v1.2.34
 
 - Enable the physical Home button on the 4-inch ST7796 E32R40T using GPIO32 (SDA) to GND. Reuse the existing interrupt-based short-pulse capture, debounce, wake and safe launcher navigation. GPIO27 remains the backlight on the 4-inch board and the Home input on supported 2.8-inch ILI934x profiles. ST7789 remains unchanged.

@@ -40,6 +40,8 @@ Dumper.add_representer(Hex,lambda d,v:d.represent_scalar("tag:yaml.org,2002:int"
 VERSION = str(yaml.load((ROOT/"cyd-kids.yaml").read_text(),Loader=Loader)["substitutions"]["firmware_version"])
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
     raise ValueError("Firmware version must be MAJOR.MINOR.PATCH")
+def version_for(variant):
+    return cyd_4inch.VERSION if variant == "st7796-4inch" else VERSION
 def build_config(variant, work):
     work.mkdir(parents=True,exist_ok=True)
     if variant == "probe":
@@ -51,7 +53,8 @@ def build_config(variant, work):
     cfg["substitutions"]["device_name"]="cyd-kids"
     cfg["esphome"]["friendly_name"]="CYD Kids"
     cfg["esphome"]["name_add_mac_suffix"]=True
-    cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":VERSION}
+    cfg["substitutions"]["firmware_version"]=version_for(variant)
+    cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":version_for(variant)}
     # Every factory image pulls only its own controller's OTA manifest.
     cfg["substitutions"]["ota_variant"]=variant
     # All display variants inherit Medium (200) and 10 ms touch polling.
@@ -99,11 +102,11 @@ id(physical_home).execute();""")}],
     target.write_text(source)
     return target,"cyd-kids"
 def factory_filename(variant):
-    return "probe.factory.bin" if variant=="probe" else f"{variant}.{VERSION}.factory.bin"
+    return "probe.factory.bin" if variant=="probe" else f"{variant}.{version_for(variant)}.factory.bin"
 def manifest(variant):
     probe=variant=="probe"
     return {"name":"CYD Display Probe" if probe else "CYD Kids "+variant.upper(),
-            "version":"1.0" if probe else VERSION,
+            "version":"1.0" if probe else version_for(variant),
             "new_install_prompt_erase":True,
             "new_install_improv_wait_time":0 if probe else 20,
             "builds":[{"chipFamily":"ESP32","parts":[{"path":factory_filename(variant),"offset":0}]}]}
@@ -128,18 +131,18 @@ def main():
         payload=json.dumps(manifest(name),indent=2)+"\n"
         (out/(name+".json")).write_text(payload)
         if name != "probe":
-            (out/f"{name}.{VERSION}.json").write_text(payload)
+            (out/f"{name}.{version_for(name)}.json").write_text(payload)
         if name != "probe":
             ota=list((work/".esphome"/"build").rglob("firmware.ota.bin"))
             if len(ota)!=1 or ota[0].stat().st_size<100000:
                 raise RuntimeError(f"Expected one OTA application image for {name}, got {ota}")
-            filename=f"{name}.{VERSION}.ota.bin"
+            filename=f"{name}.{version_for(name)}.ota.bin"
             shutil.copyfile(ota[0],out/filename)
             digest=hashlib.md5((out/filename).read_bytes()).hexdigest()
-            data={"name":"CYD Kids "+name.upper(),"version":VERSION,
+            data={"name":"CYD Kids "+name.upper(),"version":version_for(name),
                   "builds":[{"chipFamily":"ESP32","ota":{"path":"https://gametimesav.github.io/cyd-kids/"+filename,
                     "md5":digest,"release_url":"https://github.com/gametimesav/cyd-kids/blob/main/CHANGELOG.md",
-                    "summary":"CYD Kids "+VERSION}}]}
+                    "summary":"CYD Kids "+version_for(name)}}]}
             (out/(name+".ota.json")).write_text(json.dumps(data,indent=2)+"\n")
     if not args.validate_only:
         shutil.copyfile(ROOT/"installer.html",out/"index.html")
