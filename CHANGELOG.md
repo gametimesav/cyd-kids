@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.3.2 (4-inch ST7796 only)
+
+- Publish the independent 4-inch OTA/factory version through the normal main-branch pipeline; 2.8-inch profiles remain v1.2.34.
+- Use 6 ms polling instead of XPT2046 IRQ-only sampling to capture presses and releases more consistently; match the LVGL pointer timer, retain saved pressure and calibration, and keep the validated 20 MHz LCD rate.
+- Star Catch uses eight 72 × 72 pixel square targets in a centered 3-3-2 grid. Memory and Color Hunt keep their existing layouts; game rules, timers and rewards are unchanged.
+- Process arcade commands every 25 ms (previously 100 ms) to reduce delay and the chance of dropping a quick follow-up tap. No SD card required; 2.8-inch builds remain unchanged. Hardware testing is required.
+
+## v1.3.1 (4-inch ST7796 only)
+
+- Increase the ST7796 display SPI rate from 10 MHz to 20 MHz to shorten display flushes and shared-bus contention with touch; verify colors, graphics and touch on hardware.
+- Preserve the 6 ms awake application loop after waking from screen sleep, rather than reverting to the shared 8 ms default.
+- Keep 8 ms touch polling, existing touch sensitivity/calibration, bounded display buffer, no-SD fallback and 2.8-inch firmware unchanged.
+
+## v1.3.0 (4-inch ST7796 only)
+
+- Native 320 × 480 launcher, settings, learning cards and wide answer rows with a larger Next button.
+- Pixel room details, growth animation and simplified pet menu cards; vector artwork remains built in.
+- Eight-tile arcade, four memory pairs, seven color rounds and progressively faster 30-second Star Catch.
+- 8 ms touch polling, press retention, GPIO32 Home and preserved touch calibration.
+- Reduce decorative LVGL objects; maintain bounded display buffer and SD worker, no full-screen bitmap.
+- 2.8-inch firmware version and behavior unchanged; physical hardware testing remains required.
+
 ## v1.2.34
 
 - Enable the physical Home button on the 4-inch ST7796 E32R40T using GPIO32 (SDA) to GND. Reuse the existing interrupt-based short-pulse capture, debounce, wake and safe launcher navigation. GPIO27 remains the backlight on the 4-inch board and the Home input on supported 2.8-inch ILI934x profiles. ST7789 remains unchanged.

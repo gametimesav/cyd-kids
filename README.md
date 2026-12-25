@@ -10,11 +10,11 @@
 
 Standalone ESP32 CYD touchscreen firmware (2.8-inch and 4-inch resistive-touch profiles). No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## 4-inch CYD (E32R40T) — initial port
+## 4-inch CYD (E32R40T) — v1.3.2
 
-The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The firmware retains the 1.2.33 feature baseline and has its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
+The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The 4-inch firmware has an independent release version and its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
 
-- LCD: GPIO14/13/12 SPI, CS15, DC2, BGR, 10 MHz. XPT2046 shares the LCD bus, CS33, IRQ36.
+- LCD: GPIO14/13/12 SPI, CS15, DC2, BGR, 20 MHz. XPT2046 shares the LCD bus, CS33, and uses 6 ms polling rather than IRQ-only sampling.
 - Physical Home button: GPIO32 to GND on the I2C header (v1.2.34+). Backlight GPIO27 (never wire Home here); audio GPIO26 with active-low GPIO4 amplifier enable; battery ADC GPIO34, 2:1 divider.
 - SD: separate SPI3, clock 18, MISO 19, MOSI 23, CS5; external CS21 stays inactive. Same SD pack.
 - Native portrait rotated 180°, five-point calibration, scaled icons, questions, games, pet artwork, and 480 × 320 password keyboard. Partial LVGL framebuffer preserves RAM; actual touch, RAM, sound, color and SD operation require on-device testing.
@@ -22,9 +22,9 @@ The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd
 
 Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
-## Current version: 1.2.34
+## Current firmware versions: 2.8-inch v1.2.34; 4-inch v1.3.2
 
-All display variants default to Medium touch threshold (200). All variants use 10 ms polling, a 10 ms LVGL pointer timer and immediate delivery of detected press/release edges. The application loop targets 8 ms awake and returns to 16 ms during screen sleep. The pressure filter, calibration, rotation and conservative LCD SPI rate are unchanged. The touch-zone test under Parents → Settings → Touch shows coordinates and pressure (X/Y/Z) for sensed presses and counts accepted clicks on upper and lower answer-position bars. v1.2.33 widens all answer choices and game tiles and retains the initial touch target through small finger drift. Next and Restart are unchanged. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
+All display variants default to Medium touch threshold (200). The 2.8-inch profiles use 10 ms polling, a 10 ms LVGL pointer timer and an 8 ms awake loop; the 4-inch uses 6 ms polling, a 6 ms pointer timer and 6 ms awake loop. All use immediate delivery of detected press/release edges and a 16 ms sleeping loop. The pressure filter, calibration, rotation and conservative LCD SPI rate are unchanged. The touch-zone test under Parents → Settings → Touch shows coordinates and pressure (X/Y/Z) for sensed presses and counts accepted clicks on upper and lower answer-position bars. v1.2.33 widens all answer choices and game tiles and retains the initial touch target through small finger drift. Next and Restart are unchanged. On the first v1.2.14 boot, old 100/150 pressure overrides migrate to the new board default; Medium and Standard overrides are preserved. Existing touch calibration is preserved. Parents → Settings → Touch offers four pressure thresholds (100, 150, 200, 250), a board-default reset, and a tap test. Choices persist across restarts. Lower numbers detect lighter touches; if phantom taps occur, choose a higher threshold.
 
 Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
@@ -76,12 +76,13 @@ The device validates HTTPS certificates, uses controller-specific manifests, and
 
 ## Publish an update
 
-Change `firmware_version` in `cyd-kids.yaml` (MAJOR.MINOR.PATCH) and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all supported hardware profiles. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
+Change `firmware_version` in `cyd-kids.yaml` for the 2.8-inch profiles, or `VERSION` in `cyd_4inch.py` for the 4-inch profile (MAJOR.MINOR.PATCH), and update CHANGELOG.md. The Factory installer build workflow builds USB and OTA binaries for all supported hardware profiles. After success, the deployment workflow validates matching versions and hashes and publishes to GitHub Pages. Only bump the version when releasing firmware. Each device checks the endpoint for its specific controller. A failed build is not published.
 
 - [ST7789 OTA manifest](https://gametimesav.github.io/cyd-kids/st7789.ota.json)
 - [E32R28T built-in battery OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341-battery.ota.json)
 - [ILI9341 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9341.ota.json)
 - [ILI9342 OTA manifest](https://gametimesav.github.io/cyd-kids/ili9342.ota.json)
+- [ST7796 4-inch OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json)
 
 For USB recovery, use the web installer. Automatic OTA is enabled in v1.1.3 and newer. OTA temporarily wakes the display and inhibits sleep until installation finishes or fails. Failed network checks wait for the next six-hour check.
 
@@ -105,7 +106,7 @@ Use the same FAT32 microSD card containing the original Pixel Pet `PIXEL/Pmmgd.B
 
 ## Graphics
 
-Flat color fills reduce visible RGB565 gradient banding, and a conservative 10 MHz LCD SPI clock targets possible signal artifacts while keeping 16-bit colors and the established display rotation/touch calibration. Physical-panel testing is needed to verify line removal.
+Flat color fills reduce visible RGB565 gradient banding, and a conservative LCD SPI clock (10 MHz on 2.8-inch, 20 MHz on 4-inch) targets possible signal artifacts while keeping 16-bit colors and the established display rotation/touch calibration. Physical-panel testing is needed to verify line removal.
 
 ## Games arcade
 

@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, pathlib, shutil
           built, site = pathlib.Path("built"), pathlib.Path("site")
-          versions=set()
+          versions={}
           for model in ("ili9341","st7789","ili9342","ili9341-battery","st7796-4inch"):
               manifest=built/f"{model}.ota.json"
               data=json.loads(manifest.read_text())
@@ -58,7 +58,7 @@ jobs:
               assert (built/factory_binary).stat().st_size>100000
               for path in (factory_manifest,release_manifest,built/factory_binary):
                   shutil.copyfile(path,site/path.name)
-              versions.add(version)
+              versions[model]=version
               ota=data["builds"][0]["ota"]
               binary=f"{model}.{version}.ota.bin"
               assert ota["path"]=="https://gametimesav.github.io/cyd-kids/"+binary
@@ -67,7 +67,9 @@ jobs:
               assert hashlib.md5(image.read_bytes()).hexdigest()==ota["md5"]
               shutil.copyfile(image,site/binary)
               shutil.copyfile(manifest,site/manifest.name)
-          assert len(versions)==1
+          # The four 2.8-inch profiles share a release; the 4-inch board has its own.
+          assert len({versions[model] for model in ('ili9341','st7789','ili9342','ili9341-battery')})==1
+          print('Published versions:', versions)
           PY
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
