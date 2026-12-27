@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 import yaml
 import cyd_4inch
+import cyd_features4
 
 ROOT = Path(__file__).resolve().parent
 
@@ -96,6 +97,8 @@ id(physical_home).execute();""")}],
         raise RuntimeError("Refusing to build factory firmware with secret references")
     if variant == "st7796-4inch":
         (work/"cyd_files.h").write_text(cyd_4inch.header((ROOT/"cyd_files.h").read_text()))
+        for header in cyd_features4.HEADERS:
+            shutil.copyfile(ROOT/header,work/header)
     else:
         shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")
     target=work/"firmware.yaml"

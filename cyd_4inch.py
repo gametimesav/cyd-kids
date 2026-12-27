@@ -4,6 +4,7 @@ Only applied by build-factory.py to the explicit st7796-4inch profile.
 Reference: https://www.lcdwiki.com/4.0inch_ESP32-32E_Display
 """
 import re
+import cyd_features4
 
 FONT = {12:14, 14:18, 16:20, 18:22, 20:24, 24:30, 28:34, 48:48}
 
@@ -98,7 +99,7 @@ def configure(cfg, Lambda):
             for v in o: rewrite(v)
     rewrite(cfg)
     if not all(hits.values()): raise ValueError(f'4-inch layout references changed: {hits}')
-    return native_layout(cfg, Lambda)
+    return cyd_features4.configure(native_layout(cfg, Lambda), Lambda)
 
 def header(source):
     """Scale dynamic arcade, Wi-Fi overlays and vector artwork in the generated header."""
@@ -128,10 +129,10 @@ struct View {''',1)
        'lv_obj_set_pos(kb,0,cydlayout::y(95));lv_obj_set_size(kb,480,320-cydlayout::y(95));',1)
     # Artwork always uses portrait scaling. Never depend on keyboard orientation.
     source=source.replace('d.radius=cydlayout::x(s.r);','d.radius=s.r*4/3;').replace('origin.x1+cydlayout::x(s.x),origin.y1+cydlayout::y(s.y),origin.x1+cydlayout::x(s.x+s.w)-1,origin.y1+cydlayout::y(s.y+s.h)-1','origin.x1+s.x*4/3,origin.y1+s.y*3/2,origin.x1+(s.x+s.w)*4/3-1,origin.y1+(s.y+s.h)*3/2-1')
-    return native_header(source)
+    return cyd_features4.header(native_header(source))
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.3.2"
+VERSION = "1.4.0"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}

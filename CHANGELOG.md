@@ -1,25 +1,34 @@
 # Changelog
 
-## v1.3.2 (4-inch development branch only)
+## v1.4.0 (4-inch ST7796 only)
 
+- Increase LCD bus to 40 MHz, 5 ms touch polling and awake loop, lighter 150 default with existing manual pressure settings and calibration retained; reduce redundant redraws.
+- Add original Number Trail, Sum Sprint and Patterns game rules in modular C++ headers, keeping the square Star Catch controls and existing games.
+- Add three local player slots, migrate existing progress to Player 1, and isolate pet, inventory, coin and learning data.
+- Add experimental Nearby Race Bluetooth LE local multiplayer with opt-in rooms, memory guard and radio shutdown on exit; no names or learning history broadcast.
+- Keep OTA/check-ins, no-SD operation and 2.8-inch firmware unchanged. Host tests exercise games, profile isolation and packet validation; physical hardware tests remain required.
+
+## v1.3.2 (4-inch ST7796 only)
+
+- Publish the independent 4-inch OTA/factory version through the normal main-branch pipeline; 2.8-inch profiles remain v1.2.34.
 - Use 6 ms polling instead of XPT2046 IRQ-only sampling to capture presses and releases more consistently; match the LVGL pointer timer, retain saved pressure and calibration, and keep the validated 20 MHz LCD rate.
 - Star Catch uses eight 72 × 72 pixel square targets in a centered 3-3-2 grid. Memory and Color Hunt keep their existing layouts; game rules, timers and rewards are unchanged.
 - Process arcade commands every 25 ms (previously 100 ms) to reduce delay and the chance of dropping a quick follow-up tap. No SD card required; 2.8-inch builds remain unchanged. Hardware testing is required.
 
-## v1.3.1 (4-inch development branch only)
+## v1.3.1 (4-inch ST7796 only)
 
 - Increase the ST7796 display SPI rate from 10 MHz to 20 MHz to shorten display flushes and shared-bus contention with touch; verify colors, graphics and touch on hardware.
 - Preserve the 6 ms awake application loop after waking from screen sleep, rather than reverting to the shared 8 ms default.
 - Keep 8 ms touch polling, existing touch sensitivity/calibration, bounded display buffer, no-SD fallback and 2.8-inch firmware unchanged.
 
-## v1.3.0 (4-inch development branch only)
+## v1.3.0 (4-inch ST7796 only)
 
 - Native 320 × 480 launcher, settings, learning cards and wide answer rows with a larger Next button.
 - Pixel room details, growth animation and simplified pet menu cards; vector artwork remains built in.
 - Eight-tile arcade, four memory pairs, seven color rounds and progressively faster 30-second Star Catch.
 - 8 ms touch polling, press retention, GPIO32 Home and preserved touch calibration.
 - Reduce decorative LVGL objects; maintain bounded display buffer and SD worker, no full-screen bitmap.
-- 2.8-inch firmware version and behavior unchanged; hardware testing required before public rollout.
+- 2.8-inch firmware version and behavior unchanged; physical hardware testing remains required.
 
 ## v1.2.34
 
