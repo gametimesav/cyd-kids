@@ -29,7 +29,8 @@ struct Game {
     shuffle();target=(mode==TRAIL||mode==DUEL)?0:next()%8;
   }
   Update finish(int reward,int f=FINISHED){
-    if(done)return {};done=true;feedback=f;earned=reward;return {true,reward,reward?1:0};
+    if(done)return {};
+    done=true;feedback=f;earned=reward;return {true,reward,reward?1:0};
   }
   Update tick(uint32_t now,bool touching=false){
     if(done)return {};
@@ -54,25 +55,31 @@ struct Game {
     }
     if(mode==COLORS){
       if(board[i]!=target){feedback=WRONG;return {true,0,-1};}
-      if(++score>=7)return finish(2);target=another(target);shuffle();feedback=NICE;return {true,0,1};
+      if(++score>=7)return finish(2);
+      target=another(target);shuffle();feedback=NICE;return {true,0,1};
     }
     if(mode==STARS){
       if(uint32_t(now-start_at)>=30000)return tick(now,true);
       if(i!=target){feedback=WRONG;return {true,0,0};}
-      if(++score>=8)return finish(2);target=another(target);move_at=now;feedback=NICE;return {true,0,1};
+      if(++score>=8)return finish(2);
+      target=another(target);move_at=now;feedback=NICE;return {true,0,1};
     }
     if(mode==DUEL&&!room){
-      if(i>=4)return {};room=i+1;start_at=now;seconds=30;numbers();return {true,0,0};
+      if(i>=4)return {};
+      room=i+1;start_at=now;seconds=30;numbers();return {true,0,0};
     }
     if(mode==DUEL&&uint32_t(now-start_at)>=30000)return tick(now,true);
     if(board[i]!=target){feedback=WRONG;return {true,0,-1};}
     ++score;feedback=NICE;
     if(mode==TRAIL){
-      if(score==8)return finish(2);++target;
+      if(score==8)return finish(2);
+      ++target;
     }else if(mode==SUM||mode==PATTERN){
-      if(score>=5)return finish(2);problem();
+      if(score>=5)return finish(2);
+      problem();
     }else if(mode==DUEL){
-      if(score>=99)return finish(0);target=(target+1)%8;if(target==0)numbers();
+      if(score>=99)return finish(0);
+      target=(target+1)%8;if(target==0)numbers();
     }
     return {true,0,1};
   }

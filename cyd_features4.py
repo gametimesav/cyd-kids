@@ -26,8 +26,15 @@ def configure(cfg, Lambda):
     # Existing touch calibration and per-device thresholds remain intact.
     for script in cfg["script"]:
         if script["id"]=="screen_wake":
-            for a in script["then"]:
-                if "lambda" in a:a["lambda"]=Lambda(str(a["lambda"]).replace("App.set_loop_interval(6)","App.set_loop_interval(5)"))
+            def speed_wake(v):
+                if isinstance(v,dict):
+                    for k,val in v.items():
+                        if k=="lambda" and isinstance(val,str):
+                            v[k]=Lambda(val.replace("App.set_loop_interval(6)","App.set_loop_interval(5)"))
+                        else:speed_wake(val)
+                elif isinstance(v,list):
+                    for item in v:speed_wake(item)
+            speed_wake(script["then"])
     profile_args="id(pixel_state),id(pixel_progress),id(quiz_stats),id(quiz_grade),id(quiz_level)"
     boot.insert(boot.index(edge)+1,{"lambda":Lambda(f'''cydprofiles4::boot({profile_args});
 id(pixel_tick_ms)=millis();
