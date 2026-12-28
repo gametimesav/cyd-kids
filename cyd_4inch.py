@@ -132,7 +132,7 @@ struct View {''',1)
     return cyd_features4.header(native_header(source))
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}

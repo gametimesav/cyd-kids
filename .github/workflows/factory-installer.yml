@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test 4-inch game and profile logic
+      - name: Test 4-inch offline game logic
         if: matrix.variant == 'st7796-4inch'
         run: g++ -std=c++17 -Wall -Wextra tests/cyd4_features_test.cpp -o /tmp/cyd4test && /tmp/cyd4test
       - run: python -m pip install esphome==2026.12.2

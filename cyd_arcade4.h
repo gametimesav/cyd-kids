@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cstdint>
 namespace cydgames {
-enum Mode { MEMORY=0, COLORS=1, STARS=2, TRAIL=3, SUM=4, PATTERN=5, DUEL=6 };
+enum Mode { MEMORY=0, COLORS=1, STARS=2, TRAIL=3, SUM=4, PATTERN=5, RACE=6 };
 enum Feedback { READY, PICK, MATCH, MISS, NICE, WRONG, FINISHED, TIME_UP };
 struct Update { bool changed=false; int reward=0; int sound=0; };
 struct Game {
   int mode=MEMORY,feedback=READY,score=0,first=-1,second=-1,target=0;
-  int seconds=30, a=1,b=1,step=1,room=0,earned=0;
+  int seconds=30, a=1,b=1,step=1,earned=0;
   bool done=false;
   uint8_t board[8]{}, matched=0;
   uint32_t flip_at=0,start_at=0,move_at=0,rng=1;
@@ -22,11 +22,11 @@ struct Game {
     else {step=1+next()%2;a=1+next()%(8-3*step);target=a+3*step-1;}
   }
   void start(int m,uint32_t now,uint32_t seed){
-    *this=Game{};mode=m>=MEMORY&&m<=DUEL?m:MEMORY;rng=seed?seed:1;
+    *this=Game{};mode=m>=MEMORY&&m<=RACE?m:MEMORY;rng=seed?seed:1;
     start_at=move_at=now;
     if(mode==SUM||mode==PATTERN){problem();return;}
     for(int i=0;i<8;++i)board[i]=mode==MEMORY?i%4:i;
-    shuffle();target=(mode==TRAIL||mode==DUEL)?0:next()%8;
+    shuffle();target=(mode==TRAIL||mode==RACE)?0:next()%8;
   }
   Update finish(int reward,int f=FINISHED){
     if(done)return {};
@@ -35,8 +35,7 @@ struct Game {
   Update tick(uint32_t now,bool touching=false){
     if(done)return {};
     if(mode==MEMORY&&second>=0&&uint32_t(now-flip_at)>=900){first=second=-1;feedback=READY;return {true,0,0};}
-    if(mode!=STARS&&mode!=DUEL)return {};
-    if(mode==DUEL&&!room)return {};
+    if(mode!=STARS&&mode!=RACE)return {};
     int remaining=30-int(std::min<uint32_t>(30,uint32_t(now-start_at)/1000));
     if(!remaining){seconds=0;return finish(mode==STARS&&score>=4?1:0,TIME_UP);}
     bool changed=remaining!=seconds;seconds=remaining;
@@ -64,11 +63,7 @@ struct Game {
       if(++score>=8)return finish(2);
       target=another(target);move_at=now;feedback=NICE;return {true,0,1};
     }
-    if(mode==DUEL&&!room){
-      if(i>=4)return {};
-      room=i+1;start_at=now;seconds=30;numbers();return {true,0,0};
-    }
-    if(mode==DUEL&&uint32_t(now-start_at)>=30000)return tick(now,true);
+    if(mode==RACE&&uint32_t(now-start_at)>=30000)return tick(now,true);
     if(board[i]!=target){feedback=WRONG;return {true,0,-1};}
     ++score;feedback=NICE;
     if(mode==TRAIL){
@@ -77,7 +72,7 @@ struct Game {
     }else if(mode==SUM||mode==PATTERN){
       if(score>=5)return finish(2);
       problem();
-    }else if(mode==DUEL){
+    }else if(mode==RACE){
       if(score>=99)return finish(0);
       target=(target+1)%8;if(target==0)numbers();
     }

@@ -10,7 +10,7 @@
 
 Standalone ESP32 CYD touchscreen firmware (2.8-inch and 4-inch resistive-touch profiles). No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## 4-inch CYD (E32R40T) — v1.4.0
+## 4-inch CYD (E32R40T) — v1.4.1
 
 The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The 4-inch firmware has an independent release version and its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
 
@@ -22,17 +22,17 @@ The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd
 
 Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
-## Current firmware versions: 2.8-inch v1.2.34; 4-inch v1.4.0
+## Current firmware versions: 2.8-inch v1.2.34; 4-inch v1.4.1
 
 The 2.8-inch profiles retain their Medium pressure default (200), 10 ms polling, 10 ms LVGL pointer timer and 8 ms awake loop. The 4-inch profile uses a lighter default (150), 5 ms polling and pointer timer, and 5 ms awake loop; saved manual pressure settings and five-point calibration are retained. Parents → Settings → Touch provides a reset to the board default, four pressure options (100, 150, 200, 250) and a touch-zone test. Increase pressure if phantom taps occur. All variants retain the 16 ms sleeping loop. The 4-inch profile also avoids redundant game and battery label redraws.
 
-Colorful launcher (eight icons for 2.8-inch, nine for 4-inch) for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
+Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 
-### New on the 4-inch model in v1.4.0
+### 4-inch v1.4.1 — Wi-Fi memory recovery
 
-- Games adds Number Trail, Sum Sprint, Patterns and Nearby Race, while preserving the original games and square Star Catch targets. Game rules live in separate C++ modules.
-- Players provides three numbered, device-local profiles. Existing pet, coins, learning settings and progress stay with Player 1; the other slots start fresh. Profiles do not change the parent PIN, Wi-Fi, OTA or device registration.
-- Nearby Race is an experimental opt-in Bluetooth LE activity. Open it on two updated 4-inch devices, select the same room, and play a 30-second number-sequence race. Only a random session identifier, room, score and completion flag are advertised locally; no names or learning history are shared. Bluetooth stops on exit and is not started for updates or check-ins. The game checks free memory before starting and displays an availability message if it cannot start. No SD card or Internet is needed for these games. Verify touch/display and two-device radio behavior on physical hardware before production use.
+- Removed Bluetooth entirely from the 4-inch build and returned to one player, removing the player selector and profile storage logic. This releases controller-reserved RAM and reduces LVGL allocations so Wi-Fi has room to operate. The single-player firmware retains the ordinary saved state of the last active player; no preference erase is performed.
+- Games retains Number Trail, Sum Sprint, Patterns, and a solo 30-second Number Race, along with the original games and square Star Catch targets. No SD card or Internet is needed for these games.
+- The faster touchscreen and display settings, OTA and device check-ins are retained. If v1.4.0 cannot connect to Wi-Fi, use the web installer over USB, manually select the 4-inch ST7796 profile, skip the probe and avoid erasing saved data if offered. Physical Wi-Fi testing is required.
 
 ## Private device check-ins (v1.2.32)
 

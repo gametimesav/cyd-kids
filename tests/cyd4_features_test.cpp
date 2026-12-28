@@ -1,7 +1,4 @@
-#define CYD_PROFILE_HOST_TEST
 #include "../cyd_arcade4.h"
-#include "../cyd_profiles4.h"
-#include "../cyd_ble_protocol4.h"
 #include <cassert>
 #include <iostream>
 using namespace cydgames;
@@ -25,22 +22,10 @@ int main(){
       }
       assert(g.done&&g.earned==2);
     }
-    g.start(DUEL,0,seed);assert(!g.tick(50000).changed&&!g.done);
-    g.tap(1,50000);assert(g.room==2&&g.seconds==30);
+    g.start(RACE,50000,seed);assert(g.seconds==30&&g.score==0);
     for(int i=0;i<16;i++)g.tap(find(g,g.target),50001+i);
     assert(g.score==16&&g.target==0);
     assert(g.tick(80000).changed&&g.done&&g.earned==0);
   }
-  cydprofiles4::Store s;assert(cydprofiles4::valid(s));s.players[0].pet[0]=88;s.players[0].grade=4;
-  s.players[1].pet[0]=17;s.players[1].grade=1;
-  int32_t pet[7]{},progress[10]{};uint32_t stats[5]{};int grade=0,level=0;
-  cydprofiles4::apply(s.players[0],pet,progress,stats,grade,level);assert(pet[0]==88&&grade==4);
-  cydprofiles4::apply(s.players[1],pet,progress,stats,grade,level);assert(pet[0]==17&&grade==1);
-  assert(cydprofiles4::capture(pet,progress,stats,grade,level).pet[0]==17);
-  uint8_t data[32];cydble4::Packet p{4,0x1234,63,true},q;
-  cydble4::encode(data,p);assert(cydble4::decode(data+1,data[0],q));
-  assert(q.room==p.room&&q.nonce==p.nonce&&q.score==p.score&&q.done);
-  assert(!cydble4::decode(data+1,data[0]-1,q));
-  data[25]=100;assert(!cydble4::decode(data+1,data[0],q));
-  std::cout<<"CYD 4-inch game, local profile, and BLE packet tests passed\n";
+  std::cout<<"CYD 4-inch offline game tests passed\n";
 }

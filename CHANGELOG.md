@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.1 (4-inch ST7796 only)
+
+- Remove the Bluetooth controller and multi-player profile UI/storage to restore available RAM for Wi-Fi; return to standard single-player saved state.
+- Replace Nearby Race with offline Number Race (30-second solo challenge). Preserve the remaining games, touchscreen and display performance improvements, OTA and check-ins.
+- If v1.4.0 cannot reach Wi-Fi, USB installation may be required. 2.8-inch versions remain v1.2.34.
+
 ## v1.4.0 (4-inch ST7796 only)
 
 - Increase LCD bus to 40 MHz, 5 ms touch polling and awake loop, lighter 150 default with existing manual pressure settings and calibration retained; reduce redundant redraws.
