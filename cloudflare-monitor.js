@@ -22,12 +22,14 @@ function equal(a,b) {
 }
 // CSRF tokens are only rendered for authenticated admins; accept the current
 // and previous 30-minute window to tolerate privacy browsers sending Origin:null.
-async function csrf(env, origin, window) {
+async function sign(env, message) {
   const encoder=new TextEncoder();
   const key=await crypto.subtle.importKey("raw",encoder.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
-  const signature=await crypto.subtle.sign("HMAC",key,encoder.encode("cyd-admin-form-v1:"+origin+":"+window));
+  const signature=await crypto.subtle.sign("HMAC",key,encoder.encode(message));
   return Array.from(new Uint8Array(signature),b=>b.toString(16).padStart(2,"0")).join("");
 }
+const csrf=(env,origin,window)=>sign(env,"cyd-admin-form-v1:"+origin+":"+window);
+const deleteProof=(env,origin,row,window)=>sign(env,"cyd-admin-delete-v1:"+origin+":"+row.token_hash+":"+row.created_at+":"+window);
 const csrfWindow=now=>Math.floor(now/(30*60000));
 async function admin(request, env) {
   const auth=request.headers.get("Authorization")||"";
@@ -49,6 +51,13 @@ async function ensureSchema(db) {
     catch(e){ if(!await hasLabel())throw e; }
   }
 }
+// Enroll unknown credentials as pending only. Used by both initial setup
+// and check-ins from an approved device whose dashboard record was deleted.
+async function pendingEnrollment(db,key,now) {
+  await db.prepare("DELETE FROM devices WHERE state='pending' AND created_at<?").bind(now-24*HOUR).run();
+  await db.prepare("INSERT OR IGNORE INTO devices(token_hash,state,created_at) SELECT ?,'pending',? WHERE (SELECT COUNT(*) FROM devices WHERE state='pending')<100").bind(key,now).run();
+  return db.prepare("SELECT state FROM devices WHERE token_hash=?").bind(key).first();
+}
 function iso(value) {
   return value==null?"—":new Date(value).toISOString().replace("T"," ").slice(0,16)+" UTC";
 }
@@ -68,15 +77,21 @@ function page(rows, now, formToken) {
       '<button name="action" value="approve">Approve</button><button class="quiet" name="action" value="revoke">Reject</button>':
       r.state==="approved"?'<button class="quiet" name="action" value="revoke">Revoke</button>':'';
     const code="CYD-"+r.token_hash.slice(0,12).toUpperCase();
-    return `<tr><td><b>${esc(r.label||code)}</b><small>${r.label?esc(code)+" · ":""}Added ${esc(iso(r.created_at))}</small><form class="rename" action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}"><input name="label" aria-label="Device name for ${esc(code)}" placeholder="Device name" maxlength="40" value="${esc(r.label||"")}"><button class="quiet" name="action" value="rename">Save</button></form></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}">${action}</form></td></tr>`;
+    return `<tr><td><b>${esc(r.label||code)}</b><small>${r.label?esc(code)+" · ":""}Added ${esc(iso(r.created_at))}</small><form class="rename" action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}"><input name="label" aria-label="Device name for ${esc(code)}" placeholder="Device name" maxlength="40" value="${esc(r.label||"")}"><button class="quiet" name="action" value="rename">Save</button></form></td><td><span class="pill ${color}">${name}</span></td><td>${esc(r.firmware||"—")}</td><td>${esc(r.board||"—")}</td><td>${esc(iso(r.last_seen))}</td><td><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(r.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}">${action}<button class="danger" name="action" value="delete_confirm">Delete</button></form></td></tr>`;
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CYD Kids · Device monitor</title>
   <style>
-  *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:36px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{display:flex;gap:13px;align-items:center}.logo{background:#19396d;color:white;font-weight:800;letter-spacing:-1px;border-radius:14px;padding:13px;font-size:22px}h1{font-size:25px;margin:0}p{margin:4px 0;color:#56647a}a,button{font:inherit;font-weight:600;background:#244d91;color:white;text-decoration:none;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}a:hover,button:hover{background:#183a70}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.stat,.panel{background:white;border:1px solid #e0e5ef;border-radius:12px;box-shadow:0 3px 9px #132c4c08}.stat{padding:20px}.stat span{color:#56647a}.stat strong{display:block;font-size:32px;margin-top:7px}.good{color:#13734b}.late{color:#ac4918}.pending{color:#86610c}.revoked{color:#5f6673}.panel{overflow:hidden}.panel-head{padding:20px}.panel h2{font-size:19px;margin:0 0 7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{border-top:1px solid #e8ebf2;padding:15px 16px}th{font-size:12px;color:#58677b;background:#fafbfe}td small{display:block;color:#657389;margin-top:4px;font-size:11px}.pill{border-radius:24px;padding:5px 10px;font-size:12px;font-weight:650;background:#f0f2f5}.pill.good{background:#e4f6ed}.pill.late{background:#fff0e5}.pill.pending{background:#fff6da}form{display:flex;gap:6px}.rename{margin-top:8px}.rename input[name=label]{font:inherit;color:#17243b;border:1px solid #cbd5e3;border-radius:8px;padding:8px;width:155px;min-width:0}.rename button{padding:8px 10px}td b{white-space:normal;overflow-wrap:anywhere;display:block;max-width:240px}.quiet{background:#eef1f5;color:#34465d}.quiet:hover{background:#e0e5ed}.empty{padding:52px 20px;text-align:center;color:#657389}footer{margin:20px 0;color:#56647a;font-size:13px;line-height:1.6}@media(max-width:650px){main{padding:22px 15px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:15px}h1{font-size:21px}}
+  *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:36px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}.brand{display:flex;gap:13px;align-items:center}.logo{background:#19396d;color:white;font-weight:800;letter-spacing:-1px;border-radius:14px;padding:13px;font-size:22px}h1{font-size:25px;margin:0}p{margin:4px 0;color:#56647a}a,button{font:inherit;font-weight:600;background:#244d91;color:white;text-decoration:none;border:0;border-radius:8px;padding:9px 13px;cursor:pointer}a:hover,button:hover{background:#183a70}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.stat,.panel{background:white;border:1px solid #e0e5ef;border-radius:12px;box-shadow:0 3px 9px #132c4c08}.stat{padding:20px}.stat span{color:#56647a}.stat strong{display:block;font-size:32px;margin-top:7px}.good{color:#13734b}.late{color:#ac4918}.pending{color:#86610c}.revoked{color:#5f6673}.panel{overflow:hidden}.panel-head{padding:20px}.panel h2{font-size:19px;margin:0 0 7px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{border-top:1px solid #e8ebf2;padding:15px 16px}th{font-size:12px;color:#58677b;background:#fafbfe}td small{display:block;color:#657389;margin-top:4px;font-size:11px}.pill{border-radius:24px;padding:5px 10px;font-size:12px;font-weight:650;background:#f0f2f5}.pill.good{background:#e4f6ed}.pill.late{background:#fff0e5}.pill.pending{background:#fff6da}form{display:flex;gap:6px}.rename{margin-top:8px}.rename input[name=label]{font:inherit;color:#17243b;border:1px solid #cbd5e3;border-radius:8px;padding:8px;width:155px;min-width:0}.rename button{padding:8px 10px}td b{white-space:normal;overflow-wrap:anywhere;display:block;max-width:240px}.quiet{background:#eef1f5;color:#34465d}.quiet:hover{background:#e0e5ed}.danger{background:#fbe9e8;color:#a52125}.danger:hover{background:#f5d6d5}.empty{padding:52px 20px;text-align:center;color:#657389}footer{margin:20px 0;color:#56647a;font-size:13px;line-height:1.6}@media(max-width:650px){main{padding:22px 15px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:15px}h1{font-size:21px}}
   </style><main><header><div class="brand"><div class="logo">CK</div><div><h1>CYD Kids Device Monitor</h1><p>Private device check-ins</p></div></div><a href="/">Refresh</a></header>
-  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 24 hours · Overdue after 25 hours since last report</p><p>Approve only a code shown on a CYD you are setting up. Use neutral device names, not child names; leave blank and save to restore the code.</p></div>
+  <section class="stats">${cards}</section><section class="panel"><div class="panel-head"><h2>Registered devices</h2><p>Reports every 24 hours · Overdue after 25 hours since last report</p><p>Approve only a code shown on a CYD you are setting up. Use neutral device names, not child names; leave blank and save to restore the code.</p><p>Delete removes a device record; a device that checks in again will need approval.</p></div>
   ${rows.length?'<div class="scroll"><table><thead><tr><th>DEVICE NAME / CODE</th><th>STATUS</th><th>FIRMWARE</th><th>BOARD</th><th>LAST REPORT</th><th>ACTIONS</th></tr></thead><tbody>'+tr+'</tbody></table></div>':'<div class="empty"><b>No devices registered yet</b><p>Connect the CYD to Wi-Fi. New devices request enrollment automatically; approve the matching code here.</p></div>'}</section>
   <footer>Page refreshed ${esc(iso(now))}. This dashboard stores a hashed installation token, firmware, board type, registration and check-in times. Optional administrator-provided device labels are stored here only. Devices do not send child names, learning activity, location, Wi-Fi credentials or MAC addresses. Overdue means no recent report, not necessarily a device fault.</footer></main></html>`;
+}
+function confirmDelete(row, formToken, challenge) {
+  const code="CYD-"+row.token_hash.slice(0,12).toUpperCase();
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete device · CYD Kids</title><style>
+  *{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#17243b;font:15px system-ui,sans-serif;line-height:1.5}main{max-width:540px;margin:60px auto;padding:28px;background:white;border:1px solid #e0e5ef;border-radius:14px}h1{font-size:23px;margin:0 0 15px}p{color:#56647a}strong{overflow-wrap:anywhere}form{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}button,a{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;text-decoration:none;cursor:pointer}button{background:#a52125;color:white}a{color:#34465d;background:#eef1f5}@media(max-width:600px){main{margin:24px 16px}}
+  </style><main><h1>Delete this device?</h1><strong>${esc(row.label||code)}</strong><p>${esc(code)} · ${esc(row.state)} · Last report: ${esc(iso(row.last_seen))}</p><p>This removes the device's name, approval and last-report data from this dashboard. It does not erase the physical device. If the device checks in again, it will appear as Pending approval.</p><form action="/admin/device" method="post"><input type="hidden" name="id" value="${esc(row.token_hash)}"><input type="hidden" name="csrf" value="${esc(formToken)}"><input type="hidden" name="confirm" value="${esc(challenge)}"><button name="action" value="delete">Delete device</button><a href="/">Cancel</a></form></main></html>`;
 }
 async function handle(request, env) {
   const url=new URL(request.url), path=url.pathname, now=Date.now();
@@ -90,12 +105,7 @@ async function handle(request, env) {
     // Existing enrollment is idempotent; only the dashboard approves it.
     if(path==="/api/enroll"){
       let row=await env.DB.prepare("SELECT state FROM devices WHERE token_hash=?").bind(key).first();
-      if(!row){
-        // Cap pending enrollments; expire unanswered requests after 24 hours.
-        await env.DB.prepare("DELETE FROM devices WHERE state='pending' AND created_at<?").bind(now-24*HOUR).run();
-        await env.DB.prepare("INSERT OR IGNORE INTO devices(token_hash,state,created_at) SELECT ?,'pending',? WHERE (SELECT COUNT(*) FROM devices WHERE state='pending')<100").bind(key,now).run();
-        row=await env.DB.prepare("SELECT state FROM devices WHERE token_hash=?").bind(key).first();
-      }
+      if(!row)row=await pendingEnrollment(env.DB,key,now);
       if(!row)return json({error:"pending_capacity"},429);
       return json({status:row.state,device_code:key.slice(0,12).toUpperCase()},row.state==="approved"?200:row.state==="pending"?202:403);
     }
@@ -114,7 +124,19 @@ async function handle(request, env) {
        (board!==null&&!["ili9341","ili9341-battery","ili9342","st7789","st7796-4inch"].includes(board)))
       return json({error:"invalid_report"},400);
     const res=await env.DB.prepare("UPDATE devices SET firmware=?,board=?,last_seen=? WHERE token_hash=? AND state='approved'").bind(fw,board,now,key).run();
-    return res.meta.changes===1?json({status:"ok"}):json({error:"not_approved"},401);
+    if(res.meta.changes===1)return json({status:"ok"});
+    let row=await env.DB.prepare("SELECT state FROM devices WHERE token_hash=?").bind(key).first();
+    if(!row)row=await pendingEnrollment(env.DB,key,now);
+    if(!row)return json({error:"pending_capacity"},429);
+    // Pending is retryable by existing firmware; 401 stops its monitoring.
+    if(row.state==="pending")return json({status:"pending",device_code:key.slice(0,12).toUpperCase()},202);
+    if(row.state==="approved"){
+      // Approval may race the initial update; retry once against approved only.
+      const retry=await env.DB.prepare("UPDATE devices SET firmware=?,board=?,last_seen=? WHERE token_hash=? AND state='approved'").bind(fw,board,now,key).run();
+      if(retry.meta.changes===1)return json({status:"ok"});
+      return json({status:"retry"},409);
+    }
+    return json({error:"not_approved"},401);
   }
   if(path!=="/"&&path!=="/admin/device")return reply("Not found",404);
   if(!await admin(request,env))return reply("Authentication required",401,{"WWW-Authenticate":'Basic realm="CYD Kids monitor", charset="UTF-8"'});
@@ -130,8 +152,21 @@ async function handle(request, env) {
     if(typeof proof!=="string"||!/^([a-f0-9]{64})$/.test(proof)||
        (!equal(proof,await csrf(env,url.origin,window))&&!equal(proof,await csrf(env,url.origin,window-1))))
       return reply("Form expired or invalid. Refresh the dashboard and try again.",403);
-    if(typeof id!=="string"||!/^([a-f0-9]{64})$/.test(id)||!["approve","revoke","rename"].includes(action))return reply("Invalid action",400);
-    if(action==="approve")await env.DB.prepare("UPDATE devices SET state='approved' WHERE token_hash=? AND state='pending'").bind(id).run();
+    if(typeof id!=="string"||!/^([a-f0-9]{64})$/.test(id)||!["approve","revoke","rename","delete_confirm","delete"].includes(action))return reply("Invalid action",400);
+    if(action==="delete_confirm"||action==="delete"){
+      const row=await env.DB.prepare("SELECT token_hash,created_at,state,last_seen,label FROM devices WHERE token_hash=?").bind(id).first();
+      if(!row)return reply("Device no longer exists. Return to the dashboard.",404);
+      if(action==="delete_confirm"){
+        return reply(confirmDelete(row,await csrf(env,url.origin,window),await deleteProof(env,url.origin,row,window)),200,{"Content-Type":"text/html; charset=utf-8"});
+      }
+      const challenge=form.get("confirm");
+      if(typeof challenge!=="string"||!/^([a-f0-9]{64})$/.test(challenge)||
+        (!equal(challenge,await deleteProof(env,url.origin,row,window))&&!equal(challenge,await deleteProof(env,url.origin,row,window-1))))
+        return reply("Delete confirmation expired or invalid. Return to the dashboard and try again.",403);
+      // Bind the delete to the exact enrollment shown on the confirmation page.
+      await env.DB.prepare("DELETE FROM devices WHERE token_hash=? AND created_at=?").bind(id,row.created_at).run();
+    }
+    else if(action==="approve")await env.DB.prepare("UPDATE devices SET state='approved' WHERE token_hash=? AND state='pending'").bind(id).run();
     else if(action==="revoke")await env.DB.prepare("UPDATE devices SET state='revoked' WHERE token_hash=? AND state!='revoked'").bind(id).run();
     else {
       const raw=form.get("label");
