@@ -1,5 +1,8 @@
 name: Deploy CYD Kids installer
 on:
+  push:
+    branches: [main]
+    paths: ['website/**']
   workflow_run:
     workflows: ['Factory installer build']
     types: [completed]
@@ -25,18 +28,40 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Website-only changes reuse a verified main-branch build; firmware
+      # publishing still uses the triggering build's exact artifact.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Select successful firmware build
+        id: firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_RUN: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          run_id="$TRIGGER_RUN"
+          if [ -z "$run_id" ]; then
+            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/factory-installer.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          fi
+          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "No successful firmware build; run Factory installer build first."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.conclusion + ":" + .head_branch + ":" + .name' | grep -Fx 'success:main:Factory installer build'
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - name: Download compiled factory installer
         uses: actions/download-artifact@v4
         with:
           name: cyd-kids-installer
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          run-id: ${{ steps.firmware.outputs.run_id }}
           github-token: ${{ github.token }}
           path: built
       - name: Verify and stage public files
         run: |
           mkdir -p site
           test -s built/index.html
-          cp built/index.html site/
+          # Keep the actual installer in the same directory as all OTA and
+          # factory manifests. The marketing page never invokes Web Serial.
+          test -s website/index.html
+          cp -R website/. site/
+          cp built/index.html site/installer.html
           test -s built/probe.json
           test -s built/probe.factory.bin
           cp built/probe.json built/probe.factory.bin site/

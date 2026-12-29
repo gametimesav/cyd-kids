@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101729"><meta name="description" content="CYD Kids is free firmware for ESP32 Cheap Yellow Display touchscreen boards. Explore learning games, raise Pixel and install from your browser.">
+<title>CYD Kids — Play. Learn. Make.</title>
+<link rel="stylesheet" href="style.css"><link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="dark site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="CYD Kids home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>CYD <b>Kids</b></span></a>
+    <span class="brand-note">Free firmware for ESP32<br>Cheap Yellow Display handhelds</span>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+    <nav id="nav-links" aria-label="Main navigation">
+      <a href="#play">Play</a><a href="#install">Install</a><a href="#hardware">Hardware</a><a href="#docs">Docs</a>
+      <a class="nav-github" href="https://github.com/gametimesav/cyd-kids"> <span data-icon="github"></span> GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section id="top" class="hero dark">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>CYD Kids<br><span>Play <em>•</em> Learn <em>•</em> Make</span></h1>
+      <p>Turn a tiny ESP32 touchscreen into a world of games, learning, and a virtual pet. Free firmware for curious kids and creative makers.</p>
+      <div class="actions"><a class="btn primary" href="installer.html"><span data-icon="download"></span> Web installer</a><a class="btn outline" href="#play"><span data-icon="play"></span> Try the demo</a></div>
+    </div>
+    <div class="hero-art">
+      <span class="pixel-deco mint" aria-hidden="true"></span><span class="pixel-deco peach" aria-hidden="true"></span>
+      <div class="console" data-console="hero" aria-label="Interactive CYD Kids launcher preview"></div>
+      <p class="preview-caption">Interactive browser preview · tap an app</p>
+    </div>
+  </div>
+</section>
+<section class="features section" id="explore">
+  <div class="wrap">
+    <h2>A little screen. A lot to discover.</h2>
+    <div class="feature-row">
+      <article><span class="feature-icon mint" data-icon="sprout"></span><div><h3>Raise Pixel</h3><p>Feed, play with, and care for your virtual pet. Watch it grow.</p></div></article>
+      <article><span class="feature-icon lavender" data-icon="book"></span><div><h3>Learn by playing</h3><p>Math, spelling, reading and science practice, from K to Grade 5.</p></div></article>
+      <article><span class="feature-icon purple" data-icon="game"></span><div><h3>Offline games</h3><p>Memory, colors, stars and number challenges. No SD card needed.</p></div></article>
+      <article><span class="feature-icon peach" data-icon="shield"></span><div><h3>Parent controls</h3><p>Manage learning difficulty, screen sleep, Wi-Fi and device settings.</p></div></article>
+    </div>
+  </div>
+</section>
+<section id="play" class="play section">
+  <div class="wrap play-grid">
+    <div>
+      <h2>Play before<br class="desktop-only"> you flash.</h2>
+      <p class="section-copy">Try CYD Kids right in your browser. Explore the launcher, care for Pixel, solve a question or catch a star — no device needed.</p>
+      <div class="demo-tabs" role="group" aria-label="Choose a demo">
+        <button data-demo="launcher" aria-pressed="false"><span data-icon="grid"></span>Launcher</button>
+        <button data-demo="pet" aria-pressed="false"><span data-icon="pet"></span>Pixel</button>
+        <button data-demo="math" aria-pressed="false"><span data-icon="math"></span>Math</button>
+        <button data-demo="stars" aria-pressed="true"><span data-icon="star"></span>Star Catch</button>
+      </div>
+      <h3 id="demo-title">Star Catch</h3><p id="demo-desc">Catch six moving stars in 25 seconds. Tap the highlighted square as quickly as you can!</p>
+      <p class="demo-note">Browser simulation using the project's artwork and simplified activities. Real firmware runs in portrait.</p>
+    </div>
+    <div class="demo-art"><div class="console" data-console="demo" aria-label="Playable CYD Kids demo"></div><p class="preview-caption">Play here · home button returns to the launcher</p></div>
+  </div>
+</section>
+<section id="hardware" class="section hardware">
+  <div class="wrap">
+    <h2>Find your board.</h2>
+    <div class="hardware-grid">
+      <div class="board-choice">
+        <p class="section-copy">Choose your screen size to see compatible controllers. Verify the model before flashing.</p>
+        <div class="board-options" role="group" aria-label="Screen size">
+          <button data-size="small" aria-pressed="true"><span data-icon="screen"></span><span><strong>2.8-inch</strong><small>240 × 320</small></span><i class="radio-dot"></i></button>
+          <button data-size="large" aria-pressed="false"><span data-icon="screen"></span><span><strong>4-inch</strong><small>320 × 480</small></span><i class="radio-dot"></i></button>
+        </div>
+        <p id="board-hint" class="hardware-hint">Classic and battery-equipped 2.8-inch CYD boards. Check your LCD controller.</p>
+      </div>
+      <div class="board-table">
+        <table><caption class="sr-only">Supported firmware profiles</caption><thead><tr><th>Board profile</th><th>Display</th><th>Firmware</th></tr></thead>
+        <tbody>
+          <tr data-board-size="small"><td><b>ILI9341</b><small>Standard CYD</small></td><td>ILI9341</td><td><span class="version" data-version="ili9341">1.2.35</span></td></tr>
+          <tr data-board-size="small"><td><b>ILI9341 Battery</b><small>E32R28T</small></td><td>ILI9341</td><td><span class="version" data-version="ili9341-battery">1.2.35</span></td></tr>
+          <tr data-board-size="small"><td><b>ILI9342</b><small>Alternate CYD</small></td><td>ILI9342</td><td><span class="version" data-version="ili9342">1.2.35</span></td></tr>
+          <tr data-board-size="small"><td><b>ST7789</b><small>Compatible dual-USB</small></td><td>ST7789V</td><td><span class="version" data-version="st7789">1.2.34</span></td></tr>
+          <tr data-board-size="large"><td><b>ST7796</b><small>E32R40T</small></td><td>ST7796</td><td><span class="version" data-version="st7796-4inch">1.4.1</span></td></tr>
+        </tbody></table>
+        <p id="release-status" class="release-status">Last documented release versions.</p>
+      </div>
+      <aside class="support-links" id="docs">
+        <a class="support-card green" href="https://github.com/gametimesav/cyd-kids/blob/main/PARENT-SETUP.md"><span data-icon="book"></span><div><h3>Setup support</h3><p>Parent guide, Wi-Fi setup and troubleshooting.</p></div><span data-icon="arrow"></span></a>
+        <a class="support-card orange" href="https://github.com/gametimesav/cyd-kids/issues"><span data-icon="chat"></span><div><h3>Get help</h3><p>Report an issue or suggest an improvement on GitHub.</p></div><span data-icon="arrow"></span></a>
+        <a class="text-link" href="https://github.com/gametimesav/cyd-kids/blob/main/CHANGELOG.md">View release history <span data-icon="arrow"></span></a>
+      </aside>
+    </div>
+  </div>
+</section>
+<section id="install" class="dark install section">
+  <div class="wrap install-grid">
+    <div><h2>From board<br>to adventure.</h2><p>Install free firmware with a USB data cable and desktop Chrome or Edge.</p><div class="actions"><a class="btn primary" href="installer.html"><span data-icon="download"></span> Open web installer</a><a class="underlink" href="https://github.com/gametimesav/cyd-kids/blob/main/installer-guide.md">Read setup guide ↗</a></div></div>
+    <ol class="steps">
+      <li><span data-icon="usb"></span><h3><b>1.</b> Connect with USB</h3><p>Use a data-capable cable and connect only the board you want to install.</p></li>
+      <li><span data-icon="screen"></span><h3><b>2.</b> Select your display</h3><p>Confirm the controller or use the 2.8-inch detector on a blank board.</p></li>
+      <li><span data-icon="download"></span><h3><b>3.</b> Install and play</h3><p>Flash the correct firmware, calibrate touch, and explore the built-in apps.</p></li>
+    </ol>
+  </div>
+</section>
+<section class="section faq">
+  <div class="wrap faq-grid">
+    <div><h2>FAQ</h2><p>Everything you need to get started.</p></div>
+    <div class="questions">
+      <details><summary>What is CYD Kids?</summary><p>It is standalone firmware for supported ESP32 touchscreen boards. It includes an eight-app launcher, virtual pet, learning questions, offline games, jokes and parent settings. It does not provide a web browser, messaging or cellular service.</p></details>
+      <details><summary>Do I need Wi-Fi or an SD card?</summary><p>No for the built-in learning activities, games and pet. Wi-Fi is used for time sync, automatic firmware updates and device check-ins. An optional FAT32 microSD card expands question banks, jokes and pet messages, and adds file management. <a href="https://github.com/gametimesav/cyd-kids/tree/main/SD-Card">Explore the SD pack.</a></p></details>
+      <details><summary>Which display driver should I choose?</summary><p>Select only a verified controller. Similar 2.8-inch CYD boards may use ILI9341, ILI9342 or ST7789V. Select the battery profile only if you have the correct E32R28T-style board. For the 4-inch E32R40T, manually select ST7796; do not run the 2.8-inch probe.</p></details>
+      <details><summary>How do automatic updates work?</summary><p>After initial installation and Wi-Fi setup, the device checks for its own board-specific firmware after cold power-on and approximately every six hours when idle. Keep power connected while it updates. Factory flashing may erase saved settings; use OTA for normal updates.</p></details>
+      <details><summary>What about privacy and parent settings?</summary><p>Pet progress, coins and learning records stay on the device. The PIN-protected Parents menu controls difficulty, brightness, sleep and Wi-Fi. Device-monitor enrollment uses a random installation credential, firmware version and board type; it does not report child names, quiz statistics, location or Wi-Fi credentials. Regular reports require administrator approval and can be paused. The PIN is a basic child-access deterrent, not a security boundary.</p></details>
+      <details><summary>Can I install on a phone or tablet?</summary><p>Use desktop Chrome or Edge for the Web Serial installer. The website and browser demo are available on mobile, but the USB flash workflow requires a compatible desktop browser.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="dark footer"><div class="wrap footer-grid"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span>CYD <b>Kids</b></span></a><p>Free firmware for ESP32 Cheap Yellow Display handhelds.</p><a href="https://github.com/gametimesav/cyd-kids"><span data-icon="github"></span> GitHub ↗</a><a href="#top">Back to top ↑</a></div></footer>
+<script defer src="art.js"></script><script defer src="app.js"></script>
+</body></html>

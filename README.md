@@ -1,6 +1,6 @@
 # CYD Kids
 
-[Web installer](https://gametimesav.github.io/cyd-kids/) · [Parent Setup Guide](PARENT-SETUP.md)
+[Project website](https://gametimesav.github.io/cyd-kids/) · [Web installer](https://gametimesav.github.io/cyd-kids/installer.html) · [Parent Setup Guide](PARENT-SETUP.md)
 
 **Printable parent box insert:** [US Letter print sheet with cut lines (4 cards)](parent-setup-insert-print-sheet.pdf) · [4 × 4 inch PDF](parent-setup-insert.pdf) · [300 dpi PNG](parent-setup-insert.png). Print at actual size (100%) and cut along the dashed lines.
 
