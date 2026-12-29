@@ -13,10 +13,12 @@ from pathlib import Path
 import yaml
 import cyd_4inch
 import cyd_features4
+import cyd_features_ili
 
 ROOT = Path(__file__).resolve().parent
 
 MODELS = {"ili9341": "ESP32-2432S028", "ili9341-battery": "ESP32-2432S028", "st7789": "ESP32-2432S028-7789", "ili9342": "ESP32-2432S028-9342", "st7796-4inch": "ST7796"}
+ILI_VARIANTS = {"ili9341", "ili9341-battery", "ili9342"}
 class Tagged(str):
     pass
 class Lambda(Tagged):
@@ -42,7 +44,9 @@ VERSION = str(yaml.load((ROOT/"cyd-kids.yaml").read_text(),Loader=Loader)["subst
 if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
     raise ValueError("Firmware version must be MAJOR.MINOR.PATCH")
 def version_for(variant):
-    return cyd_4inch.VERSION if variant == "st7796-4inch" else VERSION
+    if variant == "st7796-4inch": return cyd_4inch.VERSION
+    if variant in ILI_VARIANTS: return cyd_features_ili.VERSION
+    return VERSION
 def build_config(variant, work):
     work.mkdir(parents=True,exist_ok=True)
     if variant == "probe":
@@ -58,7 +62,7 @@ def build_config(variant, work):
     cfg["esphome"]["project"]={"name":"gametimesav.cyd-kids","version":version_for(variant)}
     # Every factory image pulls only its own controller's OTA manifest.
     cfg["substitutions"]["ota_variant"]=variant
-    # All display variants inherit Medium (200) and 10 ms touch polling.
+    # The shared baseline is kept for ST7789; independent overlays tune the other boards.
     cfg["substitutions"]["battery_builtin"]="true" if variant == "ili9341-battery" else "false"
     home_pin = {"ili9341": "GPIO27", "ili9342": "GPIO27",
                 "ili9341-battery": "GPIO27", "st7796-4inch": "GPIO32"}.get(variant)
@@ -90,6 +94,8 @@ id(physical_home).execute();""")}],
         cfg["esphome"]["on_boot"]["then"] = [entry for entry in cfg["esphome"]["on_boot"]["then"] if str(entry.get("lambda","")) != "id(home_input_ready)=true;"]
     if variant == "st7796-4inch":
         cyd_4inch.configure(cfg, Lambda)
+    elif variant in ILI_VARIANTS:
+        cyd_features_ili.configure(cfg, Lambda)
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
@@ -98,6 +104,10 @@ id(physical_home).execute();""")}],
     if variant == "st7796-4inch":
         (work/"cyd_files.h").write_text(cyd_4inch.header((ROOT/"cyd_files.h").read_text()))
         for header in cyd_features4.HEADERS:
+            shutil.copyfile(ROOT/header,work/header)
+    elif variant in ILI_VARIANTS:
+        (work/"cyd_files.h").write_text(cyd_features_ili.header((ROOT/"cyd_files.h").read_text()))
+        for header in cyd_features_ili.HEADERS:
             shutil.copyfile(ROOT/header,work/header)
     else:
         shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")

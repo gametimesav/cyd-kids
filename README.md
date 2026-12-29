@@ -22,9 +22,11 @@ The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd
 
 Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
-## Current firmware versions: 2.8-inch v1.2.34; 4-inch v1.4.1
+## Current firmware versions: 2.8-inch ILI934x v1.2.35; ST7789 v1.2.34; 4-inch v1.4.1
 
-The 2.8-inch profiles retain their Medium pressure default (200), 10 ms polling, 10 ms LVGL pointer timer and 8 ms awake loop. The 4-inch profile uses a lighter default (150), 5 ms polling and pointer timer, and 5 ms awake loop; saved manual pressure settings and five-point calibration are retained. Parents → Settings → Touch provides a reset to the board default, four pressure options (100, 150, 200, 250) and a touch-zone test. Increase pressure if phantom taps occur. All variants retain the 16 ms sleeping loop. The 4-inch profile also avoids redundant game and battery label redraws.
+The three 2.8-inch ILI934x profiles (ILI9341, ILI9341-battery and ILI9342) now use a 20 MHz LCD bus, lighter default touch pressure (150), 5 ms touchscreen and LVGL pointer polling, 5 ms awake loop (including after wake), 25 ms game command processing, and 20 ms calibration sampling. Saved manual pressure overrides, calibration, 3% LVGL buffer, board pinout, battery detection, Wi-Fi, OTA and device monitor are unchanged. ST7789 retains the 10 MHz LCD, Medium default (200), 10 ms touch polling and 8 ms awake loop; the 4-inch ST7796 retains v1.4.1 and its existing 40 MHz/5 ms settings. Parents → Settings → Touch provides a reset to the board default, four pressure options (100, 150, 200, 250) and a touch-zone test. Increase pressure if phantom taps occur. All variants retain the 16 ms sleeping loop.
+
+The ILI934x arcade retains the original games and adds Number Trail, Sum Sprint, Patterns, and a solo 30-second Number Race. Six 70 × 70-pixel square tiles maintain large touch targets. Existing reward rules for Memory, Color Hunt and Star Catch are retained. The ILI and 4-inch builds avoid redundant game and status redraws. No SD card, Bluetooth or player profiles are required. Hardware testing of LCD signal quality and touchscreen responsiveness remains required.
 
 Colorful eight-icon launcher for Pet, Games, Science, Math, Read, Spelling, Parents and Jokes. Settings is accessed from the PIN-protected Parents page. Matching 3-by-3 app menus leave unused slots empty; existing settings functions use icons, 180° portrait display and five-point touch calibration. Compatible controller variants: ILI9341, ST7789V and ILI9342. The E32R28T ILI9341 battery profile uses onboard GPIO34 sensing.
 

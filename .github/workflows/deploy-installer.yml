@@ -67,8 +67,8 @@ jobs:
               assert hashlib.md5(image.read_bytes()).hexdigest()==ota["md5"]
               shutil.copyfile(image,site/binary)
               shutil.copyfile(manifest,site/manifest.name)
-          # The four 2.8-inch profiles share a release; the 4-inch board has its own.
-          assert len({versions[model] for model in ('ili9341','st7789','ili9342','ili9341-battery')})==1
+          # The three ILI934x profiles share a release; ST7789 and ST7796 are independent.
+          assert len({versions[model] for model in ('ili9341','ili9342','ili9341-battery')})==1
           print('Published versions:', versions)
           PY
           touch site/.nojekyll

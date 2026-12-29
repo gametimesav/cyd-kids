@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.35 (2.8-inch ILI9341, ILI9341-battery and ILI9342 only)
+
+- Increase LCD SPI to 20 MHz; default touch pressure to 150, polling/pointer/awake loop to 5 ms, arcade processing to 25 ms and calibration sampling to 20 ms. Preserve saved pressure settings, calibration, board wiring, and 3% buffer. Keep quiz hit areas separate, retain initial pressed target on launcher and game controls.
+- Reduce repeated game, clock, battery and pet label redraws. Move offline game rules into a six-tile C++ module; add Number Trail, Sum Sprint, Patterns and solo Number Race, keep six square Star Catch targets and existing game reward rules.
+- No Bluetooth or profiles; preserve battery behavior, Wi-Fi, OTA and device check-ins. ST7789 remains v1.2.34 and ST7796 4-inch remains v1.4.1. Physical display and touch testing required.
+
 ## v1.4.1 (4-inch ST7796 only)
 
 - Remove the Bluetooth controller and multi-player profile UI/storage to restore available RAM for Wi-Fi; return to standard single-player saved state.
