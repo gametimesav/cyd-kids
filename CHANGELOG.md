@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.3 (4-inch ST7796 only)
+
+- Move Files open, manual SD retry and post-upload directory listing off the LVGL loop. Show checking/slow status and keep Back available while SD work runs. Serialize requests with the existing question reader and keep all LVGL operations on the UI task.
+- After an SD mount failure, use built-in content for the remainder of the session until a parent manually checks the card in Files. Do not automatically repeat failed card initialization; retain the conservative transfer setting for a manual retry. No SD formatting or data changes.
+- Retain existing 2.8-inch profiles. This protects against blocking mount/listing calls; other file operations and physical SD faults still require device testing.
+
 ## v1.4.2 (4-inch ST7796 only)
 
 - Recover the dedicated SD SPI3 host after card-initialization communication errors. The background reader tries at most once more at a conservative 1 MHz maximum transfer clock; Files Retry performs one attempt per tap. Report timeout rather than no card and retain the existing retry cooldown.
