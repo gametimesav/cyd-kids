@@ -1,5 +1,10 @@
 # Changelog
 
+## 4-inch rollback to v1.4.1
+
+- Withdraw v1.4.2 and v1.4.3 SD recovery changes after the test device was confirmed to have no SD card inserted. Restore the exact v1.4.1 4-inch source and tests from commit 9f8404f. All 2.8-inch releases and website content remain unchanged.
+- The current OTA updater only installs newer versions, so devices already running a newer version must use the USB installer to downgrade to v1.4.1. SD card content is not part of the firmware image.
+
 ## v1.4.3 (4-inch ST7796 only)
 
 - Move Files open, manual SD retry and post-upload directory listing off the LVGL loop. Show checking/slow status and keep Back available while SD work runs. Serialize requests with the existing question reader and keep all LVGL operations on the UI task.

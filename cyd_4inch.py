@@ -99,45 +99,7 @@ def configure(cfg, Lambda):
             for v in o: rewrite(v)
     rewrite(cfg)
     if not all(hits.values()): raise ValueError(f'4-inch layout references changed: {hits}')
-    return sd_recovery_config(cyd_features4.configure(native_layout(cfg, Lambda), Lambda), Lambda)
-
-def sd_recovery_config(cfg, Lambda):
-    """Opening Files, Retry and post-upload listing must not perform SD I/O on LVGL."""
-    edits=[
-        ('cydfiles::manager.setup(&cydfiles::sd_fs); cydfiles::manager.open_root();',
-         'cydquiz::request_files(true);'),
-        ('return !cydquiz::busy();',
-         'return !cydquiz::busy() && !id(ota_installing) && !id(ota_checking) && !id(files_session_active);'),
-        ('cydfiles::manager.cwd="/"; cydfiles::manager.offset=0; cydfiles::manager.refresh(true);',
-         'if(!id(ota_installing) && !id(ota_checking) && !id(files_session_active)) cydquiz::request_files(true);'),
-        ('cydfiles::manager.cancel_move();',
-         'if(!cydquiz::busy() && cydfiles::manager.moving()) cydfiles::manager.cancel_move();'),
-        ('if (!fm.mounted && !fm.moving()) lv_obj_remove_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN);',
-         'if (!fm.mounted && !fm.moving() && !cydquiz::files_pending) lv_obj_remove_flag(id(files_retry), LV_OBJ_FLAG_HIDDEN);'),
-        ('cydfiles::manager.refresh();\n', 'cydquiz::request_files(false);\n'),
-    ]
-    hits={old:0 for old,_ in edits}
-    def walk(node):
-        if isinstance(node,dict):
-            for k,v in node.items():
-                if k=='lambda' and isinstance(v,str):
-                    s=str(v)
-                    # YAML scalar endings vary; the upload exit is the only direct manager.refresh().
-                    for old,new in edits:
-                        if old.endswith('\n'):
-                            o=old.rstrip(); n=new.rstrip()
-                        else: o,n=old,new
-                        hits[old]+=s.count(o);s=s.replace(o,n)
-                    node[k]=type(v)(s)
-                else:walk(v)
-        elif isinstance(node,list):
-            for item in node:walk(item)
-    walk(cfg)
-    if not all(hits.values()):raise ValueError(f'4-inch SD UI references changed: {hits}')
-    cfg['interval'].append({'interval':'100ms','then':[{'lambda':Lambda('''
-if(cydquiz::poll_files() && id(files_page)->is_showing()) id(files_refresh).execute();
-''')}]})
-    return cfg
+    return cyd_features4.configure(native_layout(cfg, Lambda), Lambda)
 
 def header(source):
     """Scale dynamic arcade, Wi-Fi overlays and vector artwork in the generated header."""
@@ -167,129 +129,10 @@ struct View {''',1)
        'lv_obj_set_pos(kb,0,cydlayout::y(95));lv_obj_set_size(kb,480,320-cydlayout::y(95));',1)
     # Artwork always uses portrait scaling. Never depend on keyboard orientation.
     source=source.replace('d.radius=cydlayout::x(s.r);','d.radius=s.r*4/3;').replace('origin.x1+cydlayout::x(s.x),origin.y1+cydlayout::y(s.y),origin.x1+cydlayout::x(s.x+s.w)-1,origin.y1+cydlayout::y(s.y+s.h)-1','origin.x1+s.x*4/3,origin.y1+s.y*3/2,origin.x1+(s.x+s.w)*4/3-1,origin.y1+(s.y+s.h)*3/2-1')
-    return sd_recovery_header(cyd_features4.header(native_header(source)))
-
-def sd_recovery_header(source):
-    """Recover just the E32R40T SD SPI host; LCD/touch SPI2 stays untouched."""
-    source=require_replace(source,'#include "driver/spi_master.h"',
-        '#include "driver/spi_master.h"\n#include "cyd_sd4.h"',1)
-    source=require_replace(source,'sdmmc_card_t *card=nullptr;bool bus_ready=false;uint16_t generation=0;',
-        '''sdmmc_card_t *card=nullptr;bool bus_ready=false;uint16_t generation=0;
-  bool conservative=false;
-  std::atomic<int> mount_error{ESP_OK};
-  static bool transport_error(int err){
-    return err==ESP_ERR_TIMEOUT || err==ESP_ERR_INVALID_RESPONSE || err==ESP_ERR_INVALID_CRC;
-  }
-  bool recover_bus(){
-    // Only SD owns SPI3. The mount wrapper removes its SDSPI device on failure.
-    // Never free a mounted card or the LCD/touch host.
-    if(card)return false;
-    if(!bus_ready)return true;
-    auto e=spi_bus_free(SPI3_HOST);
-    if(e!=ESP_OK){ESP_LOGW("cyd_sd","SD SPI3 reset failed: %s",esp_err_to_name(e));return false;}
-    bus_ready=false;
-    ESP_LOGI("cyd_sd","SD SPI3 reset; next mount uses 1 MHz max transfer clock");
-    return true;
-  }
-  int mount_once(int khz){
-    if(!bus_ready){
-      spi_bus_config_t bus{};bus.mosi_io_num=23;bus.miso_io_num=19;bus.sclk_io_num=18;bus.quadwp_io_num=-1;bus.quadhd_io_num=-1;bus.max_transfer_sz=4096;
-      auto err=spi_bus_initialize(SPI3_HOST,&bus,SPI_DMA_CH_AUTO);
-      if(err!=ESP_OK){ESP_LOGW("cyd_sd","SPI3 init failed: %s",esp_err_to_name(err));return err;}
-      bus_ready=true;
-    }
-    sdmmc_host_t host=SDSPI_HOST_DEFAULT();host.slot=SPI3_HOST;host.max_freq_khz=khz;
-    sdspi_device_config_t dev=SDSPI_DEVICE_CONFIG_DEFAULT();dev.host_id=SPI3_HOST;dev.gpio_cs=GPIO_NUM_5;
-    esp_vfs_fat_mount_config_t config{};config.format_if_mount_failed=false;config.max_files=4;config.allocation_unit_size=4096;
-    ESP_LOGI("cyd_sd","SD mount SPI3 CS=5 CLK=18 MISO=19 MOSI=23 max=%d kHz",khz);
-    auto err=esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&config,&card);
-    if(err!=ESP_OK || !card){
-      if(err==ESP_OK)err=ESP_FAIL;
-      ESP_LOGW("cyd_sd","SD mount failed at max=%d kHz: %s (0x%x)",khz,esp_err_to_name(err),unsigned(err));
-      card=nullptr;return err;
-    }
-    ESP_LOGI("cyd_sd","FAT card mounted at /sdcard (max %d kHz)",khz);
-    ++generation;return ESP_OK;
-  }''',1)
-    a=source.index('  FsError mount(){')
-    b=source.index('  Dir open_dir',a)
-    source=source[:a]+'''  bool last_transport_error()const{return transport_error(mount_error.load());}
-  FsError mount(bool allow_retry=true){
-    if(card&&has_media()){mount_error.store(ESP_OK);return FsError::FS_ERROR_NONE;}
-    if(card){esp_vfs_fat_sdcard_unmount("/sdcard",card);card=nullptr;++generation;}
-    int err=cydsd4::mount(conservative,allow_retry,[this](int khz){return mount_once(khz);},
-      [this](){return recover_bus();},transport_error);
-    mount_error.store(err);
-    return err==ESP_OK?FsError::FS_ERROR_NONE:FsError::FAILURE;
-  }
-'''+source[b:]
-    # A single mount per background request. A failed mount latches the
-    # fallback until the parent deliberately requests another SD check.
-    source=require_replace(source,'if(retry)fs->mount();','if(retry)fs->mount(false);',1)
-    source=require_replace(source,'msg="No readable SD card. Insert FAT32 card; tap Retry.";return;',
-        'msg=fs->last_transport_error()?"SD timeout. Power off/reseat; tap Retry.":"No readable SD card. Insert FAT32 card; tap Retry.";return;',1)
-    source=require_replace(source,'else {r.status=Status::NoCard;mount_failed_at.store',
-        'else {r.status=cydfiles::sd_fs.last_transport_error()?Status::Timeout:Status::NoCard;mount_failed_at.store',1)
-    source=require_replace(source,'if(mount_failed.load() && uint32_t(uint32_t(esp_timer_get_time()/1000)-mount_failed_at.load())<30000U){last_status=Status::NoCard;return 0;}',
-        'if(mount_failed.load()){last_status=cydfiles::sd_fs.last_transport_error()?Status::Timeout:Status::NoCard;return 0;}',1)
-    source=require_replace(source,'if(cydfiles::sd_fs.mount()==cydfiles::OK)',
-        'if(cydfiles::sd_fs.mount(false)==cydfiles::OK)',1)
-    source=require_replace(source,'xTaskCreate(worker,"cyd_quiz",6144,nullptr,tskIDLE_PRIORITY+1,nullptr)',
-        'xTaskCreatePinnedToCore(worker,"cyd_quiz",6144,nullptr,tskIDLE_PRIORITY+1,nullptr,xPortGetCoreID())',1)
-    source=require_replace(source,'inline bool busy(){return working.load(std::memory_order_acquire);}',
-        '''// The UI owns the visible Manager. A worker owns a separate listing
-// until its release-store; never touch LVGL or visible strings from a task.
-inline bool files_pending=false,files_slow=false;
-inline uint32_t files_started=0;
-inline cydfiles::Manager files_snapshot;
-inline bool busy(){return files_pending || working.load(std::memory_order_acquire);}
-inline void files_worker(void*){
-  files_snapshot.refresh(true);
-  mount_failed.store(!files_snapshot.mounted);
-  working.store(false,std::memory_order_release);
-  vTaskDelete(nullptr);
-}
-inline bool request_files(bool root){
-  if(busy())return false;
-  auto &m=cydfiles::manager;
-  m.setup(&cydfiles::sd_fs);
-  if(root){m.cwd="/";m.offset=0;}
-  m.selected.clear();m.move_source.clear();m.creating_folder=false;
-  m.mounted=false;m.count=0;m.more=false;
-  for(auto &row:m.rows)row={};
-  const uint32_t caps=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
-  if(heap_caps_get_free_size(caps)<20000 || heap_caps_get_largest_free_block(caps)<8192){
-    m.msg="Low memory; tap Retry";return false;
-  }
-  files_snapshot.setup(&cydfiles::sd_fs);
-  files_snapshot.cwd=m.cwd;files_snapshot.offset=m.offset;
-  m.msg="Checking SD card...";
-  files_pending=true;files_slow=false;files_started=uint32_t(esp_timer_get_time()/1000);
-  working.store(true,std::memory_order_release);
-  if(xTaskCreatePinnedToCore(files_worker,"cyd_files",6144,nullptr,tskIDLE_PRIORITY+1,nullptr,xPortGetCoreID())!=pdPASS){
-    working.store(false,std::memory_order_release);files_pending=false;
-    m.msg="Cannot start SD check; tap Retry";return false;
-  }
-  return true;
-}
-inline bool poll_files(){
-  if(!files_pending)return false;
-  auto &m=cydfiles::manager;
-  if(working.load(std::memory_order_acquire)){
-    if(!files_slow && uint32_t(uint32_t(esp_timer_get_time()/1000)-files_started)>=5000U){
-      files_slow=true;m.msg="SD slow. You can go Back.";return true;
-    }
-    return false;
-  }
-  m.rows=std::move(files_snapshot.rows);m.msg=std::move(files_snapshot.msg);
-  m.mounted=files_snapshot.mounted;m.count=files_snapshot.count;m.more=files_snapshot.more;
-  files_pending=false;
-  return true;
-}''',1)
-    return source
+    return cyd_features4.header(native_header(source))
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.4.3"
+VERSION = "1.4.1"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}
