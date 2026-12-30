@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.2 (4-inch ST7796 only)
+
+- Recover the dedicated SD SPI3 host after card-initialization communication errors. The background reader tries at most once more at a conservative 1 MHz maximum transfer clock; Files Retry performs one attempt per tap. Report timeout rather than no card and retain the existing retry cooldown.
+- Log SD pin mapping, maximum transfer clock and mount errors. No formatting, deletion or modification of SD content during recovery. Preserve the existing verified USB upload, built-in fallback, LCD/touch SPI2, Wi-Fi and all 2.8-inch firmware versions. Hardware verification is required.
+
 ## v1.2.35 (2.8-inch ILI9341, ILI9341-battery and ILI9342 only)
 
 - Increase LCD SPI to 20 MHz; default touch pressure to 150, polling/pointer/awake loop to 5 ms, arcade processing to 25 ms and calibration sampling to 20 ms. Preserve saved pressure settings, calibration, board wiring, and 3% buffer. Keep quiz hit areas separate, retain initial pressed target on launcher and game controls.

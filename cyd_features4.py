@@ -1,7 +1,7 @@
 """Original 4-inch-only performance and offline educational games."""
 import re
 
-HEADERS=("cyd_arcade4.h",)
+HEADERS=("cyd_arcade4.h","cyd_sd4.h")
 
 def replace(s,old,new):
     if old not in s: raise ValueError("4-inch feature reference changed: "+old[:100])

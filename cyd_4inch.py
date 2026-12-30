@@ -129,10 +129,75 @@ struct View {''',1)
        'lv_obj_set_pos(kb,0,cydlayout::y(95));lv_obj_set_size(kb,480,320-cydlayout::y(95));',1)
     # Artwork always uses portrait scaling. Never depend on keyboard orientation.
     source=source.replace('d.radius=cydlayout::x(s.r);','d.radius=s.r*4/3;').replace('origin.x1+cydlayout::x(s.x),origin.y1+cydlayout::y(s.y),origin.x1+cydlayout::x(s.x+s.w)-1,origin.y1+cydlayout::y(s.y+s.h)-1','origin.x1+s.x*4/3,origin.y1+s.y*3/2,origin.x1+(s.x+s.w)*4/3-1,origin.y1+(s.y+s.h)*3/2-1')
-    return cyd_features4.header(native_header(source))
+    return sd_recovery_header(cyd_features4.header(native_header(source)))
+
+def sd_recovery_header(source):
+    """Recover just the E32R40T SD SPI host; LCD/touch SPI2 stays untouched."""
+    source=require_replace(source,'#include "driver/spi_master.h"',
+        '#include "driver/spi_master.h"\n#include "cyd_sd4.h"',1)
+    source=require_replace(source,'sdmmc_card_t *card=nullptr;bool bus_ready=false;uint16_t generation=0;',
+        '''sdmmc_card_t *card=nullptr;bool bus_ready=false;uint16_t generation=0;
+  bool conservative=false;
+  std::atomic<int> mount_error{ESP_OK};
+  static bool transport_error(int err){
+    return err==ESP_ERR_TIMEOUT || err==ESP_ERR_INVALID_RESPONSE || err==ESP_ERR_INVALID_CRC;
+  }
+  bool recover_bus(){
+    // Only SD owns SPI3. The mount wrapper removes its SDSPI device on failure.
+    // Never free a mounted card or the LCD/touch host.
+    if(card)return false;
+    if(!bus_ready)return true;
+    auto e=spi_bus_free(SPI3_HOST);
+    if(e!=ESP_OK){ESP_LOGW("cyd_sd","SD SPI3 reset failed: %s",esp_err_to_name(e));return false;}
+    bus_ready=false;
+    ESP_LOGI("cyd_sd","SD SPI3 reset; next mount uses 1 MHz max transfer clock");
+    return true;
+  }
+  int mount_once(int khz){
+    if(!bus_ready){
+      spi_bus_config_t bus{};bus.mosi_io_num=23;bus.miso_io_num=19;bus.sclk_io_num=18;bus.quadwp_io_num=-1;bus.quadhd_io_num=-1;bus.max_transfer_sz=4096;
+      auto err=spi_bus_initialize(SPI3_HOST,&bus,SPI_DMA_CH_AUTO);
+      if(err!=ESP_OK){ESP_LOGW("cyd_sd","SPI3 init failed: %s",esp_err_to_name(err));return err;}
+      bus_ready=true;
+    }
+    sdmmc_host_t host=SDSPI_HOST_DEFAULT();host.slot=SPI3_HOST;host.max_freq_khz=khz;
+    sdspi_device_config_t dev=SDSPI_DEVICE_CONFIG_DEFAULT();dev.host_id=SPI3_HOST;dev.gpio_cs=GPIO_NUM_5;
+    esp_vfs_fat_mount_config_t config{};config.format_if_mount_failed=false;config.max_files=4;config.allocation_unit_size=4096;
+    ESP_LOGI("cyd_sd","SD mount SPI3 CS=5 CLK=18 MISO=19 MOSI=23 max=%d kHz",khz);
+    auto err=esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&config,&card);
+    if(err!=ESP_OK || !card){
+      if(err==ESP_OK)err=ESP_FAIL;
+      ESP_LOGW("cyd_sd","SD mount failed at max=%d kHz: %s (0x%x)",khz,esp_err_to_name(err),unsigned(err));
+      card=nullptr;return err;
+    }
+    ESP_LOGI("cyd_sd","FAT card mounted at /sdcard (max %d kHz)",khz);
+    ++generation;return ESP_OK;
+  }''',1)
+    a=source.index('  FsError mount(){')
+    b=source.index('  Dir open_dir',a)
+    source=source[:a]+'''  bool last_transport_error()const{return transport_error(mount_error.load());}
+  FsError mount(bool allow_retry=true){
+    if(card&&has_media()){mount_error.store(ESP_OK);return FsError::FS_ERROR_NONE;}
+    if(card){esp_vfs_fat_sdcard_unmount("/sdcard",card);card=nullptr;++generation;}
+    int err=cydsd4::mount(conservative,allow_retry,[this](int khz){return mount_once(khz);},
+      [this](){return recover_bus();},transport_error);
+    mount_error.store(err);
+    return err==ESP_OK?FsError::FS_ERROR_NONE:FsError::FAILURE;
+  }
+'''+source[b:]
+    # Manual Files Retry performs one mount on the UI task; the existing
+    # background reader may try twice. Do not turn a timeout into "no card".
+    source=require_replace(source,'if(retry)fs->mount();','if(retry)fs->mount(false);',1)
+    source=require_replace(source,'msg="No readable SD card. Insert FAT32 card; tap Retry.";return;',
+        'msg=fs->last_transport_error()?"SD timeout. Power off/reseat; tap Retry.":"No readable SD card. Insert FAT32 card; tap Retry.";return;',1)
+    source=require_replace(source,'else {r.status=Status::NoCard;mount_failed_at.store',
+        'else {r.status=cydfiles::sd_fs.last_transport_error()?Status::Timeout:Status::NoCard;mount_failed_at.store',1)
+    source=require_replace(source,'<30000U){last_status=Status::NoCard;return 0;}',
+        '<30000U){last_status=cydfiles::sd_fs.last_transport_error()?Status::Timeout:Status::NoCard;return 0;}',1)
+    return source
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.4.1"
+VERSION = "1.4.2"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}
