@@ -14,6 +14,7 @@ import yaml
 import cyd_4inch
 import cyd_features4
 import cyd_features_ili
+import cyd_sleep28
 
 ROOT = Path(__file__).resolve().parent
 
@@ -45,7 +46,7 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
     raise ValueError("Firmware version must be MAJOR.MINOR.PATCH")
 def version_for(variant):
     if variant == "st7796-4inch": return cyd_4inch.VERSION
-    if variant in ILI_VARIANTS: return cyd_features_ili.VERSION
+    if variant in MODELS: return cyd_sleep28.VERSION
     return VERSION
 def build_config(variant, work):
     work.mkdir(parents=True,exist_ok=True)
@@ -96,6 +97,8 @@ id(physical_home).execute();""")}],
         cyd_4inch.configure(cfg, Lambda)
     elif variant in ILI_VARIANTS:
         cyd_features_ili.configure(cfg, Lambda)
+    if variant != "st7796-4inch":
+        cyd_sleep28.configure(cfg, Lambda)
     assert "api" not in cfg and "mqtt" not in cfg
     assert cfg["ota"][0]["platform"]=="http_request"
     source=yaml.dump(cfg,Dumper=Dumper,sort_keys=False,allow_unicode=True,width=110)
@@ -106,11 +109,13 @@ id(physical_home).execute();""")}],
         for header in cyd_features4.HEADERS:
             shutil.copyfile(ROOT/header,work/header)
     elif variant in ILI_VARIANTS:
-        (work/"cyd_files.h").write_text(cyd_features_ili.header((ROOT/"cyd_files.h").read_text()))
+        (work/"cyd_files.h").write_text(cyd_sleep28.header(cyd_features_ili.header((ROOT/"cyd_files.h").read_text())))
         for header in cyd_features_ili.HEADERS:
             shutil.copyfile(ROOT/header,work/header)
     else:
-        shutil.copyfile(ROOT/"cyd_files.h",work/"cyd_files.h")
+        (work/"cyd_files.h").write_text(cyd_sleep28.header((ROOT/"cyd_files.h").read_text()))
+    if variant != "st7796-4inch":
+        shutil.copyfile(ROOT/cyd_sleep28.HEADER,work/cyd_sleep28.HEADER)
     target=work/"firmware.yaml"
     target.write_text(source)
     return target,"cyd-kids"

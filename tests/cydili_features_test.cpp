@@ -1,4 +1,5 @@
 #include "../cyd_arcade_ili.h"
+#include "../cyd_sleep28.h"
 #include <cassert>
 #include <iostream>
 using namespace cydgames;
@@ -7,6 +8,23 @@ static int find(const Game &g,int value){
   return -1;
 }
 int main(){
+  // Wake only on a real press/release after the sleep transition.
+  cydsleep28::WakeGuard wake;
+  wake.enter(1000);
+  assert(!wake.release(1500)); // stale/unpaired release
+  wake.press(1100);assert(!wake.release(1400)); // power-down transient
+  wake.press(1500);assert(!wake.release(1520)); // brief electrical noise
+  wake.press(1600);assert(!wake.release(1669)); // just below threshold
+  wake.press(1700);assert(wake.release(1770)); // intentional tap
+  assert(!wake.release(1800)); // consume contact only once
+  wake.enter(0xffffff00U);
+  wake.press(0xffffff00U+300U);
+  assert(wake.release(0xffffff00U+400U)); // millis rollover
+  assert(cydsleep28::restore_dark(cydsleep28::marker(false),true));
+  assert(cydsleep28::restore_dark(cydsleep28::marker(true),true));
+  assert(!cydsleep28::restore_dark(cydsleep28::marker(false),false));
+  assert(!cydsleep28::restore_dark(0,true));
+  assert(!cydsleep28::restore_dark(0x1234,true));
   Game g;
   bool descending=false,ascending=false;
   for(int seed=1;seed<=100;++seed){

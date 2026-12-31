@@ -1,7 +1,7 @@
 """ILI934x-only performance and offline educational games (240x320)."""
 import re
 
-VERSION="1.2.35"
+VERSION="1.2.36"
 HEADERS=("cyd_arcade_ili.h",)
 
 def replace(s,old,new):

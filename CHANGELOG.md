@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.36 (all 2.8-inch models only)
+
+- Require a real press/release of at least 70 ms to wake an asleep display; ignore the first 250 ms after entering sleep. Keep normal touchscreen sensitivity and short-tap behavior while awake.
+- Preserve display sleep through automatic maintenance restarts using a one-shot preference. Checks and OTA still run on their existing schedules, but an already sleeping display is not deliberately lit for them; normal power-on still lights the screen. Preserve parent scheduled wake and physical Home input.
+- Log sleep and confirmed wake causes. Keep the 4-inch ST7796 firmware at v1.4.1 and preserve existing settings. Hardware sleep/wake verification required.
+
 ## 4-inch rollback to v1.4.1
 
 - Withdraw v1.4.2 and v1.4.3 SD recovery changes after the test device was confirmed to have no SD card inserted. Restore the exact v1.4.1 4-inch source and tests from commit 9f8404f. All 2.8-inch releases and website content remain unchanged.
