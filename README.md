@@ -10,7 +10,7 @@
 
 Standalone ESP32 CYD touchscreen firmware (2.8-inch and 4-inch resistive-touch profiles). No Home Assistant, MQTT, native OTA listener, browser, messaging or cellular service.
 
-## 4-inch CYD (E32R40T) — v1.4.1
+## 4-inch CYD (E32R40T) — v1.4.4
 
 The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd-4-inch) targets the LCDWIKI E32R40T resistive-touch board, ST7796 320 × 480. Select **ST7796 — 4-inch CYD / E32R40T** manually in the web installer; do not use the 2.8-inch detector on this board. The 4-inch firmware has an independent release version and its own factory and [OTA manifest](https://gametimesav.github.io/cyd-kids/st7796-4inch.ota.json). Automatic OTA cannot substitute a 2.8-inch image. The main build publishes the profile only after all variants succeed. Hardware testing is required before production use.
 
@@ -22,9 +22,9 @@ The [4-inch development branch](https://github.com/gametimesav/cyd-kids/tree/cyd
 
 Build only this profile: `python build-factory.py --variant st7796-4inch`. Hardware mapping: [LCDWIKI E32R40T/E32N40T documentation](https://www.lcdwiki.com/res/E32R40T/E32R40T_E32N40T_Specification_V1.0.pdf).
 
-## Current firmware versions: 2.8-inch ILI934x v1.2.35; ST7789 v1.2.34; 4-inch v1.4.1
+## Current firmware versions: all 2.8-inch v1.2.37; 4-inch v1.4.4
 
-The three 2.8-inch ILI934x profiles (ILI9341, ILI9341-battery and ILI9342) now use a 20 MHz LCD bus, lighter default touch pressure (150), 5 ms touchscreen and LVGL pointer polling, 5 ms awake loop (including after wake), 25 ms game command processing, and 20 ms calibration sampling. Saved manual pressure overrides, calibration, 3% LVGL buffer, board pinout, battery detection, Wi-Fi, OTA and device monitor are unchanged. ST7789 retains the 10 MHz LCD, Medium default (200), 10 ms touch polling and 8 ms awake loop; the 4-inch ST7796 retains v1.4.1 and its existing 40 MHz/5 ms settings. Parents → Settings → Touch provides a reset to the board default, four pressure options (100, 150, 200, 250) and a touch-zone test. Increase pressure if phantom taps occur. All variants retain the 16 ms sleeping loop.
+The three 2.8-inch ILI934x profiles (ILI9341, ILI9341-battery and ILI9342) now use a 20 MHz LCD bus, lighter default touch pressure (150), 5 ms touchscreen and LVGL pointer polling, 5 ms awake loop (including after wake), 25 ms game command processing, and 20 ms calibration sampling. Saved manual pressure overrides, calibration, 3% LVGL buffer, board pinout, battery detection, Wi-Fi, OTA and device monitor are unchanged. ST7789 retains the 10 MHz LCD, Medium default (200), 10 ms touch polling and 8 ms awake loop; the 4-inch ST7796 retains the v1.4.1 hardware behavior and its existing 40 MHz/5 ms settings. Parents → Settings → Touch provides a reset to the board default, four pressure options (100, 150, 200, 250) and a touch-zone test. Increase pressure if phantom taps occur. All variants retain the 16 ms sleeping loop.
 
 The ILI934x arcade retains the original games and adds Number Trail, Sum Sprint, Patterns, and a solo 30-second Number Race. Six 70 × 70-pixel square tiles maintain large touch targets. Existing reward rules for Memory, Color Hunt and Star Catch are retained. The ILI and 4-inch builds avoid redundant game and status redraws. No SD card, Bluetooth or player profiles are required. Hardware testing of LCD signal quality and touchscreen responsiveness remains required.
 
@@ -149,7 +149,7 @@ Without a readable card, all built-in apps continue to work. Files shows an erro
 
 ## Pixel and Shop
 
-Pet has large Pixel and Shop icons. Baby Pixel grows into Kid (1 day), Teen (3 days) and Adult (7 days), with visible size changes, age and care level, animated eyes and a growing garden. Time progresses while other apps are open; offline powered time counts and network time can catch up up to 30 days after an outage. Food and fun decay slowly with time. If either stays critically low for 48 consecutive hours, Pixel can pass away; tap Adopt to start a new baby, keeping coins and purchases. Feed, play, rest and tap Pixel to pet it; successful care earns experience. Spend learning/game coins on snacks, toys, a golden hat, bow, antenna and Garden, Space or Golden room themes. Tap an equipped item again to remove it or return to the original room. Coins, inventory, age, care and purchases are saved in device preferences, independent of the SD card. No real money or online payments.
+Pet has large Pixel and Shop icons. Baby Pixel grows into Kid (1 day), Teen (3 days) and Adult (7 days), with visible size changes, age and care level, animated eyes and a growing garden. Time progresses while other apps are open; offline powered time counts and network time can catch up up to 30 days after an outage. Food and fun decay slowly with time. If either stays critically low for 48 consecutive hours, Pixel can pass away. A one-time soft alert plays and the memorial scene appears on the Pixel care page. Tap **Your Pet Is Dead** to acknowledge, then **Start a New Pet?** to adopt a new baby, keeping coins and purchases. The first tap does not reset the pet, and acknowledgement remains saved across restarts. Feed, play, rest and tap Pixel to pet it; successful care earns experience. Spend learning/game coins on snacks, toys, a golden hat, bow, antenna and Garden, Space or Golden room themes. Tap an equipped item again to remove it or return to the original room. Coins, inventory, age, care and purchases are saved in device preferences, independent of the SD card. No real money or online payments.
  
 Transfer [PET.TXT](SD-Card/PET.TXT) to the SD card root; the web installer includes it during full setup or via **Update pet messages only**. Tap Pixel for one child-friendly message/fact read by the shared background SD reader; built-in reactions work if the card is absent or unavailable. Keep the original flash-resident rounded artwork; no SD pet bitmap is loaded.
 

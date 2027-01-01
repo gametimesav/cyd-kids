@@ -116,6 +116,7 @@ id(physical_home).execute();""")}],
         (work/"cyd_files.h").write_text(cyd_sleep28.header((ROOT/"cyd_files.h").read_text()))
     if variant != "st7796-4inch":
         shutil.copyfile(ROOT/cyd_sleep28.HEADER,work/cyd_sleep28.HEADER)
+    shutil.copyfile(ROOT/"cyd_pet_lifecycle.h",work/"cyd_pet_lifecycle.h")
     target=work/"firmware.yaml"
     target.write_text(source)
     return target,"cyd-kids"

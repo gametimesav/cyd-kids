@@ -132,7 +132,7 @@ struct View {''',1)
     return cyd_features4.header(native_header(source))
 
 # Branch-specific 320 x 480 layout. Keep the shared 2.8-inch source untouched.
-VERSION = "1.4.1"
+VERSION = "1.4.4"
 
 def native_layout(cfg, Lambda):
     pages={p['id']:p for p in cfg['lvgl']['pages']}
@@ -200,7 +200,10 @@ def native_layout(cfg, Lambda):
             v['widgets'][0]['obj']['height']=10
     for b in widgets('pixel_page','button')[1:]:
         b.update(y=355,height=72,shadow_width=0)
-        b['widgets'][0]['label'].update(y=21,text_font='montserrat_18')
+        if b.get('id')=='pixel_death_button':
+            b['widgets'][0]['label'].update(text_font='montserrat_24')
+        else:
+            b['widgets'][0]['label'].update(y=21,text_font='montserrat_18')
     find('pixel_page','pixel_inventory').update(y=444,text_font='montserrat_16')
     # Keep touch behavior predictable and avoid adjacent row overlaps.
     cfg['substitutions']['touch_poll_interval']='6ms'

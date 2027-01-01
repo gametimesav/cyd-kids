@@ -1,7 +1,7 @@
 """2.8-inch-only screen sleep fixes, independent of display/touch tuning."""
 
 HEADER="cyd_sleep28.h"
-VERSION="1.2.36"
+VERSION="1.2.37"
 
 def replace_once(s, old, new):
     if s.count(old)!=1:

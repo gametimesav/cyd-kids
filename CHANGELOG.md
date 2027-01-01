@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.37 (all 2.8-inch models) / v1.4.4 (4-inch ST7796)
+
+- When the existing 48-hour severe-neglect threshold is reached, play a short, one-time descending notification sound using the existing speaker. Do not turn the screen on or interrupt the current page.
+- Show a full-width **Your Pet Is Dead** button on Pixel’s memorial page, replacing the care controls. The first tap only acknowledges the loss; a second explicit **Start a New Pet?** tap adopts a new baby. Acknowledgement uses the existing saved pet state and survives normal restarts.
+- Keep coins, purchased items, room themes, learning scores and settings. Preserve all existing care timings, 2.8-inch sleep fix and the restored 4-inch v1.4.1 SD behavior. Use v1.4.4 so any devices still on v1.4.2/3 can upgrade.
+
 ## v1.2.36 (all 2.8-inch models only)
 
 - Require a real press/release of at least 70 ms to wake an asleep display; ignore the first 250 ms after entering sleep. Keep normal touchscreen sensitivity and short-tap behavior while awake.

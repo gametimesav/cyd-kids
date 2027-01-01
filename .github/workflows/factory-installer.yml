@@ -14,6 +14,8 @@ on:
       - 'cyd_features_ili.py'
       - 'cyd_sleep28.py'
       - 'cyd_sleep28.h'
+      - 'cyd_pet_lifecycle.h'
+      - 'tests/cyd_pet_lifecycle_test.cpp'
       - 'cyd_arcade_ili.h'
       - 'tests/cydili_features_test.cpp'
       - 'cyd_*4.h'
@@ -44,6 +46,9 @@ jobs:
       - name: Test 2.8-inch sleep and ILI offline game logic
         if: startsWith(matrix.variant, 'ili') || matrix.variant == 'st7789'
         run: g++ -std=c++17 -Wall -Wextra -Werror tests/cydili_features_test.cpp -o /tmp/cydilitest && /tmp/cydilitest
+      - name: Test shared pet lifecycle
+        if: matrix.variant != 'probe'
+        run: g++ -std=c++17 -Wall -Wextra -Werror tests/cyd_pet_lifecycle_test.cpp -o /tmp/cydpettest && /tmp/cydpettest
       - run: python -m pip install esphome==2026.12.2
       - run: python build-factory.py --variant ${{ matrix.variant }} --output installer-dist
       - uses: actions/upload-artifact@v4

@@ -92,6 +92,7 @@ esphome:
     - script.execute: battery_read
   includes:
   - cyd_files.h
+  - cyd_pet_lifecycle.h
 esp32:
   board: esp32dev
   watchdog_timeout: 35s
@@ -5176,6 +5177,7 @@ lvgl:
             clickable: false
             id: pixel_food_bar
     - button:
+        id: pixel_feed_button
         x: 6
         y: 233
         width: 73
@@ -5206,6 +5208,7 @@ lvgl:
         shadow_color: 0x06111E
         shadow_opa: 40%
     - button:
+        id: pixel_play_button
         x: 84
         y: 233
         width: 72
@@ -5235,6 +5238,7 @@ lvgl:
         shadow_color: 0x06111E
         shadow_opa: 40%
     - button:
+        id: pixel_rest_button
         x: 162
         y: 233
         width: 72
@@ -5263,6 +5267,33 @@ lvgl:
         shadow_offset_y: 2
         shadow_color: 0x06111E
         shadow_opa: 40%
+    - button:
+        id: pixel_death_button
+        x: 6
+        y: 233
+        width: 228
+        height: 43
+        bg_color: 0x795A70
+        bg_opa: COVER
+        radius: 13
+        pad_all: 0
+        border_width: 0
+        shadow_width: 0
+        scrollable: false
+        hidden: true
+        on_click:
+        - script.execute: pixel_death_action
+        widgets:
+        - label:
+            id: pixel_death_label
+            text: Your Pet Is Dead
+            align: CENTER
+            width: 224
+            text_font: montserrat_18
+            text_color: 0xF5F8FC
+            text_align: CENTER
+            long_mode: CLIP
+            clickable: false
     - label:
         text: 'Food: 2   Toys: 1'
         x: 4
@@ -6169,11 +6200,24 @@ script:
       lv_obj_set_width(id(pixel_rest_bar),std::max<int32_t>(1,std::min<int32_t>(64,p[6]*64/100)));
       snprintf(tmp,sizeof(tmp),"Snacks: %ld  Toys: %ld",(long)p[1],(long)p[2]);
       lv_label_set_text(id(pixel_inventory),tmp);lv_label_set_text(id(shop_inventory),tmp);
-      cydpet::departed=g[9]!=0;
-      lv_label_set_text(id(pixel_feed_label),g[9]?"Adopt":"Feed");
-      if(g[9]){
+      const bool was_departed=cydpet::departed;
+      cydpet::departed=g[9]!=cydpetlife::ALIVE;
+      for(auto *button : {id(pixel_feed_button),id(pixel_play_button),id(pixel_rest_button)}){
+        if(cydpet::departed)lv_obj_add_flag(button,LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(button,LV_OBJ_FLAG_HIDDEN);
+      }
+      if(cydpet::departed){
+        lv_obj_remove_flag(id(pixel_scene),LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_remove_flag(id(pixel_death_button),LV_OBJ_FLAG_HIDDEN);
+        const bool acknowledged=g[9]==cydpetlife::ACKNOWLEDGED;
+        lv_label_set_text(id(pixel_death_label),acknowledged?"Start a New Pet?":"Your Pet Is Dead");
+        lv_obj_set_style_bg_color(id(pixel_death_button),lv_color_hex(acknowledged?0x428B5B:0x795A70),LV_PART_MAIN);
         lv_label_set_text(id(pixel_title),"Pixel - Remembered");
-        lv_label_set_text(id(pixel_message),"Pixel passed away. Tap Adopt for a new baby.");
+        lv_label_set_text(id(pixel_message),acknowledged?"Would you like to start a new pet?":"Pixel passed away.");
+      }else{
+        lv_obj_add_flag(id(pixel_scene),LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_flag(id(pixel_death_button),LV_OBJ_FLAG_HIDDEN);
+        if(was_departed)lv_label_set_text(id(pixel_message),"Welcome, baby Pixel!");
       }
       cydpet::growth=cydpet::stage(g[0]);cydpet::theme=std::clamp<int32_t>(g[7],0,3);cydpet::equipped=std::clamp<int32_t>(g[5],0,3);
       lv_obj_set_style_bg_color(id(pixel_scene),lv_color_hex(cydpet::theme_color()),LV_PART_MAIN);
@@ -6209,12 +6253,12 @@ script:
         // Needs decay over real time; 48 consecutive hours of severe neglect
         // are required for death. No death simply from unavailable SD/Wi-Fi.
         for(int hour=0;hour<hours;++hour){
-          p[4]=std::max<int32_t>(0,p[4]-3);
-          p[5]=std::max<int32_t>(0,p[5]-2);
-          if(id(screen_sleeping)||elapsed>minutes)p[6]=std::min<int32_t>(100,p[6]+4);
-          else p[6]=std::max<int32_t>(0,p[6]-2);
-          if(p[4]<=10||p[5]<=10)++g[8];else g[8]=0;
-          if(g[8]>=48){g[9]=1;g[0]=std::min<int32_t>(g[0],(before/60+hour+1)*60);break;}
+          if(cydpetlife::care_hour(&p[0],&g[0],id(screen_sleeping)||elapsed>minutes)){
+            g[0]=std::min<int32_t>(g[0],(before/60+hour+1)*60);
+            ESP_LOGI("cyd_pet","Pet died from neglect");
+            id(pixel_death_sound).execute();
+            break;
+          }
         }
         if(!g[9] && g[8]>0 && id(pixel_page)->is_showing()&&!id(screen_sleeping))
           lv_label_set_text(id(pixel_message),"Pixel needs food or play soon!");
@@ -6266,17 +6310,7 @@ script:
   - lambda: |-
       auto &p=id(pixel_state);auto &g=id(pixel_progress);
       ++id(pixel_message_seq);
-      if(g[9]){
-        if(action==0){
-          g[0]=0;g[1]=0;g[8]=0;g[9]=0;
-          g[3]=0;auto t=id(net_time).now();g[2]=t.is_valid()?int32_t(t.timestamp/60):0;
-          id(pixel_tick_ms)=millis();
-          p[1]=std::max<int32_t>(2,p[1]);p[2]=std::max<int32_t>(1,p[2]);
-          p[4]=p[5]=p[6]=80;
-          lv_label_set_text(id(pixel_message),"Welcome, baby Pixel!");
-        }
-        return;
-      }
+      if(g[9]!=cydpetlife::ALIVE)return;
       const char* m="Hi! I am Pixel.";int xp=0;
       if(action==0){
         static const char *food[]={"Apples have fiber. Crunch!","Bananas give us energy!","Carrots have vitamin A!","Milk has calcium!","Broccoli has nutrients!","Water keeps us hydrated!"};
@@ -6303,6 +6337,24 @@ script:
   - script.execute: pet_refresh
   parameters:
     action: int
+- id: pixel_death_action
+  mode: single
+  then:
+  - lambda: |-
+      if(!id(pixel_page)->is_showing() || id(screen_sleeping) || id(ota_installing))return;
+      auto &p=id(pixel_state);auto &g=id(pixel_progress);
+      auto t=id(net_time).now();
+      auto action=cydpetlife::press(&p[0],&g[0],t.is_valid()?int32_t(t.timestamp/60):0);
+      if(action==cydpetlife::Action::Acknowledged){
+        ESP_LOGI("cyd_pet","Death acknowledged");
+      }else if(action==cydpetlife::Action::NewPet){
+        ++id(pixel_message_seq);
+        id(pixel_tick_ms)=millis();
+        cydpet::smiling=false;cydpet::eyes_closed=false;
+        lv_label_set_text(id(pixel_message),"Welcome, baby Pixel!");
+        ESP_LOGI("cyd_pet","New baby pet started");
+      }
+  - script.execute: pet_refresh
 - id: pixel_buy
   mode: single
   then:
@@ -6556,44 +6608,82 @@ script:
           - script.execute:
               id: quiz_beep
               success: false
+- id: pixel_death_sound
+  mode: single
+  then:
+  - script.stop: quiz_beep
+  - output.turn_off: quiz_speaker
+  - output.turn_on: quiz_audio_enable
+  - delay: 20ms
+  - output.ledc.set_frequency:
+      id: quiz_speaker
+      frequency: 740Hz
+  - output.set_level:
+      id: quiz_speaker
+      level: 20%
+  - delay: 140ms
+  - output.turn_off: quiz_speaker
+  - delay: 50ms
+  - output.ledc.set_frequency:
+      id: quiz_speaker
+      frequency: 520Hz
+  - output.set_level:
+      id: quiz_speaker
+      level: 20%
+  - delay: 160ms
+  - output.turn_off: quiz_speaker
+  - delay: 50ms
+  - output.ledc.set_frequency:
+      id: quiz_speaker
+      frequency: 360Hz
+  - output.set_level:
+      id: quiz_speaker
+      level: 20%
+  - delay: 220ms
+  - output.turn_off: quiz_speaker
+  - output.turn_off: quiz_audio_enable
 - id: quiz_beep
   mode: restart
   parameters:
     success: bool
   then:
-  - output.turn_off: quiz_speaker
-  - output.turn_on: quiz_audio_enable
-  - delay: 20ms
   - if:
       condition:
-        lambda: return success;
+        lambda: return !id(pixel_death_sound).is_running();
       then:
-      - output.ledc.set_frequency:
-          id: quiz_speaker
-          frequency: 1047Hz
-      - output.set_level:
-          id: quiz_speaker
-          level: 25%
-      - delay: 90ms
-      - output.turn_off: quiz_speaker
-      - delay: 25ms
-      - output.ledc.set_frequency:
-          id: quiz_speaker
-          frequency: 1568Hz
-      - output.set_level:
-          id: quiz_speaker
-          level: 25%
-      - delay: 130ms
-      else:
-      - output.ledc.set_frequency:
-          id: quiz_speaker
-          frequency: 850Hz
-      - output.set_level:
-          id: quiz_speaker
-          level: 25%
-      - delay: 180ms
-  - output.turn_off: quiz_speaker
-  - output.turn_off: quiz_audio_enable
+        - output.turn_off: quiz_speaker
+        - output.turn_on: quiz_audio_enable
+        - delay: 20ms
+        - if:
+            condition:
+              lambda: return success;
+            then:
+            - output.ledc.set_frequency:
+                id: quiz_speaker
+                frequency: 1047Hz
+            - output.set_level:
+                id: quiz_speaker
+                level: 25%
+            - delay: 90ms
+            - output.turn_off: quiz_speaker
+            - delay: 25ms
+            - output.ledc.set_frequency:
+                id: quiz_speaker
+                frequency: 1568Hz
+            - output.set_level:
+                id: quiz_speaker
+                level: 25%
+            - delay: 130ms
+            else:
+            - output.ledc.set_frequency:
+                id: quiz_speaker
+                frequency: 850Hz
+            - output.set_level:
+                id: quiz_speaker
+                level: 25%
+            - delay: 180ms
+        - output.turn_off: quiz_speaker
+        - output.turn_off: quiz_audio_enable
 - id: touch_test_accept
   then:
   - lambda: |-
